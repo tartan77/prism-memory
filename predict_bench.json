@@ -1,0 +1,114 @@
+{
+  "scope": "synthetic; 5 seeds x 3 users (sudden/gradual/no drift); last 30% of each timeline is the test; half-life tuned on the train tail only",
+  "test_events": 11340,
+  "systems": {
+    "M0 no memory (global counts)": {
+      "top1": 0.34541446208112875,
+      "top3": 0.8234567901234567,
+      "brier": 0.7329333268929499,
+      "ece": 0.016588071505510057,
+      "drift_top1_sudden_gradual": 0.310608395758988,
+      "frozen_top1": 0.34550264550264553,
+      "online_gain_over_frozen_pp": -0.008818342151678538,
+      "gain_vs_A_pp": -12.627865961199294,
+      "gain_vs_A_ci95_pp": [
+        -13.712742504409173,
+        -11.54320987654321
+      ],
+      "half_lives": []
+    },
+    "A flat (rel,activity) no decay": {
+      "top1": 0.4716931216931217,
+      "top3": 0.89347442680776,
+      "brier": 0.6458149968391967,
+      "ece": 0.04547154822272333,
+      "drift_top1_sudden_gradual": 0.3991380040430216,
+      "frozen_top1": 0.4652557319223986,
+      "online_gain_over_frozen_pp": 0.6437389770723112,
+      "gain_vs_A_pp": 0.0,
+      "gain_vs_A_ci95_pp": [
+        0.0,
+        0.0
+      ],
+      "half_lives": []
+    },
+    "B A + decay": {
+      "top1": 0.4819223985890653,
+      "top3": 0.8947971781305115,
+      "brier": 0.6403897257270149,
+      "ece": 0.04179770417205364,
+      "drift_top1_sudden_gradual": 0.45290938563460104,
+      "frozen_top1": 0.4747795414462082,
+      "online_gain_over_frozen_pp": 0.7142857142857117,
+      "gain_vs_A_pp": 1.0229276895943562,
+      "gain_vs_A_ci95_pp": [
+        0.4761904761904762,
+        1.5784832451499118
+      ],
+      "half_lives": [
+        14,
+        30,
+        60,
+        120
+      ]
+    },
+    "C hierarchy top-down + decay": {
+      "top1": 0.482010582010582,
+      "top3": 0.8975308641975308,
+      "brier": 0.6361576351750989,
+      "ece": 0.03820670768897453,
+      "drift_top1_sudden_gradual": 0.4349820256457253,
+      "frozen_top1": 0.47134038800705463,
+      "online_gain_over_frozen_pp": 1.0670194003527367,
+      "gain_vs_A_pp": 1.0317460317460316,
+      "gain_vs_A_ci95_pp": [
+        0.46737213403880074,
+        1.5961199294532626
+      ],
+      "half_lives": [
+        14,
+        30,
+        60,
+        120
+      ]
+    },
+    "D C + bottom-up contact (bidirectional)": {
+      "top1": 0.5195767195767196,
+      "top3": 0.8858024691358024,
+      "brier": 0.6153307754043846,
+      "ece": 0.031432772800319024,
+      "drift_top1_sudden_gradual": 0.5046946059331643,
+      "frozen_top1": 0.5202821869488535,
+      "online_gain_over_frozen_pp": -0.070546737213395,
+      "gain_vs_A_pp": 4.788359788359788,
+      "gain_vs_A_ci95_pp": [
+        3.7563932980599652,
+        5.82010582010582
+      ],
+      "half_lives": [
+        14,
+        30,
+        120
+      ]
+    },
+    "E D + time-of-day level": {
+      "top1": 0.5262786596119929,
+      "top3": 0.8832451499118168,
+      "brier": 0.6115130414164939,
+      "ece": 0.03318158840746166,
+      "drift_top1_sudden_gradual": 0.514394038337705,
+      "frozen_top1": 0.5282186948853617,
+      "online_gain_over_frozen_pp": -0.19400352733687232,
+      "gain_vs_A_pp": 5.458553791887125,
+      "gain_vs_A_ci95_pp": [
+        4.434744268077601,
+        6.499118165784832
+      ],
+      "half_lives": [
+        14,
+        60,
+        120
+      ]
+    }
+  }
+}
