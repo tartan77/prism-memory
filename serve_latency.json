@@ -1,0 +1,22 @@
+{
+  "scope": "in-process FastAPI TestClient, no network, no LLM; measures framework + logic only",
+  "requests_per_case": 1000,
+  "target_p95_ms": 3000,
+  "results": {
+    "user_predict (learned memory, after 1500 feedback events)": {
+      "p50_ms": 1.957,
+      "p95_ms": 2.222,
+      "p99_ms": 2.328
+    },
+    "appraise_predict cold (all distinct bodies)": {
+      "p50_ms": 1.958,
+      "p95_ms": 2.254,
+      "p99_ms": 2.386
+    },
+    "appraise_predict repeated (cache hits)": {
+      "p50_ms": 1.925,
+      "p95_ms": 2.224,
+      "p99_ms": 2.322
+    }
+  }
+}
