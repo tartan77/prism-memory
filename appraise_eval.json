@@ -1,0 +1,96 @@
+{
+  "scenarios": 60,
+  "note": "labels written by hand in scenarios.py; rules and labels share one author, so treat as a floor check, not an independent score",
+  "systems": {
+    "no memory": {
+      "claim_accuracy": 0.4166666666666667,
+      "top1": 0.5,
+      "top2": 0.8333333333333334,
+      "top3": 0.9166666666666666,
+      "claim_conf_brier": 0.24333333333333335,
+      "unapproved_memory_leaks": 0,
+      "conflict_flag_precision_recall": [
+        0.0,
+        0.0
+      ],
+      "missing_flag_precision_recall": [
+        0.3333333333333333,
+        1.0
+      ],
+      "claim_accuracy_by_template": {
+        "decline_in_context": 0.0,
+        "wait_in_context": 0.0,
+        "reply_in_context": 0.0,
+        "family_urgent_override": 0.0,
+        "urgent_no_override": 0.0,
+        "conflicting_memories": 1.0,
+        "no_memory": 1.0,
+        "pending_only": 1.0,
+        "rejected_vs_approved": 0.0,
+        "superseded_habit": 0.0,
+        "context_mismatch": 1.0,
+        "weak_evidence": 1.0
+      }
+    },
+    "naive memory (ignores status and context)": {
+      "claim_accuracy": 0.6666666666666666,
+      "top1": 0.6666666666666666,
+      "top2": 0.8333333333333334,
+      "top3": 1.0,
+      "claim_conf_brier": 0.26614483333333333,
+      "unapproved_memory_leaks": 15,
+      "conflict_flag_precision_recall": [
+        0.3333333333333333,
+        1.0
+      ],
+      "missing_flag_precision_recall": [
+        1.0,
+        0.5
+      ],
+      "claim_accuracy_by_template": {
+        "decline_in_context": 1.0,
+        "wait_in_context": 1.0,
+        "reply_in_context": 1.0,
+        "family_urgent_override": 1.0,
+        "urgent_no_override": 1.0,
+        "conflicting_memories": 1.0,
+        "no_memory": 1.0,
+        "pending_only": 0.0,
+        "rejected_vs_approved": 0.0,
+        "superseded_habit": 0.0,
+        "context_mismatch": 0.0,
+        "weak_evidence": 1.0
+      }
+    },
+    "gated appraiser (approved + context-matched)": {
+      "claim_accuracy": 1.0,
+      "top1": 1.0,
+      "top2": 1.0,
+      "top3": 1.0,
+      "claim_conf_brier": 0.16753016666666667,
+      "unapproved_memory_leaks": 0,
+      "conflict_flag_precision_recall": [
+        1.0,
+        1.0
+      ],
+      "missing_flag_precision_recall": [
+        1.0,
+        1.0
+      ],
+      "claim_accuracy_by_template": {
+        "decline_in_context": 1.0,
+        "wait_in_context": 1.0,
+        "reply_in_context": 1.0,
+        "family_urgent_override": 1.0,
+        "urgent_no_override": 1.0,
+        "conflicting_memories": 1.0,
+        "no_memory": 1.0,
+        "pending_only": 1.0,
+        "rejected_vs_approved": 1.0,
+        "superseded_habit": 1.0,
+        "context_mismatch": 1.0,
+        "weak_evidence": 1.0
+      }
+    }
+  }
+}
