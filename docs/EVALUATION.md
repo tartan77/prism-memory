@@ -139,17 +139,36 @@ Scope: in-process FastAPI TestClient, no network, no LLM; measures framework + l
 | appraise_predict repeated (cache hits) | 1.925 | 2.224 | 2.322 |
 
 ## Real public dataset: AMI 2018 notifications (`results/ami2018_real_eval.json`)
+Protocol: Per user, posting order: 50% warm-up, 20% half-life selection, 30% test. All systems learn online and only from labels known before the predicted notification was posted. Offline replay of the adapter predictor using the ledger episode grouping; not the belief engine.
 Users: 12; raw rows loaded: 36,034; test events: 10,355 (quick-attend ≤120 s base rate 66.81%); dataset SHA-256 `214c40433a118eba…`.
 Episode de-duplication on train split: 24,141 raw notifications → 10,881 episodes (2.22x compression).
 
 | System | Top-1 accuracy | Brier (↓) | ECE 10-bin (↓) |
 |---|---:|---:|---:|
-| `M0_global_majority` | 66.81% | 0.2079 | 0.0455 |
-| `last_write` | 72.97% | 0.2703 | 0.2703 |
-| `flat_window_beta` | 69.93% | 0.1963 | 0.0344 |
-| `prism_episode_beta` | 75.48% | 0.1691 | 0.0258 |
+| `M0_global_majority` | 67.62% | 0.2065 | 0.0382 |
+| `last_write` | 67.38% | 0.3262 | 0.3262 |
+| `flat_window_beta` | 69.87% | 0.1965 | 0.0348 |
+| `plus_time_of_day` | 70.11% | 0.1937 | 0.0301 |
+| `plus_screen_state` | 75.09% | 0.1700 | 0.0235 |
+| `plus_decay` | 75.43% | 0.1689 | 0.0174 |
+| `plus_quality_cap` | 75.43% | 0.1687 | 0.0154 |
+| `prism_episode_beta` | 74.03% | 0.1813 | 0.0557 |
 
-PRISM vs `flat_window_beta`: +5.55 pp (user-cluster bootstrap 95% CI [+1.23, +7.43] pp). Best comparator: `last_write` (PRISM delta +2.51 pp).
+PRISM (`prism_episode_beta`) vs `flat_window_beta`: +4.16 pp (user-cluster bootstrap 95% CI [-1.98, +10.10] pp).
+**Best non-PRISM system: `plus_decay` — PRISM delta -1.40 pp.**
+PRISM vs `last_write`: +6.65 pp (95% CI [+4.39, +9.00] pp).
+Half-life chosen on validation slice (days): `plus_decay`: 7.0, `plus_quality_cap`: 7.0, `prism_episode_beta`: 14.0.
+
+### AMI 2018 ablation ladder (each step adds one component)
+| Step (new row vs previous row) | Δ Top-1 (pp) | 95% CI (pp) |
+|---|---:|---|
+| `plus_time_of_day vs flat_window_beta` | +0.24 | [-0.81, +1.42] |
+| `plus_screen_state vs plus_time_of_day` | +4.98 | [+0.58, +9.76] |
+| `plus_decay vs plus_screen_state` | +0.34 | [-0.14, +0.68] |
+| `plus_quality_cap vs plus_decay` | +0.00 | [+0.00, +0.00] |
+| `prism_episode_beta vs plus_quality_cap` | -1.40 | [-3.48, +0.06] |
+
+Reading note: this is an adapter-local replay predictor that uses the ledger `episodes()` grouping, not the full belief engine. The ladder separates contemporaneous context (time of day, screen state) from memory mechanics (decay, quality cap, episode grouping). On AMI 2018 the gain comes from screen state; episode grouping does not add accuracy, and the best non-PRISM row is whichever ablation step scores highest.
 
 ## Rich 4-persona, 4-relationship benchmark (`results/personas4_eval.json`)
 Personas: 4 (`aarav`, `meera`, `kabir`, `ananya`); relationships: mom, delivery_person, friend, colleague; 948 observations → 692 episodes; 192 chronological test interactions.

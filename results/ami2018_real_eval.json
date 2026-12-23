@@ -1,6 +1,6 @@
 {
-  "run_id": "ami2018-real-cb7b215a",
-  "created_at": "2026-12-23T04:29:38.285772+00:00",
+  "run_id": "ami2018-real-faac6fe6",
+  "created_at": "2026-12-23T06:03:18.426496+00:00",
   "dataset": "AMI 2018 real smartphone notifications (elton_notifications.sql)",
   "dataset_sha256": "214c40433a118eba1d6caf986b3fa5bcb690eb725203997a8c7f31b3840e5594",
   "hardware": {
@@ -8,7 +8,7 @@
     "cpu_count": 12,
     "python": "3.12.4 (tags/v3.12.4:8e8a4ba, Jun  6 2024, 19:30:16) [MSC v.1940 64 bit (AMD64)]"
   },
-  "protocol": "Strict chronological 70% train / 30% test per user with online updates after each test event; real missing location triggers 0.67 quality cap.",
+  "protocol": "Per user, posting order: 50% warm-up, 20% half-life selection, 30% test. All systems learn online and only from labels known before the predicted notification was posted. Offline replay of the adapter predictor using the ledger episode grouping; not the belief engine.",
   "users_evaluated": 12,
   "total_raw_rows_loaded": 36034,
   "total_test_events": 10355,
@@ -18,37 +18,110 @@
     "train_episodes": 10881,
     "ratio": 2.22
   },
+  "half_life_days": {
+    "plus_decay": 7.0,
+    "plus_quality_cap": 7.0,
+    "prism_episode_beta": 14.0
+  },
   "systems": {
     "M0_global_majority": {
-      "top1_accuracy": 0.668083,
-      "brier": 0.207933,
-      "ece": 0.045497
+      "top1_accuracy": 0.676195,
+      "brier": 0.20647,
+      "ece": 0.038217
     },
     "last_write": {
-      "top1_accuracy": 0.729696,
-      "brier": 0.270304,
-      "ece": 0.270304
+      "top1_accuracy": 0.673781,
+      "brier": 0.326219,
+      "ece": 0.326219
     },
     "flat_window_beta": {
-      "top1_accuracy": 0.699276,
-      "brier": 0.19629,
-      "ece": 0.034412
+      "top1_accuracy": 0.698696,
+      "brier": 0.196521,
+      "ece": 0.034848
+    },
+    "plus_time_of_day": {
+      "top1_accuracy": 0.701111,
+      "brier": 0.193709,
+      "ece": 0.030085
+    },
+    "plus_screen_state": {
+      "top1_accuracy": 0.750942,
+      "brier": 0.169953,
+      "ece": 0.023491
+    },
+    "plus_decay": {
+      "top1_accuracy": 0.754322,
+      "brier": 0.168912,
+      "ece": 0.017384
+    },
+    "plus_quality_cap": {
+      "top1_accuracy": 0.754322,
+      "brier": 0.168687,
+      "ece": 0.015429
     },
     "prism_episode_beta": {
-      "top1_accuracy": 0.754804,
-      "brier": 0.169065,
-      "ece": 0.025788
+      "top1_accuracy": 0.740319,
+      "brier": 0.181308,
+      "ece": 0.055701
+    }
+  },
+  "ablation_steps": {
+    "plus_time_of_day vs flat_window_beta": {
+      "delta_pp": 0.24,
+      "user_bootstrap_ci95_pp": [
+        -0.81,
+        1.42
+      ]
+    },
+    "plus_screen_state vs plus_time_of_day": {
+      "delta_pp": 4.98,
+      "user_bootstrap_ci95_pp": [
+        0.58,
+        9.76
+      ]
+    },
+    "plus_decay vs plus_screen_state": {
+      "delta_pp": 0.34,
+      "user_bootstrap_ci95_pp": [
+        -0.14,
+        0.68
+      ]
+    },
+    "plus_quality_cap vs plus_decay": {
+      "delta_pp": 0.0,
+      "user_bootstrap_ci95_pp": [
+        0.0,
+        0.0
+      ]
+    },
+    "prism_episode_beta vs plus_quality_cap": {
+      "delta_pp": -1.4,
+      "user_bootstrap_ci95_pp": [
+        -3.48,
+        0.06
+      ]
     }
   },
   "prism_vs_flat_window_beta": {
-    "delta_pp": 5.55,
+    "delta_pp": 4.16,
     "user_bootstrap_ci95_pp": [
-      1.23,
-      7.43
+      -1.98,
+      10.1
+    ]
+  },
+  "prism_vs_last_write": {
+    "delta_pp": 6.65,
+    "user_bootstrap_ci95_pp": [
+      4.39,
+      9.0
     ]
   },
   "best_comparator_vs_prism": {
-    "best_comparator": "last_write",
-    "delta_pp": 2.51
+    "best_comparator": "plus_decay",
+    "delta_pp": -1.4,
+    "user_bootstrap_ci95_pp": [
+      -3.48,
+      0.06
+    ]
   }
 }

@@ -1,9 +1,15 @@
 # Human TODO
+- Do **not** quote the old AMI 2018 number (75.48%); it was inflated by future-label leakage and unequal features. Quote the corrected result: PRISM 74.03% vs flat 69.87% (+4.16 pp, 95% CI [-1.98, +10.10], not significant), vs last_write 67.38% (+6.65 pp); gain comes from screen state (+4.98 pp), episode grouping -1.40 pp, best non-PRISM row 75.43% (PRISM -1.40 pp).
+- Merge the `ami-eval-fix` branch into `main` (or open a PR) so GitHub has the corrected adapter, test, results, and docs.
+- Connect the ledger → appraiser → predictor pipeline end-to-end (`serve/app.py` still keeps its own in-memory store); check the `prism-w2` starter for `prism_handoff v1.0` / `claim.v1` adapters and port them if present.
+- Run the Mem0 and A-MEM baseline adapters (`baselines/mem0/adapter.py`, `baselines/amem/adapter.py`) in dedicated venvs using local Ollama (`gemma2:2b` is already downloaded; start Ollama first) or an approved OpenAI-compatible endpoint; start with 5-item smoke tests, then the full test set with PRISM using the same model and embedder. Add measured rows to the comparison table.
+- Run the live LLM agentic evaluation: start Ollama, then `$env:LLM_MODEL="gemma2:2b"; .venv\Scripts\python.exe -m prism_memory.agentic.eval` (CPU-only on this machine; `qwen2.5:7b` is not pulled yet — expected to be slow locally, so the Colab T4 notebook is the better place for the 7B run).
+- Run `notebooks/PRISM_Colab_7B_RAG_Agentic_QLoRA.ipynb` on Colab (T4) and drop `results/colab_7b_finetune_eval.json` back into `results/`. Keep LoRA weights out of Git.
+- Install optional dense retrieval (`sentence-transformers`, `qdrant-client`, BGE-small + MiniLM) in a separate venv and measure Tier A; install `sentence-transformers` only if time permits.
+- Run public conversational benchmarks (LongMemEval reduced, LoCoMo) if assigned.
 - Record the 3 demo videos using [docs/DEMO_VIDEO_SCRIPT.md](docs/DEMO_VIDEO_SCRIPT.md) (divide work: record / narrate / edit / verify metrics).
-- Run the Mem0 and A-MEM baseline adapters (`baselines/mem0/adapter.py`, `baselines/amem/adapter.py`) in dedicated venvs using local Ollama (`gemma2:2b` is already downloaded locally — start Ollama first) or an approved OpenAI-compatible endpoint, and add measured rows to the comparison table.
-- Optionally run the real LLM agentic evaluation: start Ollama, then `$env:LLM_MODEL="gemma2:2b"; .venv\Scripts\python.exe -m prism_memory.agentic.eval`.
 - Obtain assigned baseline list and confirm CAT-1 exam date and whether "0.2%" means percentage points or relative percent.
 - Obtain real Worklet 1 JSON samples / official `.proto` when ready (schema integration deferred per supervisor guidance) and confirm Appraiser/Prediction ownership with Worklet 3.
 - Author 3 independent hand-written scenarios to supplement the synthetic PRISM-Persona benchmark; label 50 judge samples (two members) if an unofficial judge is used on LongMemEval.
-- Review `docs/NOVELTY.md` against full paper PDFs (not abstracts only) before making algorithmic novelty claims at CAT-1.
-- Note: `prism-memory-main` was extracted from a zip without `.git` metadata — copy changes back into your real Git clone before pushing to GitHub.
+- Review `docs/NOVELTY.md` against full paper PDFs (not abstracts only) before making algorithmic novelty claims at CAT-1. Note AMI 2018 does not support the episode-grouping claim; the synthetic ablation does.
+- AMI 2018 data is not checked into Git (`data/external/` is ignored). Set `AMI2018_ZIP` before running `prism bench-real`.

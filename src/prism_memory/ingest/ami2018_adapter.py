@@ -2,18 +2,20 @@
 
 Reads `ami2018_notifications.sql.zip` strictly read-only, maps real timestamped
 notification events to PRISM `Observation` windows (preserving missing location
-signals so the 0.67 cap fires naturally), and runs a chronological 70/30 real-data
-benchmark comparing:
+signals so the 0.67 cap fires naturally), and runs a chronological 50/20/30
+(warm-up / half-life selection / test) real-data benchmark comparing:
   - M0_global_majority (no memory)
   - last_write (most recent outcome per app category)
-  - flat_window_beta (per-notification counts, no episode grouping or decay)
-  - prism_episode_beta (episode de-duplication + 0.67 missingness cap + context + decay)
+  - flat_window_beta (per-notification counts, no context, decay or grouping)
+  - an ablation ladder adding time of day, screen state, decay, quality cap and
+    episode grouping (= prism_episode_beta), one at a time
 
 Zero fabricated numbers; zero modifications to source archive.
 """
 from __future__ import annotations
 
 import hashlib
+import heapq
 import json
 import math
 import os
@@ -35,7 +37,7 @@ from prism_memory.ledger.episodes import episodes
 from prism_memory.schema.models import Claim, Observation
 
 ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_ZIP = Path(r'c:\Users\Tanvi\OneDrive\Desktop\sampri\simulation\ami2018_notifications.sql.zip')
+DEFAULT_ZIP = Path(os.environ.get('AMI2018_ZIP') or ROOT / 'data' / 'external' / 'ami2018_notifications.sql.zip')
 
 # Map real Android package names into general notification categories.
 _PKG_CATEGORIES = {
@@ -219,6 +221,130 @@ def to_observations(rows: list[dict[str, Any]]) -> list[Observation]:
     return obs_list
 
 
+QUICK_S = 120
+HALF_LIVES = (7.0, 14.0, 30.0, 60.0, None)
+
+# Ablation ladder: each step adds exactly one thing to the step before it.
+_BETA_VARIANTS = {
+    'flat_window_beta': {},
+    'plus_time_of_day': {'pod': True},
+    'plus_screen_state': {'pod': True, 'screen': True},
+    'plus_decay': {'pod': True, 'screen': True, 'decay': True},
+    'plus_quality_cap': {'pod': True, 'screen': True, 'decay': True, 'cap': True},
+    'prism_episode_beta': {'pod': True, 'screen': True, 'decay': True, 'cap': True, 'group': True},
+}
+
+
+def label_available_at(row: dict[str, Any]) -> int:
+    """When the outcome is first known: at removal if quick, else once 120 s have passed."""
+    return row['time_removed'] if row['attended_quickly'] else row['time_posted'] + QUICK_S
+
+
+class _Counts:
+    """Decayed Beta counts per context key, supporting replacement of an episode's evidence."""
+
+    def __init__(self, half_life_days: float | None, t0: int):
+        self.hl, self.t0 = half_life_days, t0
+        self.sums: dict[tuple, list[float]] = defaultdict(lambda: [0.0, 0.0, 0])
+        self.items: dict[Any, tuple] = {}
+
+    def _scale(self, t: int) -> float:
+        return 2.0 ** ((t - self.t0) / 86400.0 / self.hl) if self.hl else 1.0
+
+    def put(self, item: Any, keys: list[tuple], positive: bool, weight: float, t: int) -> None:
+        self.drop(item)
+        side, scaled = (0 if positive else 1), weight * self._scale(t)
+        for k in keys:
+            self.sums[k][side] += scaled
+            self.sums[k][2] += 1
+        self.items[item] = (keys, side, scaled)
+
+    def drop(self, item: Any) -> None:
+        if item not in self.items:
+            return
+        keys, side, scaled = self.items.pop(item)
+        for k in keys:
+            self.sums[k][side] -= scaled
+            self.sums[k][2] -= 1
+
+    def predict(self, levels: list[tuple], t: int) -> float:
+        """levels: (key, minimum evidence count), most specific first."""
+        for key, need in levels:
+            if key in self.sums and self.sums[key][2] >= need:
+                break
+        a, b, _ = self.sums.get(key, (0.0, 0.0, 0))
+        s = self._scale(t)
+        return (1.0 + a / s) / (2.0 + (a + b) / s)
+
+
+def _keys(cat: str, pod: str | None, screen: str | None, cfg: dict) -> list[tuple]:
+    levels = []
+    screen = screen if cfg.get('screen') else None
+    pod = pod if cfg.get('pod') else None
+    if screen and pod:
+        levels.append(((cat, screen, pod), 3))
+    if screen:
+        levels.append(((cat, screen), 2))
+    elif pod:
+        levels.append(((cat, None, pod), 3))
+    levels.append(((cat,), 0))
+    return levels
+
+
+def replay(rows: list[dict[str, Any]], cfg: dict, half_life: float | None = None) -> list[float]:
+    """Predict every row in posting order, learning only from labels already known by then."""
+    obs = {o.event_id: o for o in to_observations(rows)}
+    counts = _Counts(half_life, rows[0]['time_posted'])
+    bursts: dict[str, list] = defaultdict(list)
+    pending: list[tuple[int, int, int]] = []
+    preds = []
+    for i, r in enumerate(rows):
+        now = r['time_posted']
+        while pending and pending[0][0] < now:
+            _, _, j = heapq.heappop(pending)
+            done = rows[j]
+            o = obs[f"{done['user_id']}-r{done['row_id']}"]
+            cat = done['category']
+            if cfg.get('group'):
+                # Same grouping code as the ledger, run on the labels known so far.
+                bursts[o.recording_id].append(o)
+                ev = [e for ep in episodes(bursts[o.recording_id]) for e in ep['evidence']]
+                if not ev:  # outcomes conflict inside one episode: no evidence
+                    counts.drop(o.recording_id)
+                    continue
+                e = ev[0]
+                keys = _keys(cat, e['context'].get('part_of_day'), e['context'].get('interactive'), cfg)
+                counts.put(o.recording_id, [k for k, _ in keys], e['polarity'] == 1,
+                           e['quality'] * e['coverage'], int(e['observed_at'].timestamp()))
+            else:
+                keys = _keys(cat, o.context['part_of_day'], o.context['interactive'], cfg)
+                counts.put(j, [k for k, _ in keys], bool(done['attended_quickly']),
+                           0.67 if cfg.get('cap') else 1.0, done['time_posted'])
+        o = obs[f"{r['user_id']}-r{r['row_id']}"]
+        preds.append(counts.predict(_keys(r['category'], o.context['part_of_day'], o.context['interactive'], cfg), now))
+        heapq.heappush(pending, (label_available_at(r), r['row_id'], i))
+    return preds
+
+
+def replay_simple(rows: list[dict[str, Any]]) -> tuple[list[float], list[float]]:
+    """Global-rate and last-write baselines under the same delayed labels."""
+    pending: list[tuple[int, int, int]] = []
+    seen = pos = 0
+    last: dict[str, int] = {}
+    m0, lw = [], []
+    for i, r in enumerate(rows):
+        while pending and pending[0][0] < r['time_posted']:
+            done = rows[heapq.heappop(pending)[2]]
+            seen += 1
+            pos += done['attended_quickly']
+            last[done['category']] = done['attended_quickly']
+        p = (pos + 1) / (seen + 2)
+        m0.append(p)
+        lw.append(float(last.get(r['category'], p >= 0.5)))
+        heapq.heappush(pending, (label_available_at(r), r['row_id'], i))
+    return m0, lw
+
+
 def _ece_binary(probs: np.ndarray, labels: np.ndarray, bins: int = 10) -> float:
     edges = np.linspace(0.0, 1.0, bins + 1)
     ece = 0.0
@@ -233,135 +359,73 @@ def _ece_binary(probs: np.ndarray, labels: np.ndarray, bins: int = 10) -> float:
     return ece
 
 
-def evaluate_ami2018(zip_path: Path = DEFAULT_ZIP, *, min_events_per_user: int = 40, max_users: int = 12) -> tuple[Path, dict[str, Any]]:
-    """Chronological 70/30 real-data benchmark on AMI 2018 notifications."""
+def evaluate_ami2018(zip_path: Path = DEFAULT_ZIP, *, min_events_per_user: int = 40, max_users: int = 12,
+                     out_path: Path | None = None) -> tuple[Path, dict[str, Any]]:
+    """Chronological real-data benchmark on AMI 2018 notifications.
+
+    Per user: first 50% warm-up, next 20% picks the decay half-life, last 30% is the test.
+    """
     raw_rows = load_ami2018_events(zip_path)
     by_user: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for r in raw_rows:
         by_user[r['user_id']].append(r)
-
     eligible = sorted(
         [(u, sorted(rs, key=lambda x: (x['time_posted'], x['row_id']))) for u, rs in by_user.items() if len(rs) >= min_events_per_user],
         key=lambda kv: -len(kv[1]),
     )[:max_users]
     if not eligible:
         raise RuntimeError('No eligible AMI 2018 users met min_events_per_user')
+    splits = [(int(len(rs) * 0.5), int(len(rs) * 0.7)) for _, rs in eligible]
 
-    preds: dict[str, list[float]] = {k: [] for k in ('M0_global_majority', 'last_write', 'flat_window_beta', 'prism_episode_beta')}
-    truths: list[int] = []
-    total_train_windows = total_train_episodes = 0
-    user_gains: list[float] = []
+    preds: dict[str, list[np.ndarray]] = {}
+    truths = [np.array([r['attended_quickly'] for r in rs[cut:]]) for (_, rs), (_, cut) in zip(eligible, splits)]
+    chosen: dict[str, float | None] = {}
+    simple = [replay_simple(rs) for _, rs in eligible]
+    preds['M0_global_majority'] = [np.array(m[cut:]) for (m, _), (_, cut) in zip(simple, splits)]
+    preds['last_write'] = [np.array(l[cut:]) for (_, l), (_, cut) in zip(simple, splits)]
+    for name, cfg in _BETA_VARIANTS.items():
+        grid = HALF_LIVES if cfg.get('decay') else (None,)
+        runs = {hl: [replay(rs, cfg, hl) for _, rs in eligible] for hl in grid}
 
-    for uid, rs in eligible:
-        cut = int(len(rs) * 0.7)
-        train_r, test_r = rs[:cut], rs[cut:]
-        train_obs = to_observations(train_r)
-        train_eps = episodes(train_obs)
-        total_train_windows += len(train_obs)
-        total_train_episodes += len(train_eps)
+        def val_brier(hl):
+            err = [(p - r['attended_quickly']) ** 2
+                   for run, (_, rs), (a, b) in zip(runs[hl], eligible, splits)
+                   for p, r in zip(run[a:b], rs[a:b])]
+            return float(np.mean(err))
 
-        # M0: global majority rate in train
-        p_global = sum(r['attended_quickly'] for r in train_r) / len(train_r)
+        best = min(grid, key=val_brier)
+        if cfg.get('decay'):
+            chosen[name] = best
+        preds[name] = [np.array(run[cut:]) for run, (_, cut) in zip(runs[best], splits)]
 
-        # Last-write per category
-        last_cat: dict[str, int] = {}
-        for r in train_r:
-            last_cat[r['category']] = r['attended_quickly']
-
-        # Flat window-level Beta counts (no episode grouping, no decay, no context)
-        flat_counts: dict[str, list[float]] = defaultdict(lambda: [1.0, 1.0])
-        for r in train_r:
-            if r['attended_quickly']:
-                flat_counts[r['category']][0] += 1.0
-            else:
-                flat_counts[r['category']][1] += 1.0
-
-        # PRISM episode-level evidence index (episode de-dup + 0.67 cap + context + 30-day decay)
-        ep_ev_by_cat: dict[str, list[dict[str, Any]]] = defaultdict(list)
-        for ep in train_eps:
-            for ev in ep['evidence']:
-                cat = ev['predicate'].removeprefix('quick_attend_')
-                ep_ev_by_cat[cat].append(ev)
-
-        u_flat_ok = u_prism_ok = 0
-        for r in test_r:
-            y = r['attended_quickly']
-            cat = r['category']
-            dt = datetime.fromtimestamp(r['time_posted'], tz=timezone.utc)
-            pod = _part_of_day(dt.hour)
-            inter = 'screen_on' if r['interactive'] == 1 else 'screen_off'
-
-            p_m0 = p_global
-            p_lw = float(last_cat.get(cat, 1 if p_global >= 0.5 else 0))
-            fa, fb = flat_counts[cat]
-            p_flat = fa / (fa + fb)
-
-            # PRISM hierarchical episode posterior: back off smoothly from (cat, inter, pod) -> (cat, inter) -> cat -> global
-            cat_evs = ep_ev_by_cat.get(cat, [])
-            ctx_evs = [e for e in cat_evs if e['context'].get('interactive') == inter and e['context'].get('part_of_day') == pod]
-            if len(ctx_evs) < 3:
-                ctx_evs = [e for e in cat_evs if e['context'].get('interactive') == inter]
-            if len(ctx_evs) < 2:
-                ctx_evs = cat_evs
-
-            if ctx_evs:
-                # 14-day half-life decay on episode-level quality-weighted evidence (0.67 cap applied!)
-                a, b = 1.0, 1.0
-                for e in ctx_evs:
-                    age_days = max(0.0, (dt - e['observed_at']).total_seconds() / 86400.0) if e.get('observed_at') else 0.0
-                    w = (e.get('quality') or 0.5) * e.get('coverage', 1.0) * (0.5 ** (age_days / 14.0))
-                    if e['polarity'] == 1:
-                        a += w
-                    else:
-                        b += w
-                p_prism = a / (a + b)
-                # Incremental online update after observing test event (simulates continual learning)
-                ep_ev_by_cat[cat].append({
-                    'polarity': 1 if y else -1,
-                    'quality': 0.67,
-                    'coverage': 1.0,
-                    'observed_at': dt,
-                    'context': {'interactive': inter, 'part_of_day': pod},
-                })
-            else:
-                p_prism = p_global
-
-            preds['M0_global_majority'].append(p_m0)
-            preds['last_write'].append(p_lw)
-            preds['flat_window_beta'].append(p_flat)
-            preds['prism_episode_beta'].append(p_prism)
-            truths.append(y)
-
-            last_cat[cat] = y
-            if y:
-                flat_counts[cat][0] += 1.0
-            else:
-                flat_counts[cat][1] += 1.0
-
-            u_flat_ok += int((p_flat >= 0.5) == y)
-            u_prism_ok += int((p_prism >= 0.5) == y)
-
-        if test_r:
-            user_gains.append((u_prism_ok - u_flat_ok) / len(test_r))
-
-    y_arr = np.array(truths, dtype=int)
+    y_arr = np.concatenate(truths)
     systems = {}
-    for name, plist in preds.items():
-        p_arr = np.array(plist, dtype=float)
-        acc = float(np.mean((p_arr >= 0.5) == y_arr))
-        brier = float(np.mean((p_arr - y_arr) ** 2))
-        ece = _ece_binary(p_arr, y_arr, 10)
+    for name, per_user in preds.items():
+        p_arr = np.concatenate(per_user)
         systems[name] = {
-            'top1_accuracy': round(acc, 6),
-            'brier': round(brier, 6),
-            'ece': round(ece, 6),
+            'top1_accuracy': round(float(np.mean((p_arr >= 0.5) == y_arr)), 6),
+            'brier': round(float(np.mean((p_arr - y_arr) ** 2)), 6),
+            'ece': round(_ece_binary(p_arr, y_arr, 10), 6),
         }
 
-    rng = np.random.default_rng(42)
-    arr_gains = np.array(user_gains, dtype=float)
-    boot = np.mean(rng.choice(arr_gains, (5000, len(arr_gains)), replace=True), axis=1)
-    ci_lo, ci_hi = np.percentile(boot, [2.5, 97.5])
-    gain_pp = (systems['prism_episode_beta']['top1_accuracy'] - systems['flat_window_beta']['top1_accuracy']) * 100.0
+    sizes = np.array([len(t) for t in truths])
+    idx = np.random.default_rng(42).integers(0, len(eligible), (5000, len(eligible)))
+
+    def compare(a: str, b: str) -> dict[str, Any]:
+        """Accuracy of a minus b, with a bootstrap over users."""
+        diff = np.array([np.sum((pa >= 0.5) == t) - np.sum((pb >= 0.5) == t)
+                         for pa, pb, t in zip(preds[a], preds[b], truths)])
+        lo, hi = np.percentile(diff[idx].sum(1) / sizes[idx].sum(1), [2.5, 97.5])
+        return {'delta_pp': round(float(100 * diff.sum() / sizes.sum()), 2),
+                'user_bootstrap_ci95_pp': [round(float(100 * lo), 2), round(float(100 * hi), 2)]}
+
+    ladder = list(_BETA_VARIANTS)
+    # The strongest non-PRISM system is whichever row is highest, including the
+    # ablation steps that are PRISM without one component.
+    best_other = max((k for k in systems if k != 'prism_episode_beta'), key=lambda k: systems[k]['top1_accuracy'])
+    train_rows = [rs[:cut] for (_, rs), (_, cut) in zip(eligible, splits)]
+    windows = sum(len(r) for r in train_rows)
+    n_eps = sum(len(episodes(to_observations(r))) for r in train_rows)
 
     result = {
         'run_id': f'ami2018-real-{uuid.uuid4().hex[:8]}',
@@ -369,29 +433,24 @@ def evaluate_ami2018(zip_path: Path = DEFAULT_ZIP, *, min_events_per_user: int =
         'dataset': 'AMI 2018 real smartphone notifications (elton_notifications.sql)',
         'dataset_sha256': hashlib.sha256(zip_path.read_bytes()).hexdigest(),
         'hardware': {'platform': platform.platform(), 'cpu_count': os.cpu_count(), 'python': sys.version},
-        'protocol': 'Strict chronological 70% train / 30% test per user with online updates after each test event; real missing location triggers 0.67 quality cap.',
+        'protocol': ('Per user, posting order: 50% warm-up, 20% half-life selection, 30% test. All systems learn online '
+                     'and only from labels known before the predicted notification was posted. Offline replay of the '
+                     'adapter predictor using the ledger episode grouping; not the belief engine.'),
         'users_evaluated': len(eligible),
         'total_raw_rows_loaded': len(raw_rows),
         'total_test_events': int(len(y_arr)),
         'positive_rate_quick_attend_120s': round(float(y_arr.mean()), 4),
-        'episode_compression': {
-            'train_raw_windows': total_train_windows,
-            'train_episodes': total_train_episodes,
-            'ratio': round(total_train_windows / total_train_episodes, 2) if total_train_episodes else 1.0,
-        },
+        'episode_compression': {'train_raw_windows': windows, 'train_episodes': n_eps,
+                                'ratio': round(windows / n_eps, 2) if n_eps else 1.0},
+        'half_life_days': chosen,
         'systems': systems,
-        'prism_vs_flat_window_beta': {
-            'delta_pp': round(gain_pp, 2),
-            'user_bootstrap_ci95_pp': [round(float(ci_lo * 100), 2), round(float(ci_hi * 100), 2)],
-        },
-        'best_comparator_vs_prism': {
-            'best_comparator': max((k for k in systems if k != 'prism_episode_beta'), key=lambda k: systems[k]['top1_accuracy']),
-            'delta_pp': round(
-                (systems['prism_episode_beta']['top1_accuracy'] - max(systems[k]['top1_accuracy'] for k in systems if k != 'prism_episode_beta')) * 100.0,
-                2,
-            ),
-        },
+        'ablation_steps': {f'{b} vs {a}': compare(b, a) for a, b in zip(ladder, ladder[1:])},
+        'prism_vs_flat_window_beta': compare('prism_episode_beta', 'flat_window_beta'),
+        'prism_vs_last_write': compare('prism_episode_beta', 'last_write'),
+        'best_comparator_vs_prism': {'best_comparator': best_other,
+                                     **compare('prism_episode_beta', best_other)},
     }
-    out_path = ROOT / 'results' / 'ami2018_real_eval.json'
+    out_path = out_path or ROOT / 'results' / 'ami2018_real_eval.json'
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(result, indent=2), encoding='utf-8')
     return out_path, result

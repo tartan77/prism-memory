@@ -234,6 +234,7 @@ def generate() -> Path:
         comp = ad['episode_compression']
         out.extend([
             f'## Real public dataset: AMI 2018 notifications (`results/ami2018_real_eval.json`)',
+            f'Protocol: {ad.get("protocol", "n/a")}',
             f'Users: {ad["users_evaluated"]}; raw rows loaded: {ad["total_raw_rows_loaded"]:,}; test events: {ad["total_test_events"]:,} '
             f'(quick-attend ≤120 s base rate {ad["positive_rate_quick_attend_120s"]:.2%}); '
             f'dataset SHA-256 `{ad["dataset_sha256"][:16]}…`.',
@@ -248,10 +249,33 @@ def generate() -> Path:
         bc = ad['best_comparator_vs_prism']
         out.extend([
             '',
-            f'PRISM vs `flat_window_beta`: {vsf["delta_pp"]:+.2f} pp (user-cluster bootstrap 95% CI [{vsf["user_bootstrap_ci95_pp"][0]:+.2f}, {vsf["user_bootstrap_ci95_pp"][1]:+.2f}] pp). '
-            f'Best comparator: `{bc["best_comparator"]}` (PRISM delta {bc["delta_pp"]:+.2f} pp).',
-            '',
+            f'PRISM (`prism_episode_beta`) vs `flat_window_beta`: {vsf["delta_pp"]:+.2f} pp (user-cluster bootstrap 95% CI [{vsf["user_bootstrap_ci95_pp"][0]:+.2f}, {vsf["user_bootstrap_ci95_pp"][1]:+.2f}] pp).',
+            f'**Best non-PRISM system: `{bc["best_comparator"]}` — PRISM delta {bc["delta_pp"]:+.2f} pp.**',
         ])
+        if 'prism_vs_last_write' in ad:
+            vlw = ad['prism_vs_last_write']
+            out.append(f'PRISM vs `last_write`: {vlw["delta_pp"]:+.2f} pp (95% CI [{vlw["user_bootstrap_ci95_pp"][0]:+.2f}, {vlw["user_bootstrap_ci95_pp"][1]:+.2f}] pp).')
+        if ad.get('half_life_days'):
+            out.append('Half-life chosen on validation slice (days): ' + ', '.join(f'`{k}`: {v}' for k, v in ad['half_life_days'].items()) + '.')
+        if 'ablation_steps' in ad:
+            out.extend([
+                '',
+                '### AMI 2018 ablation ladder (each step adds one component)',
+                '| Step (new row vs previous row) | Δ Top-1 (pp) | 95% CI (pp) |',
+                '|---|---:|---|',
+            ])
+            for step, val in ad['ablation_steps'].items():
+                ci = val['user_bootstrap_ci95_pp']
+                out.append(f'| `{step}` | {val["delta_pp"]:+.2f} | [{ci[0]:+.2f}, {ci[1]:+.2f}] |')
+            out.extend([
+                '',
+                'Reading note: this is an adapter-local replay predictor that uses the ledger `episodes()` grouping, not the full belief engine. '
+                'The ladder separates contemporaneous context (time of day, screen state) from memory mechanics (decay, quality cap, episode grouping). '
+                'On AMI 2018 the gain comes from screen state; episode grouping does not add accuracy, and the best non-PRISM row is whichever ablation step scores highest.',
+                '',
+            ])
+        else:
+            out.append('')
 
     p4 = ROOT / 'results' / 'personas4_eval.json'
     if p4.exists():
