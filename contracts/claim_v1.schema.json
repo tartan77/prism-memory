@@ -1,0 +1,638 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prism.local/schemas/claim_v1.lean.schema.json",
+  "title": "PRISM Claim V1 (lean, standalone)",
+  "description": "Standalone w2_to_w3.claim.v1 with NO external links. Core fields are required; everything else is optional so Team 3 can say which extras they need. Optional extras: appraisal_id, retrieval_id, signal_availability, evidence, claim_support, predictions, memory, retrieved_memories (new, loosely typed), abstention_reason, and detailed confidence. Advisory only: no authorization, no execution, no raw notification content. Extra fields are allowed and should be ignored. Works for calls, messages and notifications.",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "contract": {"const": "w2_to_w3.claim.v1"},
+    "contract_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+\\.[0-9]+(-lean)?$"
+    },
+    "subject_ref": {"$ref": "#/$defs/Id"},
+    "correlation_id": {"$ref": "#/$defs/Id"},
+    "data_origin": {
+      "enum": ["synthetic", "real", "mixed"]
+    },
+    "claim_id": {"$ref": "#/$defs/Id"},
+    "prediction_id": {"$ref": "#/$defs/Id"},
+    "generated_at_unix_ms": {"$ref": "#/$defs/UnixMs"},
+    "snapshot_ref": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "handoff_id": {"$ref": "#/$defs/Id"},
+        "schema_version": {"type": "string"}
+      },
+      "required": ["handoff_id"]
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {"$ref": "#/$defs/Id"},
+        "event_type": {
+          "enum": ["incoming_call", "missed_call", "incoming_message", "notification_arrival", "notification", "app_switch", "screen_state_change", "call_event", "calendar_event", "scheduled_window", "sensor_anomaly", "manual_query", "other"]
+        },
+        "channel": {"$ref": "#/$defs/TextOrNull"},
+        "received_timestamp": {"$ref": "#/$defs/DateTime"},
+        "expires_at": {
+          "$ref": "#/$defs/DateTimeOrNull"
+        },
+        "repeat_count": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {"type": "null"}
+          ]
+        },
+        "repeat_window_seconds": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {"type": "null"}
+          ]
+        },
+        "source_app": {
+          "anyOf": [{"$ref": "#/$defs/Text"}, {"type": "null"}],
+          "description": "App that posted the notification (Team 1 source_app package/app name)."
+        },
+        "notification_category": {
+          "enum": ["message", "email", "call", "calendar", "social", "news", "finance", "delivery", "system", "promotion", "reminder", "other", "unknown"]
+        },
+        "notification_priority": {
+          "enum": ["min", "low", "default", "high", "max", "unknown"]
+        }
+      },
+      "required": ["event_id", "event_type", "received_timestamp"]
+    },
+    "sender": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contact_id": {"$ref": "#/$defs/IdOrNull"},
+        "relationship": {
+          "$ref": "#/$defs/RelationshipEnum"
+        },
+        "relationship_source": {
+          "enum": ["user_declared", "contact_label", "inferred", "unknown"]
+        },
+        "resolution_status": {
+          "enum": ["resolved", "ambiguous", "unresolved", "unknown"]
+        },
+        "number_verification": {
+          "enum": ["passed", "failed", "not_verified", "unknown"]
+        }
+      },
+      "required": ["relationship", "resolution_status", "number_verification"]
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "what_is_happening": {"$ref": "#/$defs/Text"},
+        "meaning_for_user": {"$ref": "#/$defs/Text"},
+        "other_party_needs": {"$ref": "#/$defs/Text"},
+        "request_type": {
+          "enum": ["call_attempt", "meeting_invite", "info_request", "money_request", "credential_request", "address_request", "commitment_request", "social_chat", "other", "unknown"]
+        },
+        "sensitivity_flags": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "assessment_status": {
+              "enum": ["not_checked", "partial", "checked"]
+            },
+            "money": {"$ref": "#/$defs/BoolOrNull"},
+            "credential": {"$ref": "#/$defs/BoolOrNull"},
+            "address": {"$ref": "#/$defs/BoolOrNull"},
+            "commitment_requested": {"$ref": "#/$defs/BoolOrNull"},
+            "scam_indicators": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {"$ref": "#/$defs/Text"}
+                },
+                {"type": "null"}
+              ]
+            }
+          },
+          "required": ["assessment_status", "money", "credential", "address", "commitment_requested"]
+        },
+        "urgency": {
+          "enum": ["low", "medium", "high", "unknown"]
+        },
+        "notification_intents": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": ["information", "request", "question", "reminder", "confirmation", "alert", "promotion", "otp_or_authentication", "scheduling", "delivery_update", "payment_update", "social_interaction", "other"]
+          }
+        },
+        "appears_actionable": {"$ref": "#/$defs/BoolOrNull"},
+        "appears_time_sensitive": {"$ref": "#/$defs/BoolOrNull"}
+      },
+      "required": ["what_is_happening", "meaning_for_user", "request_type", "sensitivity_flags"]
+    },
+    "user_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "availability": {
+          "enum": ["available", "busy", "do_not_disturb", "unknown"]
+        },
+        "interruptibility": {"$ref": "#/$defs/ProbOrNull"},
+        "location_category": {"$ref": "#/$defs/TextOrNull"},
+        "screen_state": {
+          "enum": ["on", "off", "locked", "unknown"]
+        },
+        "ringer_mode": {
+          "enum": ["normal", "silent", "vibrate", "unknown"]
+        },
+        "foreground_app": {"$ref": "#/$defs/TextOrNull"}
+      },
+      "required": ["availability", "screen_state", "ringer_mode"]
+    },
+    "confidence": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "sender_resolution": {"$ref": "#/$defs/ProbOrNull"},
+        "claim": {"$ref": "#/$defs/ProbOrNull"},
+        "user_state": {"$ref": "#/$defs/ProbOrNull"},
+        "meaning": {"$ref": "#/$defs/Text"},
+        "calibration_status": {
+          "enum": ["uncalibrated", "calibrated", "unavailable"]
+        },
+        "ece": {"$ref": "#/$defs/ProbOrNull"},
+        "per_score": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "sender_resolution": {
+              "$ref": "#/$defs/appraisal_Confidence"
+            },
+            "claim": {
+              "$ref": "#/$defs/appraisal_Confidence"
+            },
+            "user_state": {
+              "$ref": "#/$defs/appraisal_Confidence"
+            }
+          },
+          "required": ["sender_resolution", "claim", "user_state"]
+        }
+      },
+      "required": ["sender_resolution", "claim", "user_state", "meaning", "calibration_status"]
+    },
+    "prediction_status": {
+      "enum": ["predicted", "abstained"]
+    },
+    "action_horizon_ms": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "predicted_user_actions": {
+      "type": "array",
+      "description": "Mutually exclusive user actions, each with probability p. Same shape as prediction.schema ActionProbability. Empty when abstained.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": {"$ref": "#/$defs/ActionEnum"},
+          "p": {"$ref": "#/$defs/Prob"}
+        },
+        "required": ["action", "p"]
+      }
+    },
+    "prediction_confidence": {
+      "$ref": "#/$defs/appraisal_Confidence"
+    },
+    "device_capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "watch_haptic": {"$ref": "#/$defs/BoolOrNull"},
+        "smartthings": {"$ref": "#/$defs/BoolOrNull"},
+        "call_screening_role": {
+          "enum": ["granted", "not_granted", "unknown"]
+        }
+      },
+      "required": ["watch_haptic", "smartthings", "call_screening_role"]
+    },
+    "advisory": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "suggested_action": {
+          "anyOf": [{"$ref": "#/$defs/ActionEnum"}, {"type": "null"}]
+        },
+        "authoritative": {"const": false}
+      },
+      "required": ["suggested_action", "authoritative"]
+    },
+    "evidence": {
+      "type": "array",
+      "description": "Optional raw signals behind the claim.",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "evidence_id": {"$ref": "#/$defs/Id"},
+          "field_path": {"$ref": "#/$defs/Text"},
+          "value": {
+            "type": ["string", "number", "boolean", "null"]
+          },
+          "timestamp": {"$ref": "#/$defs/DateTime"},
+          "confidence": {"$ref": "#/$defs/ProbOrNull"},
+          "signal_id": {"$ref": "#/$defs/Id"},
+          "source_device": {"$ref": "#/$defs/IdOrNull"}
+        },
+        "required": ["evidence_id", "field_path", "value"]
+      }
+    },
+    "appraisal_id": {"$ref": "#/$defs/Id"},
+    "retrieval_id": {"$ref": "#/$defs/Id"},
+    "signal_availability": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/Id"},
+      "additionalProperties": {
+        "enum": ["available", "permission_denied", "stale", "missing", "disabled", "unsupported", "temporarily_unavailable", "error", "not_collected", "not_applicable", "unknown"]
+      }
+    },
+    "claim_support": {
+      "$ref": "#/$defs/appraisal_AppraisalTarget"
+    },
+    "predictions": {
+      "type": "array",
+      "description": "Independent event predictions (e.g. will the sender call again). Same shape as prediction.schema OutcomeProbability.",
+      "items": {
+        "$ref": "#/$defs/prediction_OutcomeProbability"
+      }
+    },
+    "abstention_reason": {"$ref": "#/$defs/TextOrNull"},
+    "memory": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "style_profile_ref": {"$ref": "#/$defs/IdOrNull"},
+        "style_memory_id": {"$ref": "#/$defs/IdOrNull"},
+        "memory_ids": {"$ref": "#/$defs/IdList"},
+        "episodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "episode_id": {"$ref": "#/$defs/Id"},
+              "memory_id": {"$ref": "#/$defs/Id"},
+              "similar_to": {"$ref": "#/$defs/Text"},
+              "user_action": {"$ref": "#/$defs/Text"}
+            },
+            "required": ["episode_id", "memory_id", "similar_to", "user_action"]
+          }
+        }
+      },
+      "required": ["style_profile_ref", "style_memory_id", "memory_ids", "episodes"]
+    },
+    "retrieved_memories": {
+      "type": "array",
+      "description": "Optional, NEW (not in original claim_v1). Memory items retrieved for this event. Each item is loosely typed: the record itself sits under a key named after record_type (e.g. relationship, behavior_pattern, historical_interaction_stats, communication_profile). Full record shapes are in our persona memory schema; share on request.",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "memory_id": {"$ref": "#/$defs/Id"},
+          "record_type": {
+            "enum": ["relationship", "episode", "semantic_fact", "spatial_memory", "value_preference", "behavior_pattern", "communication_profile", "historical_interaction_stats"]
+          },
+          "relevance_score": {"$ref": "#/$defs/Prob"},
+          "rank": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "consent_ref": {"$ref": "#/$defs/Id"},
+          "review_ref": {"$ref": "#/$defs/Id"}
+        },
+        "required": ["memory_id", "record_type", "relevance_score", "rank"]
+      }
+    }
+  },
+  "required": ["contract", "contract_version", "subject_ref", "correlation_id", "data_origin", "claim_id", "prediction_id", "generated_at_unix_ms", "snapshot_ref", "event", "sender", "claim", "user_state", "confidence", "prediction_status", "predicted_user_actions", "prediction_confidence", "device_capabilities", "advisory"],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "prediction_status": {"const": "predicted"}
+        }
+      },
+      "then": {
+        "required": ["action_horizon_ms"],
+        "properties": {
+          "predicted_user_actions": {"minItems": 2}
+        }
+      },
+      "else": {
+        "properties": {
+          "predicted_user_actions": {"maxItems": 0}
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "Id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "IdOrNull": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        {"type": "null"}
+      ]
+    },
+    "Prob": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "ProbOrNull": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {"type": "null"}
+      ]
+    },
+    "BoolOrNull": {
+      "anyOf": [{"type": "boolean"}, {"type": "null"}]
+    },
+    "Text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "TextOrNull": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        {"type": "null"}
+      ]
+    },
+    "DateTime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "DateTimeOrNull": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {"type": "null"}
+      ]
+    },
+    "UnixMs": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "ActionEnum": {
+      "enum": ["answer_call", "defer_call", "decline_call", "ignore_call", "open_notification", "dismiss_notification", "defer_notification", "reply_message", "defer_message", "ignore_message", "propose_time", "other"]
+    },
+    "RelationshipEnum": {
+      "enum": ["family", "partner", "friend", "colleague", "classmate", "manager", "teacher", "service_contact", "acquaintance", "other", "unknown"]
+    },
+    "IdList": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+      },
+      "uniqueItems": true
+    },
+    "appraisal_AppraisalTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "what_is_happening": {
+          "$ref": "#/$defs/appraisal_Statement"
+        },
+        "meaning_for_user": {
+          "$ref": "#/$defs/appraisal_Statement"
+        },
+        "other_party_needs": {
+          "$ref": "#/$defs/appraisal_Statement"
+        },
+        "request_type": {
+          "enum": ["call_attempt", "meeting_invite", "info_request", "money_request", "credential_request", "address_request", "commitment_request", "social_chat", "other", "unknown"]
+        },
+        "request_support": {
+          "$ref": "#/$defs/appraisal_EvidenceRefs"
+        },
+        "urgency": {
+          "enum": ["low", "medium", "high", "unknown"]
+        },
+        "urgency_support": {
+          "$ref": "#/$defs/appraisal_EvidenceRefs"
+        },
+        "missing_information": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/Text"},
+          "uniqueItems": true
+        },
+        "conflicting_memory_ids": {"$ref": "#/$defs/IdList"}
+      },
+      "required": ["what_is_happening", "meaning_for_user", "other_party_needs", "request_type", "request_support", "urgency", "urgency_support", "missing_information", "conflicting_memory_ids"]
+    },
+    "appraisal_Statement": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "text": {"$ref": "#/$defs/Text"},
+        "status": {
+          "enum": ["observed", "inferred", "unknown"]
+        },
+        "support": {
+          "$ref": "#/$defs/appraisal_EvidenceRefs"
+        }
+      },
+      "required": ["text", "status", "support"],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {"const": "unknown"}
+            }
+          },
+          "then": {
+            "properties": {
+              "support": {
+                "properties": {
+                  "evidence_ids": {"maxItems": 0},
+                  "memory_ids": {"maxItems": 0}
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "support": {
+                "anyOf": [
+                  {
+                    "properties": {
+                      "evidence_ids": {"minItems": 1}
+                    }
+                  },
+                  {
+                    "properties": {
+                      "memory_ids": {"minItems": 1}
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "appraisal_EvidenceRefs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "evidence_ids": {"$ref": "#/$defs/IdList"},
+        "memory_ids": {"$ref": "#/$defs/IdList"}
+      },
+      "required": ["evidence_ids", "memory_ids"]
+    },
+    "prediction_OutcomeProbability": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "what": {"$ref": "#/$defs/Id"},
+        "status": {
+          "enum": ["estimated", "abstained"]
+        },
+        "p": {"$ref": "#/$defs/ProbOrNull"},
+        "horizon_ms": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "support": {
+          "$ref": "#/$defs/appraisal_EvidenceRefs"
+        },
+        "confidence": {
+          "$ref": "#/$defs/appraisal_Confidence"
+        }
+      },
+      "required": ["what", "status", "p", "horizon_ms", "support", "confidence"],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {"const": "estimated"}
+            }
+          },
+          "then": {
+            "properties": {
+              "p": {"$ref": "#/$defs/Prob"},
+              "confidence": {
+                "properties": {
+                  "value": {"$ref": "#/$defs/Prob"}
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "p": {"type": "null"},
+              "confidence": {
+                "properties": {
+                  "value": {"type": "null"}
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "appraisal_Confidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {"$ref": "#/$defs/ProbOrNull"},
+        "meaning": {"$ref": "#/$defs/Text"},
+        "calibration_status": {
+          "enum": ["unavailable", "uncalibrated", "calibrated"]
+        },
+        "calibration_method": {"$ref": "#/$defs/Text"},
+        "calibration_dataset": {"$ref": "#/$defs/Text"},
+        "calibration_version": {"$ref": "#/$defs/Text"},
+        "ece": {"$ref": "#/$defs/ProbOrNull"}
+      },
+      "required": ["value", "meaning", "calibration_status"],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "calibration_status": {"const": "unavailable"}
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {"type": "null"}
+            }
+          },
+          "else": {
+            "properties": {
+              "value": {"$ref": "#/$defs/Prob"}
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "calibration_status": {"const": "calibrated"}
+            }
+          },
+          "then": {
+            "required": ["calibration_method", "calibration_dataset", "calibration_version", "ece"],
+            "properties": {
+              "ece": {"$ref": "#/$defs/Prob"}
+            }
+          },
+          "else": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": ["calibration_method"]
+                },
+                {
+                  "required": ["calibration_dataset"]
+                },
+                {
+                  "required": ["calibration_version"]
+                }
+              ]
+            },
+            "properties": {
+              "ece": {"type": "null"}
+            }
+          }
+        }
+      ]
+    }
+  }
+}

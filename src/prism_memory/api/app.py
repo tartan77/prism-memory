@@ -9,12 +9,13 @@ from contextlib import asynccontextmanager
 from datetime import datetime,timezone
 from uuid import uuid4
 from pathlib import Path
-import os,json,sqlite3
+import os,json,re,sqlite3
 from prism_memory.storage.store import Store
 from prism_memory.schema.models import Observation,Message,Query,Feedback,Approval,Policy,Claim
 from prism_memory.policy.access import authenticate
 from prism_memory.agent.write import write_handoff
 from prism_memory.retrieval.search import retrieve
+from prism_memory.pipeline import ClaimRequest,run_claim_pipeline
 from prism_memory.llm.client import Client,RealLLMUnavailable
 from google.protobuf.struct_pb2 import Struct
 from google.protobuf import descriptor_pb2,descriptor_pool,message_factory,json_format
@@ -61,7 +62,7 @@ def create_app(store=None):
     @app.middleware('http')
     async def correlation(request,call_next):
         correlation_id=request.headers.get('X-Correlation-ID','')
-        request.state.correlation=correlation_id if 0<len(correlation_id)<=200 and correlation_id.isascii() and correlation_id.isprintable() else str(uuid4())
+        request.state.correlation=correlation_id if re.fullmatch(r'[A-Za-z0-9_.-]{1,128}',correlation_id) else str(uuid4())
         app.state.requests+=1;response=await call_next(request);response.headers['X-Correlation-ID']=request.state.correlation;return response
     @app.exception_handler(RequestValidationError)
     async def invalid_request(r,e):return JSONResponse(status_code=422,content={'detail':validation_details(e)})
@@ -130,6 +131,14 @@ def create_app(store=None):
         read_role(p);check(p,q.user_id)
         with store.lock:result=retrieve(store,p,q)
         result.update(request_id=str(uuid4()),correlation_id=request.state.correlation);return result
+    @app.post('/v1/claim')
+    def claim(body:ClaimRequest,request:Request,p=Depends(auth)):
+        read_role(p);check(p,body.user_id)
+        return run_claim_pipeline(store,body.user_id,p.scopes,p.sensitivities,body.snapshot.model_dump(),
+                                  event=body.event,user_state=body.user_state,
+                                  device_capabilities=body.device_capabilities,data_origin=body.data_origin,
+                                  action_horizon_ms=body.action_horizon_ms,handoff_id=body.handoff_id,
+                                  correlation_id=request.state.correlation)
     @app.get('/v1/beliefs')
     def beliefs(user_id:str|None=None,as_of:datetime|None=None,p=Depends(auth)):
         read_role(p);check(p,user_id or p.user_id)
