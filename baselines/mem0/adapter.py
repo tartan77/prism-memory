@@ -53,7 +53,9 @@ def _build_memory(qdrant_path: str):
             },
         },
         'embedder': {
-            'provider': 'huggingface',
+            # FastEmbed runs BGE-small via ONNX runtime (the setup installs fastembed,
+            # not sentence-transformers/torch); it is a real neural embedder.
+            'provider': 'fastembed',
             'config': {
                 'model': embed_model,
                 'embedding_dims': embed_dims,

@@ -138,6 +138,10 @@ Scope: in-process FastAPI TestClient, no network, no LLM; measures framework + l
 | appraise_predict cold (all distinct bodies) | 1.958 | 2.254 | 2.386 |
 | appraise_predict repeated (cache hits) | 1.925 | 2.224 | 2.322 |
 
+## Real LLM agentic evaluation (`results/agentic_eval.json`, model `gemma2:2b`)
+Scenarios: 60; agent claim acc: 68.33%; agent top-1: 60.00%; rules claim acc: 100.00%; fallback rate: 45.00%; unapproved leaks: 0; p50 11938.0 ms / p95 18301.6 ms; LLM calls: 60, tokens: 19738.
+LLM-led rows: 33/60; within those rows claim accuracy 42.42% and top-1 27.27%. Fallback rows use the rule appraiser; fallback reasons observed: invalid_final. This is a real local CPU model run, not a 7B/Qwen result.
+
 ## Real public dataset: AMI 2018 notifications (`results/ami2018_real_eval.json`)
 Protocol: Per user, posting order: 50% warm-up, 20% half-life selection, 30% test. All systems learn online and only from labels known before the predicted notification was posted. Offline replay of the adapter predictor using the ledger episode grouping; not the belief engine.
 Users: 12; raw rows loaded: 36,034; test events: 10,355 (quick-attend ≤120 s base rate 66.81%); dataset SHA-256 `214c40433a118eba…`.
@@ -191,10 +195,25 @@ PRISM vs `flat_rel_no_decay`: +10.42 pp; vs `M0_global_majority`: +16.67 pp.
 
 PRISM Top-1 accuracy by relationship: `colleague`: 54.00%, `delivery_person`: 70.83%, `friend`: 56.25%, `mom`: 78.26%.
 
+## External baseline smoke test: Mem0 OSS (`results/baseline_smoke_mem0.json`)
+- Package/adapter: `mem0ai==2.2.1` / `baselines/mem0/adapter.py`; status: **smoke_passed**.
+- Real model: `gemma2:2b`; embedder: fastembed BAAI/bge-small-en-v1.5 (ONNX, 384 dims).
+- Smoke size: 5 items, 5 adds ok, 2 searches, 0 adapter errors.
+- Scope: 5-item smoke test only; NOT a benchmark comparison.
+- Observations: All 5 add commands and both search commands returned ok=true; stats errors=0. Search 'calls during meetings' returned ep-1 ('always declines calls during meetings when at work') plus an LLM-extracted related memory. Search 'mom calling' also returned ep-1 results rather than ep-2; no accuracy is claimed from this smoke test.
+
+## External baseline smoke test: A-MEM (`results/baseline_smoke_amem.json`)
+- Package/adapter: `agentic-memory (editable install from WujiangXu/A-mem-sys)` / `baselines/amem/adapter.py`; status: **smoke_passed**.
+- Real model: `gemma2:2b`; embedder: sentence-transformers BAAI/bge-small-en-v1.5 (CPU).
+- Smoke size: 5 items, 5 adds ok, 2 searches, 0 adapter errors.
+- Scope: 5-item smoke test only; NOT a benchmark comparison.
+- Observations: All 5 add commands, both search commands and stats returned ok=true; adapter errors=0 and empty_keyword_failures=0 (rate 0.0, exceeds_2pct_failure_gate=false). Search 'calls during meetings' returned ep-1 first (score 0.2446); search 'mom calling' returned ep-2 first (score 0.2537). A-MEM analyze_content produced keywords/context/tags via the local gemma2:2b model; no accuracy is claimed from this smoke test.
+
 ## Not run (requires external packages, datasets, or live LLM endpoints)
-- **Mem0 OSS (`mem0ai[nlp]==2.2.1`)**: Adapter implemented at `baselines/mem0/adapter.py`; `NOT RUN` (dedicated venv with `mem0ai`, `fastembed`, `en_core_web_sm` and neural embedder/LLM not yet executed).
-- **A-MEM (`WujiangXu/A-mem-sys`)**: Adapter implemented at `baselines/amem/adapter.py`; `NOT RUN` (pinned commit repo and Chroma/LLM environment not yet executed).
+- **Mem0 OSS (`mem0ai[nlp]==2.2.1`)**: Adapter implemented at `baselines/mem0/adapter.py`; 5-item live smoke test passed (`results/baseline_smoke_mem0.json`), but a **full benchmark comparison is `NOT RUN`**.
+- **A-MEM (`WujiangXu/A-mem-sys`)**: Adapter implemented at `baselines/amem/adapter.py`; 5-item live smoke test passed (`results/baseline_smoke_amem.json`), but a **full benchmark comparison is `NOT RUN`**.
 - **Dense BGE-small + MiniLM cross-encoder Tier A**: `NOT RUN` (`sentence-transformers` and model weights not installed in this slim offline venv).
+- **Qwen2.5-7B live-LLM / QLoRA evaluation**: `NOT RUN` (`qwen2.5:7b` is not pulled; the local CPU-only agentic run above used `gemma2:2b`).
 - **LongMemEval (reduced / S) and LoCoMo**: `NOT RUN` (public datasets and official judge not installed).
 - **Independent human-authored scenarios & demo video recordings**: `NOT RUN` (requires team execution; script ready in `docs/DEMO_VIDEO_SCRIPT.md`).
 

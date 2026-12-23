@@ -1,0 +1,35 @@
+{
+  "baseline": "A-MEM",
+  "package": "agentic-memory (editable install from WujiangXu/A-mem-sys)",
+  "repository": "https://github.com/WujiangXu/A-mem-sys",
+  "commit": "f303dfc71e07bdc787f4bc135d4cea328ae30e99",
+  "adapter": "baselines/amem/adapter.py",
+  "status": "smoke_passed",
+  "run_at": "2026-12-23T07:13:48.379832Z",
+  "model": "gemma2:2b",
+  "llm_endpoint": "http://localhost:11434/v1",
+  "embedder": "sentence-transformers BAAI/bge-small-en-v1.5 (CPU)",
+  "vector_store": "in-memory ChromaDB (fresh subprocess)",
+  "smoke_items": 5,
+  "adds_ok": 5,
+  "searches": 2,
+  "errors": 0,
+  "empty_keyword_failures": 0,
+  "empty_keyword_rate": 0.0,
+  "exceeds_2pct_failure_gate": false,
+  "stats": {
+    "adds": 5,
+    "searches": 2,
+    "errors": 0,
+    "empty_keyword_failures": 0,
+    "empty_keyword_rate": 0.0,
+    "exceeds_2pct_failure_gate": false
+  },
+  "scope": "5-item smoke test only; NOT a benchmark comparison",
+  "observations": [
+    "All 5 add commands, both search commands and stats returned ok=true; adapter errors=0 and empty_keyword_failures=0 (rate 0.0, exceeds_2pct_failure_gate=false).",
+    "Search 'calls during meetings' returned ep-1 first (score 0.2446); search 'mom calling' returned ep-2 first (score 0.2537).",
+    "A-MEM analyze_content produced keywords/context/tags via the local gemma2:2b model; no accuracy is claimed from this smoke test."
+  ],
+  "raw_responses": "results/baseline_smoke_amem.jsonl"
+}

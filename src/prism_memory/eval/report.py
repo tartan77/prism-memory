@@ -225,8 +225,17 @@ def generate() -> Path:
             f'rules claim acc: {agd["rules_claim_accuracy"]:.2%}; fallback rate: {agd["fallback_rate"]:.2%}; '
             f'unapproved leaks: {agd["unapproved_leaks"]}; p50 {agd["p50_ms"]:.1f} ms / p95 {agd["p95_ms"]:.1f} ms; '
             f'LLM calls: {agd["llm_calls"]}, tokens: {agd["tokens"]}.',
-            '',
         ])
+        ag_rows = agd.get('rows') or []
+        llm_rows = [r for r in ag_rows if r.get('mode') == 'llm_agent']
+        if ag_rows:
+            llm_claim = sum(bool(r.get('agent_claim_ok')) for r in llm_rows) / len(llm_rows) if llm_rows else 0.0
+            llm_top1 = sum(bool(r.get('agent_top1')) for r in llm_rows) / len(llm_rows) if llm_rows else 0.0
+            reasons = sorted({str(r.get('reason')) for r in ag_rows if r.get('mode') != 'llm_agent'})
+            out.append(f'LLM-led rows: {len(llm_rows)}/{len(ag_rows)}; within those rows claim accuracy {llm_claim:.2%} and top-1 {llm_top1:.2%}. '
+                       f'Fallback rows use the rule appraiser; fallback reasons observed: {", ".join(reasons) or "none"}. '
+                       'This is a real local CPU model run, not a 7B/Qwen result.')
+        out.append('')
 
     ami = ROOT / 'results' / 'ami2018_real_eval.json'
     if ami.exists():
@@ -303,12 +312,41 @@ def generate() -> Path:
         out.append('PRISM Top-1 accuracy by relationship: ' + ', '.join(f'`{k}`: {v:.2%}' for k, v in pd['prism_accuracy_by_relationship'].items()) + '.')
         out.append('')
 
+    # 3b. External baseline smoke tests (not benchmark comparisons)
+    smoke_status = {}
+    for key, label in [('baseline_smoke_mem0.json', 'Mem0 OSS'), ('baseline_smoke_amem.json', 'A-MEM')]:
+        sp = ROOT / 'results' / key
+        if not sp.exists():
+            continue
+        sm = json.loads(sp.read_text(encoding='utf-8'))
+        smoke_status[label] = sm.get('status')
+        out.extend([
+            f'## External baseline smoke test: {label} (`results/{key}`)',
+            f'- Package/adapter: `{sm["package"]}` / `{sm["adapter"]}`; status: **{sm["status"]}**.',
+            f'- Real model: `{sm["model"]}`; embedder: {sm["embedder"]}.',
+            f'- Smoke size: {sm["smoke_items"]} items, {sm["adds_ok"]} adds ok, {sm["searches"]} searches, {sm["errors"]} adapter errors.',
+            f'- Scope: {sm["scope"]}.',
+            '- Observations: ' + ' '.join(sm.get('observations', [])),
+            '',
+        ])
+
     # 4. Honest NOT RUN items
+    def _smoke_line(label, default):
+        status = smoke_status.get(label)
+        if status == 'smoke_passed':
+            key = 'baseline_smoke_mem0.json' if label == 'Mem0 OSS' else 'baseline_smoke_amem.json'
+            return f'5-item live smoke test passed (`results/{key}`), but a **full benchmark comparison is `NOT RUN`**.'
+        if status:
+            return f'smoke test status `{status}`; full benchmark comparison `NOT RUN`.'
+        return default
     out.extend([
         '## Not run (requires external packages, datasets, or live LLM endpoints)',
-        '- **Mem0 OSS (`mem0ai[nlp]==2.2.1`)**: Adapter implemented at `baselines/mem0/adapter.py`; `NOT RUN` (dedicated venv with `mem0ai`, `fastembed`, `en_core_web_sm` and neural embedder/LLM not yet executed).',
-        '- **A-MEM (`WujiangXu/A-mem-sys`)**: Adapter implemented at `baselines/amem/adapter.py`; `NOT RUN` (pinned commit repo and Chroma/LLM environment not yet executed).',
+        '- **Mem0 OSS (`mem0ai[nlp]==2.2.1`)**: Adapter implemented at `baselines/mem0/adapter.py`; '
+        + _smoke_line('Mem0 OSS', '`NOT RUN` (dedicated venv and real LLM/embedder not executed).'),
+        '- **A-MEM (`WujiangXu/A-mem-sys`)**: Adapter implemented at `baselines/amem/adapter.py`; '
+        + _smoke_line('A-MEM', '`NOT RUN` (pinned commit repo and Chroma/LLM environment not executed).'),
         '- **Dense BGE-small + MiniLM cross-encoder Tier A**: `NOT RUN` (`sentence-transformers` and model weights not installed in this slim offline venv).',
+        '- **Qwen2.5-7B live-LLM / QLoRA evaluation**: `NOT RUN` (`qwen2.5:7b` is not pulled; the local CPU-only agentic run above used `gemma2:2b`).',
         '- **LongMemEval (reduced / S) and LoCoMo**: `NOT RUN` (public datasets and official judge not installed).',
         '- **Independent human-authored scenarios & demo video recordings**: `NOT RUN` (requires team execution; script ready in `docs/DEMO_VIDEO_SCRIPT.md`).',
         '',

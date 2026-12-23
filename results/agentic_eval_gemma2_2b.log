@@ -1,0 +1,1 @@
+{'model': 'gemma2:2b', 'scenarios': 60, 'agent_claim_accuracy': 0.6833333333333333, 'agent_top1': 0.6, 'rules_claim_accuracy': 1.0, 'rules_top1': 1.0, 'fallback_rate': 0.45, 'unapproved_leaks': 0, 'p50_ms': 11938.01, 'p95_ms': 18301.63, 'llm_calls': 60, 'tokens': 19738}

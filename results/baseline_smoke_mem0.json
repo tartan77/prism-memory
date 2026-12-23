@@ -1,0 +1,28 @@
+{
+  "baseline": "Mem0 OSS",
+  "package": "mem0ai==2.2.1",
+  "adapter": "baselines/mem0/adapter.py",
+  "status": "smoke_passed",
+  "run_at": "2026-12-23T06:52:41.736616Z",
+  "model": "gemma2:2b",
+  "llm_endpoint": "http://localhost:11434/v1",
+  "embedder": "fastembed BAAI/bge-small-en-v1.5 (ONNX, 384 dims)",
+  "vector_store": "local Qdrant path runtime/mem0_smoke/qdrant",
+  "smoke_items": 5,
+  "adds_ok": 5,
+  "searches": 2,
+  "errors": 0,
+  "stats": {
+    "adds": 5,
+    "searches": 2,
+    "errors": 0,
+    "episode_ids": 5
+  },
+  "scope": "5-item smoke test only; NOT a benchmark comparison",
+  "observations": [
+    "All 5 add commands and both search commands returned ok=true; stats errors=0.",
+    "Search 'calls during meetings' returned ep-1 ('always declines calls during meetings when at work') plus an LLM-extracted related memory.",
+    "Search 'mom calling' also returned ep-1 results rather than ep-2; no accuracy is claimed from this smoke test."
+  ],
+  "raw_responses": "results/baseline_smoke_mem0.jsonl"
+}

@@ -1,0 +1,9 @@
+{"ok": true}
+{"ok": true, "episode_id": "ep-1"}
+{"ok": true, "episode_id": "ep-2"}
+{"ok": true, "episode_id": "ep-3"}
+{"ok": true, "episode_id": "ep-4"}
+{"ok": true, "episode_id": "ep-5"}
+{"ok": true, "results": [{"id": "8d018559-366b-4424-9bc9-1ac8f75b291a", "text": "User always declines calls during meetings when at work.", "score": 0.461975625292699, "episode_id": "ep-1", "metadata": {"episode_id": "ep-1", "timestamp": "2026-12-01T09:00:00+00:00"}}, {"id": "2b3d1a2f-a873-4a0a-9889-162451183644", "text": "User's work schedule includes meetings.", "score": 0.41291965281560633, "episode_id": "ep-1", "metadata": {"episode_id": "ep-1", "timestamp": "2026-12-01T09:00:00+00:00"}}]}
+{"ok": true, "results": [{"id": "8d018559-366b-4424-9bc9-1ac8f75b291a", "text": "User always declines calls during meetings when at work.", "score": 0.3644258575408757, "episode_id": "ep-1", "metadata": {"episode_id": "ep-1", "timestamp": "2026-12-01T09:00:00+00:00"}}, {"id": "2b3d1a2f-a873-4a0a-9889-162451183644", "text": "User's work schedule includes meetings.", "score": 0.28340469577837324, "episode_id": "ep-1", "metadata": {"episode_id": "ep-1", "timestamp": "2026-12-01T09:00:00+00:00"}}]}
+{"ok": true, "stats": {"adds": 5, "searches": 2, "errors": 0, "episode_ids": 5}}
