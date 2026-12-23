@@ -1,0 +1,840 @@
+{
+  "run_id": "extended-eval-test-3d02d189f7",
+  "created_at": "2026-12-23T04:12:02.342767+00:00",
+  "git_commit": "unversioned-zip",
+  "config_hash": "b53f4e7dc7380fc29b3e79482a710b6821644817936593cca99eef5cefaa9d82",
+  "dev_dataset_hash": "0007d6970bb3b02d1905136fb66117c428d3ef42cbc9c626fef730b4ec762eaf",
+  "dataset_hash": "318075b2a607d9ed49ebc36705144139fdc13831cc9cbdad7c8dcdfc4acab641",
+  "split": "test",
+  "hardware": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cpu_count": 12,
+    "python": "3.12.4 (tags/v3.12.4:8e8a4ba, Jun  6 2024, 19:30:16) [MSC v.1940 64 bit (AMD64)]"
+  },
+  "scope": "real local deterministic evaluation (no mock LLM, no vendor scores); extends offline protocol without mutating frozen.yaml",
+  "ablations": {
+    "prism_full": {
+      "questions": 300,
+      "current_questions": 96,
+      "current_accuracy": 0.90625,
+      "accuracy": 0.666667,
+      "precision_at_5": 0.734954,
+      "fixed_precision_at_5": 0.254167,
+      "recall_at_5": 0.545833,
+      "f1": 0.626431,
+      "mrr": 0.739583,
+      "mean_returned": 1.2767,
+      "query_p95_ms": 13.724,
+      "by_type": {
+        "bundle": {
+          "count": 108,
+          "accuracy": 0.333333
+        },
+        "context": {
+          "count": 24,
+          "accuracy": 0.625
+        },
+        "current": {
+          "count": 96,
+          "accuracy": 0.90625
+        },
+        "past": {
+          "count": 60,
+          "accuracy": 0.833333
+        },
+        "unanswerable": {
+          "count": 12,
+          "accuracy": 1
+        }
+      },
+      "vs_prism_full_current": {
+        "delta_pp": 0.0,
+        "ci95_pp": [
+          0.0,
+          0.0
+        ],
+        "mcnemar_p": 1.0
+      },
+      "vs_prism_full_all": {
+        "delta_pp": 0.0,
+        "ci95_pp": [
+          0.0,
+          0.0
+        ],
+        "mcnemar_p": 1.0
+      }
+    },
+    "no_episode_grouping": {
+      "questions": 300,
+      "current_questions": 96,
+      "current_accuracy": 0.885417,
+      "accuracy": 0.7,
+      "precision_at_5": 0.714699,
+      "fixed_precision_at_5": 0.253472,
+      "recall_at_5": 0.567361,
+      "f1": 0.632564,
+      "mrr": 0.736111,
+      "mean_returned": 1.2967,
+      "query_p95_ms": 18.678,
+      "by_type": {
+        "bundle": {
+          "count": 108,
+          "accuracy": 0.5
+        },
+        "context": {
+          "count": 24,
+          "accuracy": 0.666667
+        },
+        "current": {
+          "count": 96,
+          "accuracy": 0.885417
+        },
+        "past": {
+          "count": 60,
+          "accuracy": 0.716667
+        },
+        "unanswerable": {
+          "count": 12,
+          "accuracy": 1
+        }
+      },
+      "vs_prism_full_current": {
+        "delta_pp": -2.08,
+        "ci95_pp": [
+          -8.33,
+          4.17
+        ],
+        "mcnemar_p": 0.726562,
+        "wins": 3,
+        "losses": 5
+      },
+      "vs_prism_full_all": {
+        "delta_pp": 3.33,
+        "ci95_pp": [
+          -9.67,
+          17.0
+        ],
+        "mcnemar_p": 0.245061,
+        "wins": 35,
+        "losses": 25
+      }
+    },
+    "no_quality_missingness": {
+      "questions": 300,
+      "current_questions": 96,
+      "current_accuracy": 0.875,
+      "accuracy": 0.653333,
+      "precision_at_5": 0.738426,
+      "fixed_precision_at_5": 0.249306,
+      "recall_at_5": 0.546528,
+      "f1": 0.628148,
+      "mrr": 0.746528,
+      "mean_returned": 1.2567,
+      "query_p95_ms": 13.773,
+      "by_type": {
+        "bundle": {
+          "count": 108,
+          "accuracy": 0.333333
+        },
+        "context": {
+          "count": 24,
+          "accuracy": 0.541667
+        },
+        "current": {
+          "count": 96,
+          "accuracy": 0.875
+        },
+        "past": {
+          "count": 60,
+          "accuracy": 0.85
+        },
+        "unanswerable": {
+          "count": 12,
+          "accuracy": 1
+        }
+      },
+      "vs_prism_full_current": {
+        "delta_pp": -3.12,
+        "ci95_pp": [
+          -7.29,
+          1.04
+        ],
+        "mcnemar_p": 0.375,
+        "wins": 1,
+        "losses": 4
+      },
+      "vs_prism_full_all": {
+        "delta_pp": -1.33,
+        "ci95_pp": [
+          -11.0,
+          8.67
+        ],
+        "mcnemar_p": 0.557197,
+        "wins": 11,
+        "losses": 15
+      }
+    },
+    "no_hypothesis_test_last_write": {
+      "questions": 300,
+      "current_questions": 96,
+      "current_accuracy": 0.677083,
+      "accuracy": 0.376667,
+      "precision_at_5": 0.839815,
+      "fixed_precision_at_5": 0.5,
+      "recall_at_5": 1.0,
+      "f1": 0.912934,
+      "mrr": 0.977431,
+      "mean_returned": 2.8367,
+      "query_p95_ms": 2.16,
+      "by_type": {
+        "bundle": {
+          "count": 108,
+          "accuracy": 0
+        },
+        "context": {
+          "count": 24,
+          "accuracy": 0.458333
+        },
+        "current": {
+          "count": 96,
+          "accuracy": 0.677083
+        },
+        "past": {
+          "count": 60,
+          "accuracy": 0.416667
+        },
+        "unanswerable": {
+          "count": 12,
+          "accuracy": 1
+        }
+      },
+      "vs_prism_full_current": {
+        "delta_pp": -22.92,
+        "ci95_pp": [
+          -28.12,
+          -17.71
+        ],
+        "mcnemar_p": 0.000113,
+        "wins": 5,
+        "losses": 27
+      },
+      "vs_prism_full_all": {
+        "delta_pp": -29.0,
+        "ci95_pp": [
+          -39.33,
+          -19.0
+        ],
+        "mcnemar_p": 0.0,
+        "wins": 12,
+        "losses": 99
+      }
+    },
+    "no_decay": {
+      "questions": 300,
+      "current_questions": 96,
+      "current_accuracy": 0.90625,
+      "accuracy": 0.666667,
+      "precision_at_5": 0.734954,
+      "fixed_precision_at_5": 0.254167,
+      "recall_at_5": 0.545833,
+      "f1": 0.626431,
+      "mrr": 0.739583,
+      "mean_returned": 1.28,
+      "query_p95_ms": 13.432,
+      "by_type": {
+        "bundle": {
+          "count": 108,
+          "accuracy": 0.333333
+        },
+        "context": {
+          "count": 24,
+          "accuracy": 0.625
+        },
+        "current": {
+          "count": 96,
+          "accuracy": 0.90625
+        },
+        "past": {
+          "count": 60,
+          "accuracy": 0.833333
+        },
+        "unanswerable": {
+          "count": 12,
+          "accuracy": 1
+        }
+      },
+      "vs_prism_full_current": {
+        "delta_pp": 0.0,
+        "ci95_pp": [
+          0.0,
+          0.0
+        ],
+        "mcnemar_p": 1.0,
+        "wins": 0,
+        "losses": 0
+      },
+      "vs_prism_full_all": {
+        "delta_pp": 0.0,
+        "ci95_pp": [
+          0.0,
+          0.0
+        ],
+        "mcnemar_p": 1.0,
+        "wins": 0,
+        "losses": 0
+      }
+    },
+    "no_routing": {
+      "questions": 300,
+      "current_questions": 96,
+      "current_accuracy": 0.90625,
+      "accuracy": 0.666667,
+      "precision_at_5": 0.734954,
+      "fixed_precision_at_5": 0.254167,
+      "recall_at_5": 0.545833,
+      "f1": 0.626431,
+      "mrr": 0.739583,
+      "mean_returned": 1.2767,
+      "query_p95_ms": 13.455,
+      "by_type": {
+        "bundle": {
+          "count": 108,
+          "accuracy": 0.333333
+        },
+        "context": {
+          "count": 24,
+          "accuracy": 0.625
+        },
+        "current": {
+          "count": 96,
+          "accuracy": 0.90625
+        },
+        "past": {
+          "count": 60,
+          "accuracy": 0.833333
+        },
+        "unanswerable": {
+          "count": 12,
+          "accuracy": 1
+        }
+      },
+      "vs_prism_full_current": {
+        "delta_pp": 0.0,
+        "ci95_pp": [
+          0.0,
+          0.0
+        ],
+        "mcnemar_p": 1.0,
+        "wins": 0,
+        "losses": 0
+      },
+      "vs_prism_full_all": {
+        "delta_pp": 0.0,
+        "ci95_pp": [
+          0.0,
+          0.0
+        ],
+        "mcnemar_p": 1.0,
+        "wins": 0,
+        "losses": 0
+      }
+    },
+    "with_superseded_and_candidates": {
+      "questions": 300,
+      "current_questions": 96,
+      "current_accuracy": 0.90625,
+      "accuracy": 0.69,
+      "precision_at_5": 0.74537,
+      "fixed_precision_at_5": 0.269444,
+      "recall_at_5": 0.572222,
+      "f1": 0.647419,
+      "mrr": 0.753472,
+      "mean_returned": 1.3533,
+      "query_p95_ms": 13.528,
+      "by_type": {
+        "bundle": {
+          "count": 108,
+          "accuracy": 0.416667
+        },
+        "context": {
+          "count": 24,
+          "accuracy": 0.541667
+        },
+        "current": {
+          "count": 96,
+          "accuracy": 0.90625
+        },
+        "past": {
+          "count": 60,
+          "accuracy": 0.833333
+        },
+        "unanswerable": {
+          "count": 12,
+          "accuracy": 1
+        }
+      },
+      "vs_prism_full_current": {
+        "delta_pp": 0.0,
+        "ci95_pp": [
+          -3.12,
+          3.12
+        ],
+        "mcnemar_p": 1.0,
+        "wins": 1,
+        "losses": 1
+      },
+      "vs_prism_full_all": {
+        "delta_pp": 2.33,
+        "ci95_pp": [
+          -3.0,
+          10.0
+        ],
+        "mcnemar_p": 0.092285,
+        "wins": 10,
+        "losses": 3
+      }
+    },
+    "with_raw_episode_fallback": {
+      "questions": 300,
+      "current_questions": 96,
+      "current_accuracy": 0.71875,
+      "accuracy": 0.49,
+      "precision_at_5": 0.621528,
+      "fixed_precision_at_5": 0.39375,
+      "recall_at_5": 0.89375,
+      "f1": 0.733186,
+      "mrr": 0.989583,
+      "mean_returned": 3.7067,
+      "query_p95_ms": 17.061,
+      "by_type": {
+        "bundle": {
+          "count": 108,
+          "accuracy": 0.166667
+        },
+        "context": {
+          "count": 24,
+          "accuracy": 0.666667
+        },
+        "current": {
+          "count": 96,
+          "accuracy": 0.71875
+        },
+        "past": {
+          "count": 60,
+          "accuracy": 0.533333
+        },
+        "unanswerable": {
+          "count": 12,
+          "accuracy": 1
+        }
+      },
+      "vs_prism_full_current": {
+        "delta_pp": -18.75,
+        "ci95_pp": [
+          -21.88,
+          -15.62
+        ],
+        "mcnemar_p": 0.000912,
+        "wins": 5,
+        "losses": 23
+      },
+      "vs_prism_full_all": {
+        "delta_pp": -17.67,
+        "ci95_pp": [
+          -33.0,
+          -2.0
+        ],
+        "mcnemar_p": 2e-06,
+        "wins": 34,
+        "losses": 87
+      }
+    }
+  },
+  "baseline_by_type": {
+    "bm25": {
+      "bundle": {
+        "count": 108,
+        "accuracy": 0
+      },
+      "context": {
+        "count": 24,
+        "accuracy": 0.666667
+      },
+      "current": {
+        "count": 96,
+        "accuracy": 0.697917
+      },
+      "past": {
+        "count": 60,
+        "accuracy": 0.466667
+      },
+      "unanswerable": {
+        "count": 12,
+        "accuracy": 1
+      }
+    },
+    "hybrid": {
+      "bundle": {
+        "count": 108,
+        "accuracy": 0
+      },
+      "context": {
+        "count": 24,
+        "accuracy": 0.666667
+      },
+      "current": {
+        "count": 96,
+        "accuracy": 0.708333
+      },
+      "past": {
+        "count": 60,
+        "accuracy": 0.483333
+      },
+      "unanswerable": {
+        "count": 12,
+        "accuracy": 1
+      }
+    },
+    "last_write": {
+      "bundle": {
+        "count": 108,
+        "accuracy": 0
+      },
+      "context": {
+        "count": 24,
+        "accuracy": 0.458333
+      },
+      "current": {
+        "count": 96,
+        "accuracy": 0.677083
+      },
+      "past": {
+        "count": 60,
+        "accuracy": 0.416667
+      },
+      "unanswerable": {
+        "count": 12,
+        "accuracy": 1
+      }
+    }
+  },
+  "hidden_truth_dynamics": {
+    "overall_accuracy": 0.75,
+    "total_predicates": 60,
+    "correct_predicates": 45,
+    "by_kind": {
+      "changed": {
+        "total": 12,
+        "correct": 8,
+        "accuracy": 0.666667,
+        "errors": {
+          "keep": 4
+        }
+      },
+      "conditional": {
+        "total": 18,
+        "correct": 7,
+        "accuracy": 0.388889,
+        "errors": {
+          "keep": 11
+        }
+      },
+      "conditional_hidden": {
+        "total": 6,
+        "correct": 6,
+        "accuracy": 1.0,
+        "errors": {}
+      },
+      "outlier": {
+        "total": 12,
+        "correct": 12,
+        "accuracy": 1.0,
+        "errors": {}
+      },
+      "stable": {
+        "total": 12,
+        "correct": 12,
+        "accuracy": 1.0,
+        "errors": {}
+      }
+    }
+  },
+  "calibration": {
+    "fit_split": "dev",
+    "eval_split": "test",
+    "n_dev": 18,
+    "n_test": 72,
+    "base_rate_test": 0.9583,
+    "raw": {
+      "brier": 0.046105,
+      "ece": 0.129198,
+      "reliability_bins": [
+        {
+          "bin": "0.5-0.6",
+          "count": 5,
+          "mean_conf": 0.5661,
+          "accuracy": 0.6
+        },
+        {
+          "bin": "0.6-0.7",
+          "count": 3,
+          "mean_conf": 0.6513,
+          "accuracy": 0.6667
+        },
+        {
+          "bin": "0.7-0.8",
+          "count": 13,
+          "mean_conf": 0.747,
+          "accuracy": 1.0
+        },
+        {
+          "bin": "0.8-0.9",
+          "count": 13,
+          "mean_conf": 0.8454,
+          "accuracy": 1.0
+        },
+        {
+          "bin": "0.9-1.0",
+          "count": 38,
+          "mean_conf": 0.9003,
+          "accuracy": 1.0
+        }
+      ]
+    },
+    "platt": {
+      "brier": 0.031521,
+      "ece": 0.079448,
+      "reliability_bins": [
+        {
+          "bin": "0.6-0.7",
+          "count": 3,
+          "mean_conf": 0.6748,
+          "accuracy": 0.3333
+        },
+        {
+          "bin": "0.7-0.8",
+          "count": 4,
+          "mean_conf": 0.7319,
+          "accuracy": 0.75
+        },
+        {
+          "bin": "0.8-0.9",
+          "count": 14,
+          "mean_conf": 0.8518,
+          "accuracy": 1.0
+        },
+        {
+          "bin": "0.9-1.0",
+          "count": 51,
+          "mean_conf": 0.95,
+          "accuracy": 1.0
+        }
+      ]
+    },
+    "isotonic": {
+      "brier": 0.034722,
+      "ece": 0.041667,
+      "reliability_bins": [
+        {
+          "bin": "0.0-0.1",
+          "count": 3,
+          "mean_conf": 0.0,
+          "accuracy": 0.3333
+        },
+        {
+          "bin": "0.5-0.6",
+          "count": 2,
+          "mean_conf": 0.5,
+          "accuracy": 1.0
+        },
+        {
+          "bin": "0.9-1.0",
+          "count": 67,
+          "mean_conf": 1.0,
+          "accuracy": 0.9851
+        }
+      ]
+    }
+  },
+  "reference_validity": {
+    "queries_checked": 300,
+    "queries_all_valid": 300,
+    "total_returned_refs": 383,
+    "valid_refs": 383,
+    "validity_rate": 1.0
+  },
+  "feedback_gain": {
+    "protocol": "oracle authenticated user_correction applied to current-state errors (verifies correction propagation)",
+    "current_questions": 96,
+    "corrections_applied": 8,
+    "accuracy_before": 0.90625,
+    "accuracy_after": 0.989583,
+    "gain_pp": 8.33
+  },
+  "storage_and_redundancy": {
+    "total_windows": 2354,
+    "total_episodes": 756,
+    "total_prism_active_beliefs": 65,
+    "raw_windows_per_100_episodes": 311.38,
+    "prism_beliefs_per_100_episodes": 8.6,
+    "bytes_per_100_episodes_raw_windows": 226445,
+    "bytes_per_100_episodes_episode_evidence": 52901,
+    "bytes_per_100_episodes_prism_beliefs": 3234,
+    "compression_ratio_vs_raw_windows": 70.02
+  },
+  "latency_10k": {
+    "n_memories": 10000,
+    "n_queries": 200,
+    "backend": "Warm persistent SQLite FTS5 + pre-fit TF-IDF + temporal + context RRF",
+    "index_build_ms": 415.27,
+    "p50_ms": 6.65,
+    "p95_ms": 8.66,
+    "p99_ms": 9.46,
+    "uncached_rank_rebuild_p50_ms": 572.92,
+    "uncached_rank_rebuild_n_queries": 5,
+    "target_p95_ms": 500,
+    "target_met": true
+  },
+  "failure_analysis": {
+    "total_errors": 100,
+    "total_questions": 300,
+    "by_cause": {
+      "bundle_partial_abstention": 72,
+      "current_unpromoted_or_contested": 8,
+      "past_state_superseded_or_unpromoted": 8,
+      "context_hidden_or_confounded": 8,
+      "past_state_wrong_value": 2,
+      "current_noise_or_confounded": 1,
+      "context_wrong_branch": 1
+    },
+    "examples": {
+      "current_unpromoted_or_contested": [
+        {
+          "question_id": "test-00-current-1",
+          "type": "current",
+          "expected": "no",
+          "returned": "not enough information",
+          "returned_count": 0
+        },
+        {
+          "question_id": "test-01-current-0",
+          "type": "current",
+          "expected": "no",
+          "returned": "not enough information",
+          "returned_count": 0
+        },
+        {
+          "question_id": "test-02-current-3",
+          "type": "current",
+          "expected": "yes",
+          "returned": "not enough information",
+          "returned_count": 0
+        }
+      ],
+      "past_state_wrong_value": [
+        {
+          "question_id": "test-00-past-2",
+          "type": "past",
+          "expected": "not enough information",
+          "returned": "no",
+          "returned_count": 1
+        },
+        {
+          "question_id": "test-06-past-3",
+          "type": "past",
+          "expected": "not enough information",
+          "returned": "no",
+          "returned_count": 1
+        }
+      ],
+      "bundle_partial_abstention": [
+        {
+          "question_id": "test-00-bundle-0",
+          "type": "bundle",
+          "expected": "no | no | not enough information | yes | not enough information",
+          "returned": "no | not enough information | not enough information | yes | not enough information",
+          "returned_count": 2
+        },
+        {
+          "question_id": "test-00-bundle-1",
+          "type": "bundle",
+          "expected": "no | not enough information | yes | not enough information | no",
+          "returned": "not enough information | not enough information | yes | not enough information | no",
+          "returned_count": 2
+        },
+        {
+          "question_id": "test-00-bundle-2",
+          "type": "bundle",
+          "expected": "not enough information | yes | not enough information | no | no",
+          "returned": "not enough information | yes | not enough information | no | not enough information",
+          "returned_count": 2
+        }
+      ],
+      "past_state_superseded_or_unpromoted": [
+        {
+          "question_id": "test-01-past-2",
+          "type": "past",
+          "expected": "yes",
+          "returned": "not enough information",
+          "returned_count": 0
+        },
+        {
+          "question_id": "test-02-past-1",
+          "type": "past",
+          "expected": "yes",
+          "returned": "not enough information",
+          "returned_count": 0
+        },
+        {
+          "question_id": "test-02-past-3",
+          "type": "past",
+          "expected": "yes",
+          "returned": "not enough information",
+          "returned_count": 0
+        }
+      ],
+      "context_hidden_or_confounded": [
+        {
+          "question_id": "test-02-context-office",
+          "type": "context",
+          "expected": "no",
+          "returned": "not enough information",
+          "returned_count": 0
+        },
+        {
+          "question_id": "test-02-context-home",
+          "type": "context",
+          "expected": "yes",
+          "returned": "not enough information",
+          "returned_count": 1
+        },
+        {
+          "question_id": "test-06-context-office",
+          "type": "context",
+          "expected": "yes",
+          "returned": "not enough information",
+          "returned_count": 1
+        }
+      ],
+      "current_noise_or_confounded": [
+        {
+          "question_id": "test-07-current-0",
+          "type": "current",
+          "expected": "not enough information",
+          "returned": "yes",
+          "returned_count": 1
+        }
+      ],
+      "context_wrong_branch": [
+        {
+          "question_id": "test-07-context-home",
+          "type": "context",
+          "expected": "no",
+          "returned": "yes",
+          "returned_count": 1
+        }
+      ]
+    }
+  },
+  "elapsed_s": 41.76
+}

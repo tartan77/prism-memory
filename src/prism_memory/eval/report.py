@@ -1,22 +1,300 @@
-"""Report generator: results only, no paper or invented scores."""
-from pathlib import Path
+"""Report generator: reads ONLY real files in results/. Zero invented or vendor scores."""
+from __future__ import annotations
+
 import json
-ROOT=Path(__file__).resolve().parents[3]
-def generate():
-    runs=[]
-    for p in sorted((ROOT/'results').glob('*-offline-*.json')):
-        runs.append((p,json.loads(p.read_text(encoding='utf-8'))))
-    out=['# PRISM Memory — measured evaluation','', 'Offline diagnostic only. This is not a completed CAT-1 Tier A comparison. No external memory system or trained embedding model was reproduced in this environment. Synthetic data cannot establish real-world performance.','']
-    for p,d in runs:
-        out.extend([f'## {d["run_id"]}',f'File: `results/{p.name}`; commit `{d["git_commit"]}`; dataset SHA-256 `{d["dataset_hash"]}`; config SHA-256 `{d["config_hash"]}`.',f'Answerer: {d["models"]["answerer"]}. Embedder: {d["models"]["embedder"]}.','', '| System | Current accuracy | All accuracy | P@5 | Fixed P@5 | Max fixed P@5 | Recall@5 | F1 | MRR | Mean returned | p95 ms (small corpus) |','|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|'])
-        for s,m in d['metrics'].items():
-            out.append(f'| {s} | {m["current_accuracy"]:.2%} | {m["accuracy"]:.2%} | {m["precision_at_5"]:.2%} | {m["fixed_precision_at_5"]:.2%} | {m["max_fixed_precision"]:.2%} | {m["recall_at_5"]:.2%} | {m["f1"]:.2%} | {m["mrr"]:.3f} | {m["returned_mean"]:.2f} | {m["query_p95_ms"]:.2f} |')
-        c=d['comparison'];m=d['metrics']['prism'];out.extend(['',f'Comparison: {c["wording"]} **within this offline protocol**. Best comparator: {c["best_baseline"]}. Absolute gain {c["gain_percentage_points"]:+.2f} pp; relative gain {c["relative_gain_percent"]:+.2f}%; persona-cluster bootstrap 95% CI [{c["ci95_percentage_points"][0]:+.2f}, {c["ci95_percentage_points"][1]:+.2f}] pp; paired exact McNemar p={c["mcnemar_p"]:.5f}. Current-state denominator: {m["current_questions"]}, all-question denominator: {m["questions"]}.','', '| PRISM goal | Measured | Status |','|---|---:|---|'])
-        for name,key,threshold in [('P@5','precision_at_5',.9),('Recall@5','recall_at_5',.85),('F1','f1',.85),('MRR','mrr',.85)]:out.append(f'| {name} ≥ {threshold:.0%} | {m[key]:.2%} | {"MET" if m[key]>=threshold else "MISSED"} |')
-        out.extend(['| p95 ≤ 500 ms at 10,000 memories | NOT RUN | NOT CERTIFIED |','| Calibration / extraction / update / temporal / inference targets | NOT RUN | NOT CERTIFIED |','| Full memory-reference validity | NOT RUN | nonempty evidence IDs are not proof of validity |','', 'Other requested runs: '+ '; '.join(f'{k}: NOT RUN ({v})' for k,v in d['not_run'].items())+'.',''])
-        if d['split']=='test':
-            errors=[x for x in d['rows'] if x['system']=='prism' and not x['correct']][:20];out.extend(['### First 20 recorded PRISM errors (not manually adjudicated)','| Question | Type | Expected | Returned | Retrieved count |','|---|---|---|---|---:|'])
-            for x in errors:out.append(f'| {x["question_id"]} | {x["type"]} | {str(x["expected"]).replace("|","/")} | {str(x["answer"]).replace("|","/")} | {x["returned"]} |')
-            out.extend(['','Possible causes include unpromoted candidates, context insufficiency and limited retrieval; these are hypotheses, not manually confirmed causal diagnoses.'])
-    out.extend(['','## Interpretation','- The baseline called hybrid is BM25 + lexical TF-IDF, not BGE + neural reranker. The same deterministic closed-option answer rule is applied to each offline system. It is not a mock LLM and no LLM benchmark result is asserted.','- Reference IDs, source spans and API authorization are covered by separate tests; the benchmark `reference_nonempty` is only a structural check.','- The primary current-state subset has fewer questions than the whole test. At 300 total questions, one answer = 0.33 percentage points; at 96 current-state questions one answer = 1.04 points.','- No dev tuning was performed. The offline configuration was committed before test evaluation.','- The dataset is synthetic with templated predicates and options; retrieval and answer rule may benefit from these regularities. Independent human scenarios, public benchmarks and real Worklet 1 signals are essential before research claims.'])
-    p=ROOT/'docs/EVALUATION.md';p.write_text('\n'.join(out)+'\n',encoding='utf-8');return p
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def _fmt_pct(v) -> str:
+    return f'{v:.2%}' if isinstance(v, (int, float)) else 'N/A'
+
+
+def generate() -> Path:
+    out: list[str] = [
+        '# PRISM Memory — measured evaluation',
+        '',
+        'Generated directly from real JSON files in `results/` via `prism report`. '
+        'No vendor scores, paper scores, or mock LLM numbers are included.',
+        '',
+    ]
+
+    # 1. Core frozen offline benchmark runs
+    runs = []
+    for p in sorted((ROOT / 'results').glob('*-offline-*.json')):
+        runs.append((p, json.loads(p.read_text(encoding='utf-8'))))
+
+    for p, d in runs:
+        out.extend([
+            f'## {d["run_id"]}',
+            f'File: `results/{p.name}`; commit `{d["git_commit"]}`; dataset SHA-256 `{d["dataset_hash"]}`; config SHA-256 `{d["config_hash"]}`.',
+            f'Answerer: {d["models"]["answerer"]}. Embedder: {d["models"]["embedder"]}.',
+            '',
+            '| System | Current accuracy | All accuracy | P@5 | Fixed P@5 | Max fixed P@5 | Recall@5 | F1 | MRR | Mean returned | p95 ms (small corpus) |',
+            '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
+        ])
+        for s, m in d['metrics'].items():
+            out.append(
+                f'| {s} | {m["current_accuracy"]:.2%} | {m["accuracy"]:.2%} | {m["precision_at_5"]:.2%} | '
+                f'{m["fixed_precision_at_5"]:.2%} | {m["max_fixed_precision"]:.2%} | {m["recall_at_5"]:.2%} | '
+                f'{m["f1"]:.2%} | {m["mrr"]:.3f} | {m["returned_mean"]:.2f} | {m["query_p95_ms"]:.2f} |'
+            )
+        c = d['comparison']
+        m = d['metrics']['prism']
+        out.extend([
+            '',
+            f'Comparison: {c["wording"]} **within this offline protocol**. Best comparator: `{c["best_baseline"]}`. '
+            f'Absolute gain {c["gain_percentage_points"]:+.2f} pp; relative gain {c["relative_gain_percent"]:+.2f}%; '
+            f'persona-cluster bootstrap 95% CI [{c["ci95_percentage_points"][0]:+.2f}, {c["ci95_percentage_points"][1]:+.2f}] pp; '
+            f'paired exact McNemar p={c["mcnemar_p"]:.5f}. Current-state denominator: {m["current_questions"]}, all-question denominator: {m["questions"]}.',
+            '',
+            '| PRISM goal (frozen v0.1-offline) | Measured | Status |',
+            '|---|---:|---|',
+        ])
+        for name, key, threshold in [('P@5', 'precision_at_5', 0.9), ('Recall@5', 'recall_at_5', 0.85), ('F1', 'f1', 0.85), ('MRR', 'mrr', 0.85)]:
+            out.append(f'| {name} ≥ {threshold:.0%} | {m[key]:.2%} | {"MET" if m[key] >= threshold else "MISSED"} |')
+        out.append('')
+
+    # 2. Extended evaluation (ablations, calibration, reference validity, feedback gain, 10k latency, failure analysis)
+    ext_files = sorted((ROOT / 'results').glob('extended-eval-*.json'))
+    if ext_files:
+        ep = ext_files[-1]
+        ed = json.loads(ep.read_text(encoding='utf-8'))
+        out.extend([
+            f'## Extended quantification & ablations (`{ed["run_id"]}`)',
+            f'File: `results/{ep.name}`; split: `{ed["split"]}`; dataset SHA-256 `{ed["dataset_hash"]}`; config SHA-256 `{ed["config_hash"]}`.',
+            f'Hardware: {ed["hardware"]["platform"]} ({ed["hardware"]["cpu_count"]} CPUs); Python {ed["hardware"]["python"].split()[0]}.',
+            '',
+            '### Component-by-component ablation study (test set, 300 Qs / 96 current-state)',
+            '| Variant | Current acc | Δ Current (pp) | 95% CI (pp) | McNemar p | All acc | Δ All (pp) | P@5 | Recall@5 | F1 | MRR |',
+            '|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|',
+        ])
+        for vname, vm in ed['ablations'].items():
+            dc = vm['vs_prism_full_current']
+            da = vm['vs_prism_full_all']
+            out.append(
+                f'| `{vname}` | {vm["current_accuracy"]:.2%} | {dc["delta_pp"]:+.2f} | '
+                f'[{dc["ci95_pp"][0]:+.2f}, {dc["ci95_pp"][1]:+.2f}] | {dc["mcnemar_p"]:.4f} | '
+                f'{vm["accuracy"]:.2%} | {da["delta_pp"]:+.2f} | {vm["precision_at_5"]:.2%} | '
+                f'{vm["recall_at_5"]:.2%} | {vm["f1"]:.2%} | {vm["mrr"]:.3f} |'
+            )
+        out.extend(['', '### Accuracy by question type'])
+        qtypes = sorted({t for d0 in ed['baseline_by_type'].values() for t in d0})
+        out.append('| Question type | n | bm25 | hybrid | last_write | prism_full | prism + raw ep fallback |')
+        out.append('|---|---:|---:|---:|---:|---:|---:|')
+        for qt in qtypes:
+            n_q = ed['baseline_by_type']['bm25'][qt]['count']
+            out.append(
+                f'| `{qt}` | {n_q} | {ed["baseline_by_type"]["bm25"][qt]["accuracy"]:.2%} | '
+                f'{ed["baseline_by_type"]["hybrid"][qt]["accuracy"]:.2%} | '
+                f'{ed["baseline_by_type"]["last_write"][qt]["accuracy"]:.2%} | '
+                f'{ed["ablations"]["prism_full"]["by_type"][qt]["accuracy"]:.2%} | '
+                f'{ed["ablations"]["with_raw_episode_fallback"]["by_type"][qt]["accuracy"]:.2%} |'
+            )
+
+        # Belief dynamics accuracy
+        dyn = ed['hidden_truth_dynamics']
+        out.extend([
+            '',
+            f'### Belief dynamics vs hidden ground truth ({dyn["correct_predicates"]}/{dyn["total_predicates"]} = {dyn["overall_accuracy"]:.2%})',
+            '| Ground-truth pattern | Correct / Total | Accuracy | Errors (predicted decision) |',
+            '|---|---:|---:|---|',
+        ])
+        for k, v in dyn['by_kind'].items():
+            errs = ', '.join(f'{ek}:{ev}' for ek, ev in v['errors'].items()) or 'none'
+            out.append(f'| `{k}` | {v["correct"]}/{v["total"]} | {v["accuracy"]:.2%} | {errs} |')
+
+        # Calibration
+        cal = ed['calibration']
+        out.extend(['', '### Confidence calibration (fit on dev, evaluated on test)'])
+        if 'raw' in cal:
+            out.extend([
+                f'Pairs: {cal["n_dev"]} dev / {cal["n_test"]} test (test positive base rate {cal["base_rate_test"]:.2%}).',
+                '',
+                '| Method | Brier score (↓) | ECE 10-bin (↓) |',
+                '|---|---:|---:|',
+                f'| Raw Beta posterior | {cal["raw"]["brier"]:.4f} | {cal["raw"]["ece"]:.4f} |',
+                f'| Platt scaling (dev-fit) | {cal["platt"]["brier"]:.4f} | {cal["platt"]["ece"]:.4f} |',
+                f'| Isotonic regression (dev-fit) | {cal["isotonic"]["brier"]:.4f} | {cal["isotonic"]["ece"]:.4f} |',
+            ])
+        else:
+            out.append(f'Status: {cal.get("status", "NOT RUN")}')
+
+        # Persona memory operational metrics
+        rv = ed['reference_validity']
+        fg = ed['feedback_gain']
+        st = ed['storage_and_redundancy']
+        lt = ed['latency_10k']
+        out.extend([
+            '',
+            '### Operational & reliability metrics',
+            '| Metric | Target | Measured | Status |',
+            '|---|---:|---:|---|',
+            f'| Memory-reference validity (full chain) | 100.00% | {rv["validity_rate"]:.2%} ({rv["valid_refs"]}/{rv["total_returned_refs"]}) | {"MET" if rv["validity_rate"] == 1.0 else "MISSED"} |',
+            f'| Feedback gain (current-state, oracle correction) | > 0.00 pp | {fg["gain_pp"]:+.2f} pp ({fg["accuracy_before"]:.2%} → {fg["accuracy_after"]:.2%}) | {"MET" if fg["gain_pp"] > 0 else "MISSED"} |',
+        ])
+        if 'p95_ms' in lt:
+            out.append(
+                f'| Warm indexed retrieval p95 at {lt["n_memories"]:,} memories ({lt["n_queries"]} queries) | ≤ 500 ms | '
+                f'{lt["p95_ms"]:.2f} ms (p50 {lt["p50_ms"]:.2f} ms, p99 {lt["p99_ms"]:.2f} ms; index build {lt.get("index_build_ms", "N/A")} ms) | {"MET" if lt["target_met"] else "MISSED"} |'
+            )
+            if 'uncached_rank_rebuild_p50_ms' in lt:
+                out.append(
+                    f'| Uncached per-query rebuild `rank()` p50 at {lt["n_memories"]:,} memories ({lt["uncached_rank_rebuild_n_queries"]} queries) | report | '
+                    f'{lt["uncached_rank_rebuild_p50_ms"]:.2f} ms | DIAGNOSTIC |'
+                )
+        else:
+            out.append('| Warm retrieval p95 at 10,000 memories | ≤ 500 ms | NOT RUN | NOT CERTIFIED |')
+        out.extend([
+            f'| Raw windows per 100 episodes | report | {st["raw_windows_per_100_episodes"]:.1f} | MEASURED |',
+            f'| PRISM active beliefs per 100 episodes | report | {st["prism_beliefs_per_100_episodes"]:.1f} | MEASURED |',
+            f'| Storage per 100 episodes (raw → PRISM beliefs) | report | {st["bytes_per_100_episodes_raw_windows"]:,} B → {st["bytes_per_100_episodes_prism_beliefs"]:,} B ({st["compression_ratio_vs_raw_windows"]:.1f}x smaller) | MEASURED |',
+        ])
+
+        # Failure analysis
+        fa = ed['failure_analysis']
+        out.extend([
+            '',
+            f'### Failure analysis (`prism_full`: {fa["total_errors"]} errors / {fa["total_questions"]} questions)',
+            '| Error category | Count | Share of errors |',
+            '|---|---:|---:|',
+        ])
+        for cat, cnt in fa['by_cause'].items():
+            share = cnt / fa['total_errors'] if fa['total_errors'] else 0.0
+            out.append(f'| `{cat}` | {cnt} | {share:.1%} |')
+        out.append('')
+
+    # 3. Companion blocks already measured in results/
+    pb = ROOT / 'results' / 'predict_bench.json'
+    if pb.exists():
+        pbd = json.loads(pb.read_text(encoding='utf-8'))
+        out.extend([
+            '## Action prediction benchmark (`results/predict_bench.json`)',
+            f'Scope: {pbd["scope"]} ({pbd["test_events"]:,} test events).',
+            '',
+            '| System | Top-1 | Top-3 | Brier (↓) | ECE (↓) | Drift Top-1 | Gain vs A (pp) | 95% CI (pp) |',
+            '|---|---:|---:|---:|---:|---:|---:|---|',
+        ])
+        for name, sm in pbd['systems'].items():
+            ci = sm['gain_vs_A_ci95_pp']
+            out.append(
+                f'| {name} | {sm["top1"]:.2%} | {sm["top3"]:.2%} | {sm["brier"]:.4f} | {sm["ece"]:.4f} | '
+                f'{sm["drift_top1_sudden_gradual"]:.2%} | {sm["gain_vs_A_pp"]:+.2f} | [{ci[0]:+.2f}, {ci[1]:+.2f}] |'
+            )
+        out.append('')
+
+    ae = ROOT / 'results' / 'appraise_eval.json'
+    if ae.exists():
+        aed = json.loads(ae.read_text(encoding='utf-8'))
+        out.extend([
+            '## Situation appraiser floor check (`results/appraise_eval.json`)',
+            f'Note: {aed["note"]} ({aed["scenarios"]} scenarios).',
+            '',
+            '| System | Claim accuracy | Top-1 | Brier (↓) | Unapproved leaks | Conflict F1 (P/R) |',
+            '|---|---:|---:|---:|---:|---|',
+        ])
+        for name, sm in aed['systems'].items():
+            cp, cr = sm['conflict_flag_precision_recall']
+            out.append(
+                f'| {name} | {sm["claim_accuracy"]:.2%} | {sm["top1"]:.2%} | {sm["claim_conf_brier"]:.4f} | '
+                f'{sm["unapproved_memory_leaks"]} | {cp:.2f} / {cr:.2f} |'
+            )
+        out.append('')
+
+    sl = ROOT / 'results' / 'serve_latency.json'
+    if sl.exists():
+        sld = json.loads(sl.read_text(encoding='utf-8'))
+        out.extend([
+            '## Inference API latency (`results/serve_latency.json`)',
+            f'Scope: {sld["scope"]} ({sld["requests_per_case"]} requests/case; target p95 ≤ {sld["target_p95_ms"]} ms).',
+            '',
+            '| Endpoint case | p50 (ms) | p95 (ms) | p99 (ms) |',
+            '|---|---:|---:|---:|',
+        ])
+        for case, vals in sld['results'].items():
+            out.append(f'| {case} | {vals["p50_ms"]:.3f} | {vals["p95_ms"]:.3f} | {vals["p99_ms"]:.3f} |')
+        out.append('')
+
+    ag = ROOT / 'results' / 'agentic_eval.json'
+    if ag.exists():
+        agd = json.loads(ag.read_text(encoding='utf-8'))
+        out.extend([
+            f'## Real LLM agentic evaluation (`results/agentic_eval.json`, model `{agd["model"]}`)',
+            f'Scenarios: {agd["scenarios"]}; agent claim acc: {agd["agent_claim_accuracy"]:.2%}; agent top-1: {agd["agent_top1"]:.2%}; '
+            f'rules claim acc: {agd["rules_claim_accuracy"]:.2%}; fallback rate: {agd["fallback_rate"]:.2%}; '
+            f'unapproved leaks: {agd["unapproved_leaks"]}; p50 {agd["p50_ms"]:.1f} ms / p95 {agd["p95_ms"]:.1f} ms; '
+            f'LLM calls: {agd["llm_calls"]}, tokens: {agd["tokens"]}.',
+            '',
+        ])
+
+    ami = ROOT / 'results' / 'ami2018_real_eval.json'
+    if ami.exists():
+        ad = json.loads(ami.read_text(encoding='utf-8'))
+        comp = ad['episode_compression']
+        out.extend([
+            f'## Real public dataset: AMI 2018 notifications (`results/ami2018_real_eval.json`)',
+            f'Users: {ad["users_evaluated"]}; raw rows loaded: {ad["total_raw_rows_loaded"]:,}; test events: {ad["total_test_events"]:,} '
+            f'(quick-attend ≤120 s base rate {ad["positive_rate_quick_attend_120s"]:.2%}); '
+            f'dataset SHA-256 `{ad["dataset_sha256"][:16]}…`.',
+            f'Episode de-duplication on train split: {comp["train_raw_windows"]:,} raw notifications → {comp["train_episodes"]:,} episodes ({comp["ratio"]:.2f}x compression).',
+            '',
+            '| System | Top-1 accuracy | Brier (↓) | ECE 10-bin (↓) |',
+            '|---|---:|---:|---:|',
+        ])
+        for name, sm in ad['systems'].items():
+            out.append(f'| `{name}` | {sm["top1_accuracy"]:.2%} | {sm["brier"]:.4f} | {sm["ece"]:.4f} |')
+        vsf = ad['prism_vs_flat_window_beta']
+        bc = ad['best_comparator_vs_prism']
+        out.extend([
+            '',
+            f'PRISM vs `flat_window_beta`: {vsf["delta_pp"]:+.2f} pp (user-cluster bootstrap 95% CI [{vsf["user_bootstrap_ci95_pp"][0]:+.2f}, {vsf["user_bootstrap_ci95_pp"][1]:+.2f}] pp). '
+            f'Best comparator: `{bc["best_comparator"]}` (PRISM delta {bc["delta_pp"]:+.2f} pp).',
+            '',
+        ])
+
+    p4 = ROOT / 'results' / 'personas4_eval.json'
+    if p4.exists():
+        pd = json.loads(p4.read_text(encoding='utf-8'))
+        out.extend([
+            f'## Rich 4-persona, 4-relationship benchmark (`results/personas4_eval.json`)',
+            f'Personas: {pd["total_personas"]} (`aarav`, `meera`, `kabir`, `ananya`); relationships: {", ".join(pd["relationships"])}; '
+            f'{pd["total_observations"]:,} observations → {pd["total_episodes"]:,} episodes; {pd["total_test_interactions"]} chronological test interactions.',
+            '',
+            '| System | Top-1 | Top-2 | Brier (↓) |',
+            '|---|---:|---:|---:|',
+        ])
+        for name, sm in pd['systems'].items():
+            out.append(f'| `{name}` | {sm["top1"]:.2%} | {sm["top2"]:.2%} | {sm["brier"]:.4f} |')
+        out.extend([
+            '',
+            f'PRISM vs `flat_rel_no_decay`: {pd["prism_vs_flat_delta_pp"]:+.2f} pp; vs `M0_global_majority`: {pd["prism_vs_m0_delta_pp"]:+.2f} pp.',
+            '',
+            '| Persona | Profile | Observations | Episodes | Flat Top-1 | PRISM Top-1 |',
+            '|---|---|---:|---:|---:|---:|',
+        ])
+        for uid, info in pd['per_persona'].items():
+            out.append(f'| `{uid}` | {info["label"]} | {info["total_observations"]} | {info["total_episodes"]} | {info["flat_top1"]:.2%} | {info["prism_top1"]:.2%} |')
+        out.append('')
+        out.append('PRISM Top-1 accuracy by relationship: ' + ', '.join(f'`{k}`: {v:.2%}' for k, v in pd['prism_accuracy_by_relationship'].items()) + '.')
+        out.append('')
+
+    # 4. Honest NOT RUN items
+    out.extend([
+        '## Not run (requires external packages, datasets, or live LLM endpoints)',
+        '- **Mem0 OSS (`mem0ai[nlp]==2.2.1`)**: Adapter implemented at `baselines/mem0/adapter.py`; `NOT RUN` (dedicated venv with `mem0ai`, `fastembed`, `en_core_web_sm` and neural embedder/LLM not yet executed).',
+        '- **A-MEM (`WujiangXu/A-mem-sys`)**: Adapter implemented at `baselines/amem/adapter.py`; `NOT RUN` (pinned commit repo and Chroma/LLM environment not yet executed).',
+        '- **Dense BGE-small + MiniLM cross-encoder Tier A**: `NOT RUN` (`sentence-transformers` and model weights not installed in this slim offline venv).',
+        '- **LongMemEval (reduced / S) and LoCoMo**: `NOT RUN` (public datasets and official judge not installed).',
+        '- **Independent human-authored scenarios & demo video recordings**: `NOT RUN` (requires team execution; script ready in `docs/DEMO_VIDEO_SCRIPT.md`).',
+        '',
+        '## Interpretation notes',
+        '- The offline `hybrid` comparator is BM25 + lexical TF-IDF, not BGE + neural reranker; all offline systems share the exact same deterministic closed-option answer rule.',
+        '- `configs/frozen.yaml` was not modified; the extended suite lives in a separate `extended-eval-*.json` artifact.',
+        '- One question equals 0.33 pp out of 300 total questions, or 1.04 pp out of 96 current-state questions.',
+        '- The synthetic PRISM-Persona dataset uses templated predicates and closed options; external public benchmarks and real Worklet 1 samples are still required before claiming real-world generalization.',
+    ])
+
+    p = ROOT / 'docs' / 'EVALUATION.md'
+    p.write_text('\n'.join(out) + '\n', encoding='utf-8')
+    return p

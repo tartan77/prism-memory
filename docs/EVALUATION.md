@@ -1,6 +1,6 @@
 # PRISM Memory — measured evaluation
 
-Offline diagnostic only. This is not a completed CAT-1 Tier A comparison. No external memory system or trained embedding model was reproduced in this environment. Synthetic data cannot establish real-world performance.
+Generated directly from real JSON files in `results/` via `prism report`. No vendor scores, paper scores, or mock LLM numbers are included.
 
 ## dev-offline-6a95b4789a
 File: `results/dev-offline-6a95b4789a.json`; commit `ef3a36eefe3459c92eaf4c676bc172dd72d2cce1`; dataset SHA-256 `0007d6970bb3b02d1905136fb66117c428d3ef42cbc9c626fef730b4ec762eaf`; config SHA-256 `b53f4e7dc7380fc29b3e79482a710b6821644817936593cca99eef5cefaa9d82`.
@@ -13,19 +13,14 @@ Answerer: deterministic shared closed-option rule; no LLM. Embedder: TF-IDF lexi
 | last_write | 70.83% | 42.67% | 83.89% | 50.00% | 50.00% | 100.00% | 91.24% | 0.979 | 2.84 | 5.02 |
 | prism | 83.33% | 57.33% | 70.83% | 19.72% | 50.00% | 48.61% | 57.66% | 0.736 | 1.00 | 33.70 |
 
-Comparison: meets the numeric 0.2 threshold, not statistically established **within this offline protocol**. Best comparator: last_write. Absolute gain +12.50 pp; relative gain +17.65%; persona-cluster bootstrap 95% CI [+0.00, +25.00] pp; paired exact McNemar p=0.50781. Current-state denominator: 24, all-question denominator: 75.
+Comparison: meets the numeric 0.2 threshold, not statistically established **within this offline protocol**. Best comparator: `last_write`. Absolute gain +12.50 pp; relative gain +17.65%; persona-cluster bootstrap 95% CI [+0.00, +25.00] pp; paired exact McNemar p=0.50781. Current-state denominator: 24, all-question denominator: 75.
 
-| PRISM goal | Measured | Status |
+| PRISM goal (frozen v0.1-offline) | Measured | Status |
 |---|---:|---|
 | P@5 ≥ 90% | 70.83% | MISSED |
 | Recall@5 ≥ 85% | 48.61% | MISSED |
 | F1 ≥ 85% | 57.66% | MISSED |
 | MRR ≥ 85% | 73.61% | MISSED |
-| p95 ≤ 500 ms at 10,000 memories | NOT RUN | NOT CERTIFIED |
-| Calibration / extraction / update / temporal / inference targets | NOT RUN | NOT CERTIFIED |
-| Full memory-reference validity | NOT RUN | nonempty evidence IDs are not proof of validity |
-
-Other requested runs: Mem0: NOT RUN (dependencies/model endpoint unavailable or not reproduced); A-MEM: NOT RUN (dependencies/model endpoint unavailable or not reproduced); LongMemEval: NOT RUN (dataset and official evaluator not available); LoCoMo: NOT RUN (dataset not available); ablations: NOT RUN (not implemented in this revision).
 
 ## test-offline-ce798b8733
 File: `results/test-offline-ce798b8733.json`; commit `138c892d2f0a8a4e1ff72036f27a0e9f2835f589`; dataset SHA-256 `318075b2a607d9ed49ebc36705144139fdc13831cc9cbdad7c8dcdfc4acab641`; config SHA-256 `b53f4e7dc7380fc29b3e79482a710b6821644817936593cca99eef5cefaa9d82`.
@@ -38,49 +33,154 @@ Answerer: deterministic shared closed-option rule; no LLM. Embedder: TF-IDF lexi
 | last_write | 67.71% | 37.67% | 83.98% | 50.00% | 50.00% | 100.00% | 91.29% | 0.977 | 2.84 | 6.03 |
 | prism | 89.58% | 66.33% | 73.15% | 24.72% | 50.00% | 53.61% | 61.87% | 0.736 | 1.24 | 20.98 |
 
-Comparison: improves **within this offline protocol**. Best comparator: hybrid. Absolute gain +17.71 pp; relative gain +24.64%; persona-cluster bootstrap 95% CI [+14.58, +20.83] pp; paired exact McNemar p=0.00232. Current-state denominator: 96, all-question denominator: 300.
+Comparison: improves **within this offline protocol**. Best comparator: `hybrid`. Absolute gain +17.71 pp; relative gain +24.64%; persona-cluster bootstrap 95% CI [+14.58, +20.83] pp; paired exact McNemar p=0.00232. Current-state denominator: 96, all-question denominator: 300.
 
-| PRISM goal | Measured | Status |
+| PRISM goal (frozen v0.1-offline) | Measured | Status |
 |---|---:|---|
 | P@5 ≥ 90% | 73.15% | MISSED |
 | Recall@5 ≥ 85% | 53.61% | MISSED |
 | F1 ≥ 85% | 61.87% | MISSED |
 | MRR ≥ 85% | 73.61% | MISSED |
-| p95 ≤ 500 ms at 10,000 memories | NOT RUN | NOT CERTIFIED |
-| Calibration / extraction / update / temporal / inference targets | NOT RUN | NOT CERTIFIED |
-| Full memory-reference validity | NOT RUN | nonempty evidence IDs are not proof of validity |
 
-Other requested runs: Mem0: NOT RUN (dependencies/model endpoint unavailable or not reproduced); A-MEM: NOT RUN (dependencies/model endpoint unavailable or not reproduced); LongMemEval: NOT RUN (dataset and official evaluator not available); LoCoMo: NOT RUN (dataset not available); ablations: NOT RUN (not implemented in this revision).
+## Extended quantification & ablations (`extended-eval-test-3d02d189f7`)
+File: `results/extended-eval-test-3d02d189f7.json`; split: `test`; dataset SHA-256 `318075b2a607d9ed49ebc36705144139fdc13831cc9cbdad7c8dcdfc4acab641`; config SHA-256 `b53f4e7dc7380fc29b3e79482a710b6821644817936593cca99eef5cefaa9d82`.
+Hardware: Windows-11-10.0.26300-SP0 (12 CPUs); Python 3.12.4.
 
-### First 20 recorded PRISM errors (not manually adjudicated)
-| Question | Type | Expected | Returned | Retrieved count |
-|---|---|---|---|---:|
-| test-00-current-1 | current | no | not enough information | 0 |
-| test-00-past-2 | past | not enough information | no | 1 |
-| test-00-bundle-0 | bundle | no / no / not enough information / yes / not enough information | no / not enough information / not enough information / yes / not enough information | 2 |
-| test-00-bundle-1 | bundle | no / not enough information / yes / not enough information / no | not enough information / not enough information / yes / not enough information / no | 2 |
-| test-00-bundle-2 | bundle | not enough information / yes / not enough information / no / no | not enough information / yes / not enough information / no / not enough information | 2 |
-| test-00-bundle-3 | bundle | yes / not enough information / no / no / not enough information | yes / not enough information / no / not enough information / not enough information | 2 |
-| test-00-bundle-4 | bundle | not enough information / no / no / not enough information / yes | not enough information / no / not enough information / not enough information / yes | 2 |
-| test-00-bundle-5 | bundle | no / no / not enough information / yes / not enough information | no / not enough information / not enough information / yes / not enough information | 2 |
-| test-00-bundle-6 | bundle | no / not enough information / yes / not enough information / no | not enough information / not enough information / yes / not enough information / no | 2 |
-| test-00-bundle-7 | bundle | not enough information / yes / not enough information / no / no | not enough information / yes / not enough information / no / not enough information | 2 |
-| test-00-bundle-8 | bundle | yes / not enough information / no / no / not enough information | yes / not enough information / no / not enough information / not enough information | 2 |
-| test-01-current-0 | current | no | not enough information | 0 |
-| test-01-past-2 | past | yes | not enough information | 0 |
-| test-01-bundle-0 | bundle | no / not enough information / yes / not enough information / yes | not enough information / not enough information / yes / not enough information / yes | 2 |
-| test-01-bundle-1 | bundle | not enough information / yes / not enough information / yes / no | not enough information / yes / not enough information / yes / not enough information | 2 |
-| test-01-bundle-2 | bundle | yes / not enough information / yes / no / not enough information | yes / not enough information / yes / not enough information / not enough information | 2 |
-| test-01-bundle-3 | bundle | not enough information / yes / no / not enough information / yes | not enough information / yes / not enough information / not enough information / yes | 2 |
-| test-01-bundle-4 | bundle | yes / no / not enough information / yes / not enough information | yes / not enough information / not enough information / yes / not enough information | 2 |
-| test-01-bundle-5 | bundle | no / not enough information / yes / not enough information / yes | not enough information / not enough information / yes / not enough information / yes | 2 |
-| test-01-bundle-6 | bundle | not enough information / yes / not enough information / yes / no | not enough information / yes / not enough information / yes / not enough information | 2 |
+### Component-by-component ablation study (test set, 300 Qs / 96 current-state)
+| Variant | Current acc | Δ Current (pp) | 95% CI (pp) | McNemar p | All acc | Δ All (pp) | P@5 | Recall@5 | F1 | MRR |
+|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| `prism_full` | 90.62% | +0.00 | [+0.00, +0.00] | 1.0000 | 66.67% | +0.00 | 73.50% | 54.58% | 62.64% | 0.740 |
+| `no_episode_grouping` | 88.54% | -2.08 | [-8.33, +4.17] | 0.7266 | 70.00% | +3.33 | 71.47% | 56.74% | 63.26% | 0.736 |
+| `no_quality_missingness` | 87.50% | -3.12 | [-7.29, +1.04] | 0.3750 | 65.33% | -1.33 | 73.84% | 54.65% | 62.81% | 0.747 |
+| `no_hypothesis_test_last_write` | 67.71% | -22.92 | [-28.12, -17.71] | 0.0001 | 37.67% | -29.00 | 83.98% | 100.00% | 91.29% | 0.977 |
+| `no_decay` | 90.62% | +0.00 | [+0.00, +0.00] | 1.0000 | 66.67% | +0.00 | 73.50% | 54.58% | 62.64% | 0.740 |
+| `no_routing` | 90.62% | +0.00 | [+0.00, +0.00] | 1.0000 | 66.67% | +0.00 | 73.50% | 54.58% | 62.64% | 0.740 |
+| `with_superseded_and_candidates` | 90.62% | +0.00 | [-3.12, +3.12] | 1.0000 | 69.00% | +2.33 | 74.54% | 57.22% | 64.74% | 0.753 |
+| `with_raw_episode_fallback` | 71.88% | -18.75 | [-21.88, -15.62] | 0.0009 | 49.00% | -17.67 | 62.15% | 89.38% | 73.32% | 0.990 |
 
-Possible causes include unpromoted candidates, context insufficiency and limited retrieval; these are hypotheses, not manually confirmed causal diagnoses.
+### Accuracy by question type
+| Question type | n | bm25 | hybrid | last_write | prism_full | prism + raw ep fallback |
+|---|---:|---:|---:|---:|---:|---:|
+| `bundle` | 108 | 0.00% | 0.00% | 0.00% | 33.33% | 16.67% |
+| `context` | 24 | 66.67% | 66.67% | 45.83% | 62.50% | 66.67% |
+| `current` | 96 | 69.79% | 70.83% | 67.71% | 90.62% | 71.88% |
+| `past` | 60 | 46.67% | 48.33% | 41.67% | 83.33% | 53.33% |
+| `unanswerable` | 12 | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% |
 
-## Interpretation
-- The baseline called hybrid is BM25 + lexical TF-IDF, not BGE + neural reranker. The same deterministic closed-option answer rule is applied to each offline system. It is not a mock LLM and no LLM benchmark result is asserted.
-- Reference IDs, source spans and API authorization are covered by separate tests; the benchmark `reference_nonempty` is only a structural check.
-- The primary current-state subset has fewer questions than the whole test. At 300 total questions, one answer = 0.33 percentage points; at 96 current-state questions one answer = 1.04 points.
-- No dev tuning was performed. The offline configuration was committed before test evaluation.
-- The dataset is synthetic with templated predicates and options; retrieval and answer rule may benefit from these regularities. Independent human scenarios, public benchmarks and real Worklet 1 signals are essential before research claims.
+### Belief dynamics vs hidden ground truth (45/60 = 75.00%)
+| Ground-truth pattern | Correct / Total | Accuracy | Errors (predicted decision) |
+|---|---:|---:|---|
+| `changed` | 8/12 | 66.67% | keep:4 |
+| `conditional` | 7/18 | 38.89% | keep:11 |
+| `conditional_hidden` | 6/6 | 100.00% | none |
+| `outlier` | 12/12 | 100.00% | none |
+| `stable` | 12/12 | 100.00% | none |
+
+### Confidence calibration (fit on dev, evaluated on test)
+Pairs: 18 dev / 72 test (test positive base rate 95.83%).
+
+| Method | Brier score (↓) | ECE 10-bin (↓) |
+|---|---:|---:|
+| Raw Beta posterior | 0.0461 | 0.1292 |
+| Platt scaling (dev-fit) | 0.0315 | 0.0794 |
+| Isotonic regression (dev-fit) | 0.0347 | 0.0417 |
+
+### Operational & reliability metrics
+| Metric | Target | Measured | Status |
+|---|---:|---:|---|
+| Memory-reference validity (full chain) | 100.00% | 100.00% (383/383) | MET |
+| Feedback gain (current-state, oracle correction) | > 0.00 pp | +8.33 pp (90.62% → 98.96%) | MET |
+| Warm indexed retrieval p95 at 10,000 memories (200 queries) | ≤ 500 ms | 8.66 ms (p50 6.65 ms, p99 9.46 ms; index build 415.27 ms) | MET |
+| Uncached per-query rebuild `rank()` p50 at 10,000 memories (5 queries) | report | 572.92 ms | DIAGNOSTIC |
+| Raw windows per 100 episodes | report | 311.4 | MEASURED |
+| PRISM active beliefs per 100 episodes | report | 8.6 | MEASURED |
+| Storage per 100 episodes (raw → PRISM beliefs) | report | 226,445 B → 3,234 B (70.0x smaller) | MEASURED |
+
+### Failure analysis (`prism_full`: 100 errors / 300 questions)
+| Error category | Count | Share of errors |
+|---|---:|---:|
+| `bundle_partial_abstention` | 72 | 72.0% |
+| `current_unpromoted_or_contested` | 8 | 8.0% |
+| `past_state_superseded_or_unpromoted` | 8 | 8.0% |
+| `context_hidden_or_confounded` | 8 | 8.0% |
+| `past_state_wrong_value` | 2 | 2.0% |
+| `current_noise_or_confounded` | 1 | 1.0% |
+| `context_wrong_branch` | 1 | 1.0% |
+
+## Action prediction benchmark (`results/predict_bench.json`)
+Scope: synthetic; 5 seeds x 3 users (sudden/gradual/no drift); last 30% of each timeline is the test; half-life tuned on the train tail only (11,340 test events).
+
+| System | Top-1 | Top-3 | Brier (↓) | ECE (↓) | Drift Top-1 | Gain vs A (pp) | 95% CI (pp) |
+|---|---:|---:|---:|---:|---:|---:|---|
+| M0 no memory (global counts) | 34.54% | 82.35% | 0.7329 | 0.0166 | 31.06% | -12.63 | [-13.71, -11.54] |
+| A flat (rel,activity) no decay | 47.17% | 89.35% | 0.6458 | 0.0455 | 39.91% | +0.00 | [+0.00, +0.00] |
+| B A + decay | 48.19% | 89.48% | 0.6404 | 0.0418 | 45.29% | +1.02 | [+0.48, +1.58] |
+| C hierarchy top-down + decay | 48.20% | 89.75% | 0.6362 | 0.0382 | 43.50% | +1.03 | [+0.47, +1.60] |
+| D C + bottom-up contact (bidirectional) | 51.96% | 88.58% | 0.6153 | 0.0314 | 50.47% | +4.79 | [+3.76, +5.82] |
+| F router: contact OR pattern (hard choice) | 51.06% | 87.80% | 0.6224 | 0.0339 | 49.32% | +3.89 | [+2.87, +4.97] |
+| E D + time-of-day level | 52.63% | 88.32% | 0.6115 | 0.0332 | 51.44% | +5.46 | [+4.41, +6.51] |
+
+## Situation appraiser floor check (`results/appraise_eval.json`)
+Note: labels written by hand in scenarios.py; rules and labels share one author, so treat as a floor check, not an independent score (60 scenarios).
+
+| System | Claim accuracy | Top-1 | Brier (↓) | Unapproved leaks | Conflict F1 (P/R) |
+|---|---:|---:|---:|---:|---|
+| no memory | 41.67% | 50.00% | 0.2433 | 0 | 0.00 / 0.00 |
+| naive memory (ignores status and context) | 66.67% | 66.67% | 0.2661 | 15 | 0.33 / 1.00 |
+| gated appraiser (approved + context-matched) | 100.00% | 100.00% | 0.1675 | 0 | 1.00 / 1.00 |
+
+## Inference API latency (`results/serve_latency.json`)
+Scope: in-process FastAPI TestClient, no network, no LLM; measures framework + logic only (1000 requests/case; target p95 ≤ 3000 ms).
+
+| Endpoint case | p50 (ms) | p95 (ms) | p99 (ms) |
+|---|---:|---:|---:|
+| user_predict (learned memory, after 1500 feedback events) | 1.957 | 2.222 | 2.328 |
+| appraise_predict cold (all distinct bodies) | 1.958 | 2.254 | 2.386 |
+| appraise_predict repeated (cache hits) | 1.925 | 2.224 | 2.322 |
+
+## Real public dataset: AMI 2018 notifications (`results/ami2018_real_eval.json`)
+Users: 12; raw rows loaded: 36,034; test events: 10,355 (quick-attend ≤120 s base rate 66.81%); dataset SHA-256 `214c40433a118eba…`.
+Episode de-duplication on train split: 24,141 raw notifications → 10,881 episodes (2.22x compression).
+
+| System | Top-1 accuracy | Brier (↓) | ECE 10-bin (↓) |
+|---|---:|---:|---:|
+| `M0_global_majority` | 66.81% | 0.2079 | 0.0455 |
+| `last_write` | 72.97% | 0.2703 | 0.2703 |
+| `flat_window_beta` | 69.93% | 0.1963 | 0.0344 |
+| `prism_episode_beta` | 75.48% | 0.1691 | 0.0258 |
+
+PRISM vs `flat_window_beta`: +5.55 pp (user-cluster bootstrap 95% CI [+1.23, +7.43] pp). Best comparator: `last_write` (PRISM delta +2.51 pp).
+
+## Rich 4-persona, 4-relationship benchmark (`results/personas4_eval.json`)
+Personas: 4 (`aarav`, `meera`, `kabir`, `ananya`); relationships: mom, delivery_person, friend, colleague; 948 observations → 692 episodes; 192 chronological test interactions.
+
+| System | Top-1 | Top-2 | Brier (↓) |
+|---|---:|---:|---:|
+| `M0_global_majority` | 47.92% | 71.35% | 0.6427 |
+| `last_write` | 46.35% | 71.35% | 0.9919 |
+| `flat_rel_no_decay` | 54.17% | 75.00% | 0.5455 |
+| `prism_rel_ctx_decay` | 64.58% | 80.21% | 0.5128 |
+
+PRISM vs `flat_rel_no_decay`: +10.42 pp; vs `M0_global_majority`: +16.67 pp.
+
+| Persona | Profile | Observations | Episodes | Flat Top-1 | PRISM Top-1 |
+|---|---|---:|---:|---:|---:|
+| `aarav` | Focused Minimalist Engineer | 237 | 173 | 47.92% | 62.50% |
+| `meera` | Family-First Multitasking Doctor | 237 | 173 | 58.33% | 72.92% |
+| `kabir` | Social Extrovert Freelancer | 237 | 173 | 68.75% | 72.92% |
+| `ananya` | Boundary-Strict Research Lead | 237 | 173 | 41.67% | 50.00% |
+
+PRISM Top-1 accuracy by relationship: `colleague`: 54.00%, `delivery_person`: 70.83%, `friend`: 56.25%, `mom`: 78.26%.
+
+## Not run (requires external packages, datasets, or live LLM endpoints)
+- **Mem0 OSS (`mem0ai[nlp]==2.2.1`)**: Adapter implemented at `baselines/mem0/adapter.py`; `NOT RUN` (dedicated venv with `mem0ai`, `fastembed`, `en_core_web_sm` and neural embedder/LLM not yet executed).
+- **A-MEM (`WujiangXu/A-mem-sys`)**: Adapter implemented at `baselines/amem/adapter.py`; `NOT RUN` (pinned commit repo and Chroma/LLM environment not yet executed).
+- **Dense BGE-small + MiniLM cross-encoder Tier A**: `NOT RUN` (`sentence-transformers` and model weights not installed in this slim offline venv).
+- **LongMemEval (reduced / S) and LoCoMo**: `NOT RUN` (public datasets and official judge not installed).
+- **Independent human-authored scenarios & demo video recordings**: `NOT RUN` (requires team execution; script ready in `docs/DEMO_VIDEO_SCRIPT.md`).
+
+## Interpretation notes
+- The offline `hybrid` comparator is BM25 + lexical TF-IDF, not BGE + neural reranker; all offline systems share the exact same deterministic closed-option answer rule.
+- `configs/frozen.yaml` was not modified; the extended suite lives in a separate `extended-eval-*.json` artifact.
+- One question equals 0.33 pp out of 300 total questions, or 1.04 pp out of 96 current-state questions.
+- The synthetic PRISM-Persona dataset uses templated predicates and closed options; external public benchmarks and real Worklet 1 samples are still required before claiming real-world generalization.

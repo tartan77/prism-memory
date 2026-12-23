@@ -49,6 +49,29 @@ def seed(db:Path=Path('runtime/prism.sqlite')):
     db.parent.mkdir(parents=True,exist_ok=True);s=Store(db);data=json.loads((ROOT/'data/dev.json').read_text(encoding='utf-8'))
     for p in data['personas']:s.batch([Observation.model_validate(e) for e in p['events']])
     s.close();typer.echo('Seeded synthetic development personas only')
+@app.command('seed-personas')
+def seed_personas(db:Path=Path('runtime/prism.sqlite')):
+    from prism_memory.storage.store import Store
+    from prism_memory.eval.personas4 import write_personas4,seed_personas4
+    path=write_personas4(ROOT)
+    data=json.loads(path.read_text(encoding='utf-8'))
+    db.parent.mkdir(parents=True,exist_ok=True);s=Store(db)
+    summary=seed_personas4(s,data);s.close()
+    typer.echo(json.dumps({'dataset':str(path),'db':str(db),'personas':summary},indent=2))
+@app.command('bench-real')
+def bench_real():
+    from prism_memory.ingest.ami2018_adapter import evaluate_ami2018
+    from prism_memory.eval.personas4 import write_personas4,evaluate_personas4
+    from prism_memory.eval.report import generate
+    p_path=write_personas4(ROOT);p_data=json.loads(p_path.read_text(encoding='utf-8'))
+    p4_out,p4_res=evaluate_personas4(p_data)
+    ami_out,ami_res=evaluate_ami2018()
+    rep=generate()
+    typer.echo(json.dumps({'ami2018':str(ami_out),'ami2018_systems':ami_res['systems'],'personas4':str(p4_out),'personas4_systems':p4_res['systems'],'report':str(rep)},indent=2))
+@app.command('export-sft')
+def export_sft_cmd(events_per_persona:int=160):
+    from prism_memory.eval.finetune_export import export_sft
+    typer.echo(json.dumps(export_sft(events_per_persona=events_per_persona),indent=2))
 @app.command()
 def reindex(db:Path=Path('runtime/prism.sqlite')):
     from prism_memory.storage.store import Store
@@ -67,6 +90,18 @@ def bench(tier:str='offline',split:str='test'):
     try:
         p,o=run(split,tier);typer.echo(str(p));typer.echo(json.dumps(o['comparison'],indent=2))
     except Exception as e:typer.echo(f'NOT RUN: {e}',err=True);raise typer.Exit(2)
+@app.command('bench-extended')
+def bench_extended(split:str='test',skip_10k:bool=typer.Option(False,'--skip-10k')):
+    from prism_memory.eval.advanced import run_extended
+    if split not in ('dev','test'):raise typer.BadParameter('dev or test')
+    p,o=run_extended(split,include_10k_latency=not skip_10k)
+    typer.echo(str(p))
+    typer.echo(json.dumps({
+        'reference_validity':o['reference_validity'],
+        'feedback_gain':o['feedback_gain'],
+        'latency_10k':o['latency_10k'],
+        'hidden_truth_dynamics_accuracy':o['hidden_truth_dynamics']['overall_accuracy'],
+    },indent=2))
 @app.command()
 def report():
     from prism_memory.eval.report import generate

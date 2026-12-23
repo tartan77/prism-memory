@@ -1,5 +1,5 @@
-# Literature survey (abstract-level verification, 15 Dec 2026)
-The following 16 records were opened at their official arXiv abstract pages; titles, authors, and identifiers verified. This is an abstract-level review, not a claim to have read all full texts. No published scores are used in our measured comparison.
+# Literature survey (abstract-level verification; updated 23 Dec 2026)
+The following 18 records were verified against their official arXiv abstracts/sources (titles, authors, identifiers). This is an abstract-level review, not a claim to have read all full texts. No published scores are used in our measured comparison.
 
 | Paper and authors | Role in PRISM |
 |---|---|
@@ -19,6 +19,8 @@ The following 16 records were opened at their official arXiv abstract pages; tit
 | [Zep: A Temporal Knowledge Graph Architecture for Agent Memory](https://arxiv.org/abs/2501.13956) — Preston Rasmussen, Pavlo Paliychuk, Travis Beauvais, Jack Ryan, Daniel Chalef | Time-aware graph memory. |
 | [LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory](https://arxiv.org/abs/2410.10813) — Di Wu, Hongwei Wang, Wenhao Yu, Yuwei Zhang, Kai-Wei Chang, Dong Yu | Conversational memory evaluation and abstention. |
 | [Evaluating Very Long-Term Conversational Memory of LLM Agents](https://arxiv.org/abs/2402.17753) — Adyasha Maharana, Dong-Ho Lee, Sergey Tulyakov, Mohit Bansal, Francesco Barbieri, Yuwei Fang | LoCoMo dialogue and temporal memory evaluation. |
+| [LightMem-Ego: Your AI Memory for Everyday Life](https://arxiv.org/abs/2607.11487) — Yijun Chen, Boyi Xiao, Yixian Zhao, Haoting Xia, Buqiang Xu, Jizhan Fang, Yanya Li, Yaqi Zheng, Xuehai Wang, Zirui Xue, Liuxin Zhang, Hui Li, Ningyu Zhang (EMNLP 2026 Findings / EM²Mem; AAAI 2027 Demo; verified 23 Dec 2026) | Streaming multimodal egocentric memory with current/short-term/long-term tiers and multiscale event blocks (30 s, 3 m, 10 m, 1 h) plus semantic graph. Directly shows multiscale multimodal windowing exists; differs from PRISM's episode-level Bayesian belief test. |
+| [PersonaAgent: Bridging Memory and Action for Personalized LLM Agents](https://arxiv.org/abs/2506.06254) — Weizhi Zhang, Xinyang Zhang, Chenwei Zhang, Liangwei Yang, Jingbo Shang, Zhepei Wei, Henry Peng Zou, Zijie Huang, Zhengyang Wang, Yifan Gao, Xiaoman Pan, Lian Xiong, Jingguo Liu, Philip S. Yu, Xian Li (verified 23 Dec 2026) | Splits episodic and semantic memory behind a dynamic user-specific persona prompt driving personalized actions via test-time alignment. Differs from PRISM's auditable, non-authorizing Beta-posterior belief ledger. |
 
 ## Limits
 No full-text priority search or formal claim-level prior-art audit has been completed. The Nous abstract specifically describes LoCoMo rather than establishing a LongMemEval result. Full-text verification, checking supplemental methods and wider literature are required before submitting novelty claims.

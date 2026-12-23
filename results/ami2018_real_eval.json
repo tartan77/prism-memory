@@ -1,0 +1,54 @@
+{
+  "run_id": "ami2018-real-cb7b215a",
+  "created_at": "2026-12-23T04:29:38.285772+00:00",
+  "dataset": "AMI 2018 real smartphone notifications (elton_notifications.sql)",
+  "dataset_sha256": "214c40433a118eba1d6caf986b3fa5bcb690eb725203997a8c7f31b3840e5594",
+  "hardware": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cpu_count": 12,
+    "python": "3.12.4 (tags/v3.12.4:8e8a4ba, Jun  6 2024, 19:30:16) [MSC v.1940 64 bit (AMD64)]"
+  },
+  "protocol": "Strict chronological 70% train / 30% test per user with online updates after each test event; real missing location triggers 0.67 quality cap.",
+  "users_evaluated": 12,
+  "total_raw_rows_loaded": 36034,
+  "total_test_events": 10355,
+  "positive_rate_quick_attend_120s": 0.6681,
+  "episode_compression": {
+    "train_raw_windows": 24141,
+    "train_episodes": 10881,
+    "ratio": 2.22
+  },
+  "systems": {
+    "M0_global_majority": {
+      "top1_accuracy": 0.668083,
+      "brier": 0.207933,
+      "ece": 0.045497
+    },
+    "last_write": {
+      "top1_accuracy": 0.729696,
+      "brier": 0.270304,
+      "ece": 0.270304
+    },
+    "flat_window_beta": {
+      "top1_accuracy": 0.699276,
+      "brier": 0.19629,
+      "ece": 0.034412
+    },
+    "prism_episode_beta": {
+      "top1_accuracy": 0.754804,
+      "brier": 0.169065,
+      "ece": 0.025788
+    }
+  },
+  "prism_vs_flat_window_beta": {
+    "delta_pp": 5.55,
+    "user_bootstrap_ci95_pp": [
+      1.23,
+      7.43
+    ]
+  },
+  "best_comparator_vs_prism": {
+    "best_comparator": "last_write",
+    "delta_pp": 2.51
+  }
+}

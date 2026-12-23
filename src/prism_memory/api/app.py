@@ -207,6 +207,61 @@ def create_app(store=None):
     @app.get('/v1/questions')
     def questions(p=Depends(auth)):
         check(p,p.user_id,True);return {'questions':store.scoped('questions',p.user_id,p.scopes,p.sensitivities)}
+    @app.get('/v1/personas')
+    def list_personas(p=Depends(auth)):
+        read_role(p)
+        with store.lock:
+            bs=store.scoped('beliefs',p.user_id,p.scopes,p.sensitivities)
+            eps=store.scoped('episodes',p.user_id,p.scopes,p.sensitivities)
+            pols=store.policies(p.user_id,p.scopes)
+        rels=sorted({ev.get('context',{}).get('relationship') for ep in eps for ev in ep.get('evidence',[]) if ev.get('context',{}).get('relationship')})
+        return {'personas':[{'user_id':p.user_id,'episode_count':len(eps),'belief_count':len(bs),'policy_count':len(pols),'relationships':rels,'memory_types':sorted({b['memory_type'] for b in bs})}],'authorization':'not_determined_by_memory'}
+    @app.post('/v1/agent/persona-respond')
+    def persona_respond(body:dict,p=Depends(auth)):
+        from prism_memory.agentic.persona_agent import run_persona_agent
+        read_role(p)
+        uid=str(body.get('user_id') or p.user_id)
+        check(p,uid)
+        client=Client() if os.getenv('LLM_MODEL') else None
+        situation={k:body.get(k) for k in ('relationship','activity','place','part_of_day','message','context') if body.get(k) is not None}
+        return run_persona_agent(client,store,p,uid,situation)
+    @app.get('/v1/persona/brief')
+    def persona_brief(user_id:str|None=None,tier:str|None=None,p=Depends(auth)):
+        from prism_memory.inference.engine import infer
+        from prism_memory.inference.persona import build_persona_brief
+        read_role(p);check(p,user_id or p.user_id)
+        with store.lock:
+            bs=store.scoped('beliefs',p.user_id,p.scopes,p.sensitivities)
+            vis=[b for b in bs if b['epistemic_status']=='active' and b['approval_status']=='approved' or (p.owner and b['epistemic_status']=='superseded' and b['approval_status']=='approved')]
+            pols=store.policies(p.user_id,p.scopes)
+        return build_persona_brief(vis,pols,infer(vis),tier_filter=tier)
+    @app.get('/v1/persona/graph')
+    def persona_graph(user_id:str|None=None,node:str|None=None,relation:str|None=None,p=Depends(auth)):
+        from prism_memory.inference.persona import build_entity_graph,query_neighbors
+        read_role(p);check(p,user_id or p.user_id)
+        with store.lock:
+            bs=[b for b in store.scoped('beliefs',p.user_id,p.scopes,p.sensitivities) if b['approval_status']=='approved' and b['epistemic_status']=='active']
+            eps=store.scoped('episodes',p.user_id,p.scopes,p.sensitivities)
+        g=build_entity_graph(bs,eps)
+        if node:
+            return {'node':node,'neighbors':query_neighbors(g,node,relation),'authorization':g['authorization']}
+        return g
+    @app.get('/v1/persona/rollups')
+    def persona_rollups(user_id:str|None=None,granularity:str='daily',p=Depends(auth)):
+        from prism_memory.inference.persona import multiscale_rollups
+        read_role(p);check(p,user_id or p.user_id)
+        with store.lock:
+            eps=store.scoped('episodes',p.user_id,p.scopes,p.sensitivities)
+        return {'granularity':granularity,'rollups':multiscale_rollups(eps,granularity),'authorization':'not_determined_by_memory'}
+    @app.get('/v1/persona/surprises')
+    def persona_surprises(user_id:str|None=None,threshold:float=0.65,p=Depends(auth)):
+        from prism_memory.inference.persona import detect_surprises
+        read_role(p);check(p,user_id or p.user_id,True)
+        if not 0.0<=threshold<=1.0:raise HTTPException(422,'threshold must be between 0 and 1')
+        with store.lock:
+            bs=[b for b in store.scoped('beliefs',p.user_id,p.scopes,p.sensitivities) if b['approval_status']=='approved' and b['epistemic_status']=='active']
+            eps=store.scoped('episodes',p.user_id,p.scopes,p.sensitivities)
+        return detect_surprises(bs,eps,threshold=threshold)
     @app.get('/demo',response_class=HTMLResponse,include_in_schema=False)
     def dashboard():
         return (Path(__file__).resolve().parents[3]/'dashboard/index.html').read_text(encoding='utf-8')
