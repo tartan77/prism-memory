@@ -151,6 +151,12 @@ def create_app(store=None):
                 bs=[b for b in bs if (live:=store.lookup('beliefs',b['id'],p.user_id,p.scopes,p.sensitivities)) and live['approval_status']!='rejected' and (p.owner or live['approval_status']=='approved')]
             else:bs=store.scoped('beliefs',p.user_id,p.scopes,p.sensitivities)
             return {'memories':[b for b in bs if p.owner or b['approval_status']=='approved' and b['epistemic_status']=='active']}
+    @app.get('/v1/memory-block')
+    def memory_block(user_id:str|None=None,as_of:datetime|None=None,p=Depends(auth)):
+        from prism_memory.memory_block import build_memory_block
+        read_role(p);target=user_id or p.user_id;check(p,target)
+        if as_of is not None and as_of.tzinfo is None:raise HTTPException(422,'as_of must include a timezone')
+        return build_memory_block(store,target,p.scopes,p.sensitivities,as_of=as_of,owner=p.owner)
     @app.get('/v1/memories/{id}')
     def memory(id:str,p=Depends(auth)):return find(p,id)
     @app.get('/v1/memories/{id}/why')

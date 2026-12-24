@@ -106,6 +106,25 @@ def bench_extended(split:str='test',skip_10k:bool=typer.Option(False,'--skip-10k
 def report():
     from prism_memory.eval.report import generate
     typer.echo(str(generate()))
+@app.command('memory-view')
+def memory_view(db:Path=Path('runtime/prism.sqlite'),user:str|None=None,out:Path=Path('runtime/memory_view.html'),
+                open_browser:bool=typer.Option(False,'--open')):
+    """Write a read-only HTML memory block view with tiers, evidence counts, relationship levels and anomaly flags."""
+    from prism_memory.storage.store import Store
+    from prism_memory.memory_block import build_memory_block,render_memory_block_html
+    if not db.exists():raise typer.BadParameter(f'database not found: {db}')
+    s=Store(db)
+    try:
+        with s.lock:
+            users=[user] if user else [r[0] for r in s.db.execute('SELECT DISTINCT user_id FROM events ORDER BY user_id')]
+        if not users:raise typer.BadParameter('no users with events in database')
+        blocks=[build_memory_block(s,u,['general','private','sensitive'],['general','private','sensitive'],owner=True) for u in users]
+    finally:s.close()
+    out.parent.mkdir(parents=True,exist_ok=True)
+    out.write_text(render_memory_block_html(blocks,title='PRISM memory block'),encoding='utf-8')
+    typer.echo(str(out))
+    if open_browser:
+        import webbrowser;webbrowser.open(out.resolve().as_uri())
 @app.command()
 def test():
     raise typer.Exit(subprocess.call([sys.executable,'-m','pytest','-q',str(ROOT/'tests')],cwd=ROOT))
