@@ -14,8 +14,11 @@ class Client:
             raise RealLLMUnavailable('Invalid model endpoint configuration')
         if not local and (parsed.scheme!='https' or os.getenv('API_SPEND_LIMIT_USD','0')=='0'):
             raise RealLLMUnavailable('Remote model calls require HTTPS and a nonzero configured spend allowance; use a loopback endpoint.')
+        try:timeout=float(os.getenv('LLM_TIMEOUT_S','60'))
+        except ValueError:timeout=60.0
+        if not 5.0<=timeout<=600.0:raise RealLLMUnavailable('LLM_TIMEOUT_S must be between 5 and 600 seconds')
         try:
-            r=httpx.post(self.url+'/chat/completions',headers={'Authorization':'Bearer '+self.key},json={'model':self.model,'messages':messages,'temperature':0,'response_format':{'type':'json_object'}},timeout=60);r.raise_for_status();j=r.json();self.calls+=1;self.tokens+=j.get('usage',{}).get('total_tokens',0);return json.loads(j['choices'][0]['message']['content'])
+            r=httpx.post(self.url+'/chat/completions',headers={'Authorization':'Bearer '+self.key},json={'model':self.model,'messages':messages,'temperature':0,'response_format':{'type':'json_object'}},timeout=timeout);r.raise_for_status();j=r.json();self.calls+=1;self.tokens+=j.get('usage',{}).get('total_tokens',0);return json.loads(j['choices'][0]['message']['content'])
         except (httpx.HTTPError,KeyError,ValueError,IndexError,TypeError,AttributeError):
             raise RealLLMUnavailable('Model request or structured response failed') from None
     def extract(self,text):

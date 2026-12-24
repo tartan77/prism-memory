@@ -672,6 +672,63 @@
         }
       }
     },
+    "/v1/sync/batch": {
+      "post": {
+        "summary": "Sync Batch",
+        "operationId": "sync_batch_v1_sync_batch_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncBatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/policies": {
       "get": {
         "summary": "Policies",
@@ -841,10 +898,10 @@
         }
       }
     },
-    "/v1/agent/persona-respond": {
+    "/v1/agent/predict-action": {
       "post": {
-        "summary": "Persona Respond",
-        "operationId": "persona_respond_v1_agent_persona_respond_post",
+        "summary": "Predict Action",
+        "operationId": "predict_action_v1_agent_predict_action_post",
         "parameters": [
           {
             "name": "authorization",
@@ -2414,6 +2471,80 @@
           "snapshot"
         ],
         "title": "SnapshotRequest"
+      },
+      "SyncBatch": {
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Device Id"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/SyncEvent"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Events"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "device_id",
+          "events"
+        ],
+        "title": "SyncBatch"
+      },
+      "SyncEvent": {
+        "properties": {
+          "client_event_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Client Event Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "message",
+              "observation",
+              "approval",
+              "erase",
+              "feedback",
+              "policy"
+            ],
+            "title": "Kind"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurred At"
+          },
+          "client_seq": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Client Seq",
+            "default": 0
+          },
+          "payload": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Payload"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "client_event_id",
+          "kind",
+          "occurred_at",
+          "payload"
+        ],
+        "title": "SyncEvent"
       },
       "UserStateInput": {
         "properties": {

@@ -72,6 +72,21 @@ def bench_real():
 def export_sft_cmd(events_per_persona:int=160):
     from prism_memory.eval.finetune_export import export_sft
     typer.echo(json.dumps(export_sft(events_per_persona=events_per_persona),indent=2))
+@app.command('eval-persona-actions')
+def eval_persona_actions_cmd(model:str|None=typer.Option(None,'--model'),deterministic:bool=typer.Option(False,'--deterministic'),
+                             strategy:str=typer.Option('agent','--strategy'),limit:int|None=typer.Option(None,'--limit'),out:Path|None=typer.Option(None,'--out')):
+    """Held-out 4-persona action-prediction eval (no reply drafting)."""
+    from prism_memory.eval.persona_action_eval import evaluate_persona_actions
+    from prism_memory.llm.client import Client
+    client=None
+    if model and not deterministic:
+        old=os.environ.get('LLM_MODEL');os.environ['LLM_MODEL']=model
+        try:client=Client()
+        finally:
+            if old is None:os.environ.pop('LLM_MODEL',None)
+            else:os.environ['LLM_MODEL']=old
+    res=evaluate_persona_actions(client,max_interactions_per_persona=limit,strategy=strategy,out_path=out,write=True)
+    typer.echo(json.dumps({k:v for k,v in res.items() if k!='rows'},indent=2))
 @app.command()
 def reindex(db:Path=Path('runtime/prism.sqlite')):
     from prism_memory.storage.store import Store
@@ -125,6 +140,31 @@ def memory_view(db:Path=Path('runtime/prism.sqlite'),user:str|None=None,out:Path
     typer.echo(str(out))
     if open_browser:
         import webbrowser;webbrowser.open(out.resolve().as_uri())
+@app.command('sync-status')
+def sync_status(queue:Path=Path('runtime/offline_queue.sqlite')):
+    """Show durable offline queue counts and unresolved sync conflicts."""
+    if not queue.exists():raise typer.BadParameter(f'queue not found: {queue}')
+    from prism_memory.sync.queue import OfflineQueue
+    q=OfflineQueue(queue)
+    try:data={'queue':str(queue),'counts':q.counts(),'conflicts':q.conflicts()}
+    finally:q.close()
+    typer.echo(json.dumps(data,indent=2,ensure_ascii=False))
+@app.command('sync-push')
+def sync_push(queue:Path=Path('runtime/offline_queue.sqlite'),server:str=typer.Option('http://127.0.0.1:8000','--server'),
+              token:str|None=typer.Option(None,'--token'),device_id:str=typer.Option('offline-device','--device-id'),
+              limit:int=typer.Option(50,'--limit'),max_batches:int=typer.Option(100,'--max-batches')):
+    """Push pending offline events to POST /v1/sync/batch in chronological batches."""
+    if not queue.exists():raise typer.BadParameter(f'queue not found: {queue}')
+    token=token or os.getenv('PRISM_SYNC_TOKEN')
+    if not token:raise typer.BadParameter('Provide --token or set PRISM_SYNC_TOKEN')
+    from prism_memory.sync.client import SyncClient,SyncPushError
+    from prism_memory.sync.queue import OfflineQueue
+    q=OfflineQueue(queue)
+    try:res=SyncClient(q,server,token,device_id=device_id).push_all(limit=limit,max_batches=max_batches)
+    except SyncPushError as exc:
+        typer.echo(str(exc),err=True);raise typer.Exit(2)
+    finally:q.close()
+    typer.echo(json.dumps(res,indent=2,ensure_ascii=False))
 @app.command()
 def test():
     raise typer.Exit(subprocess.call([sys.executable,'-m','pytest','-q',str(ROOT/'tests')],cwd=ROOT))

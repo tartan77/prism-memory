@@ -4,15 +4,16 @@ from fastapi.responses import JSONResponse,HTMLResponse
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
-from prism_memory.ledger.episodes import canonical
+from prism_memory.ledger.episodes import canonical,digest
 from contextlib import asynccontextmanager
 from datetime import datetime,timezone
 from uuid import uuid4
 from pathlib import Path
 import os,json,re,sqlite3
-from prism_memory.storage.store import Store
+from prism_memory.storage.store import Store,encode
 from prism_memory.schema.models import Observation,Message,Query,Feedback,Approval,Policy,Claim
 from prism_memory.policy.access import authenticate
+from prism_memory.sync.protocol import SyncBatch,parse_aware,source_event_id,validate_payload
 from prism_memory.agent.write import write_handoff
 from prism_memory.retrieval.search import retrieve
 from prism_memory.pipeline import ClaimRequest,run_claim_pipeline
@@ -88,6 +89,39 @@ def create_app(store=None):
         b=store.lookup('beliefs',id,p.user_id,p.scopes,p.sensitivities)
         if not b or (not p.owner and (b['approval_status']!='approved' or b['epistemic_status']!='active')):raise HTTPException(404,'Memory not found')
         return b
+    def apply_feedback(p,f,ingest_key,correlation):
+        check(p,f.user_id,True)
+        with store.lock:
+            b=find(p,f.memory_id)
+            if b['epistemic_status'] not in ('active','candidate','contested'):
+                raise HTTPException(409,'This belief is no longer current.')
+            if f.action=='reject':
+                # Rejection is a review decision, not evidence for the opposite assertion.
+                store.approve(p.user_id,b['id'],False)
+                return {'ingested':False,'approved':False,'effect':'rejected_approval'}
+            if b['context_scope']:
+                raise HTTPException(409,'Conditional feedback needs context-aware correction. Use Approve or Reject approval for this specific memory.')
+            if b['epistemic_status']=='contested':
+                raise HTTPException(409,'Resolve contested evidence with a reviewed user statement.')
+            if f.action=='confirm':
+                polarity=b['asserted_polarity']
+                # A negative user_correction is a retraction in the engine.
+                # Confirming a negative assertion is an explicit negative statement.
+                claims=[Claim(predicate=b['predicate'],value=b['value'],memory_type=b['memory_type'],
+                        source_class='explicit_user' if polarity==-1 else 'user_correction',polarity=polarity,quality=1)]
+            else:
+                if b['asserted_polarity']!=1:
+                    raise HTTPException(409,'Correct a negative assertion with an explicit reviewed statement.')
+                if f.value is None or canonical(f.value)==canonical(b['value']):
+                    raise HTTPException(422,'Provide a different corrected value.')
+                claims=[Claim(predicate=b['predicate'],value=b['value'],memory_type=b['memory_type'],
+                         source_class='user_correction',polarity=-1,quality=1),
+                        Claim(predicate=b['predicate'],value=f.value,memory_type=b['memory_type'],
+                         source_class='user_correction',polarity=1,quality=1)]
+            o=Observation(event_id=f.event_id,user_id=f.user_id,recording_id=f.event_id,recording_start=f.occurred_at,
+                          media_start_s=0,duration_s=30,claims=claims,channel='authenticated_user',quality=1,
+                          consent=True,consent_scope=b['scope'],sensitivity=b['sensitivity'])
+            return {'ingested':store.ingest(o,ingest_key,correlation),'effect':f.action}
     @app.get('/healthz')
     def health():
         try:
@@ -166,38 +200,7 @@ def create_app(store=None):
             return {'memory':b,'evidence':[store.lookup('evidence',eid,p.user_id,p.scopes,p.sensitivities) for eid in b['evidence_ids']]}
     @app.post('/v1/feedback')
     def feedback(f:Feedback,request:Request,p=Depends(auth),k=Depends(key)):
-        check(p,f.user_id,True)
-        with store.lock:
-            b=find(p,f.memory_id)
-            if b['epistemic_status'] not in ('active','candidate','contested'):
-                raise HTTPException(409,'This belief is no longer current.')
-            if f.action=='reject':
-                # Rejection is a review decision, not evidence for the opposite assertion.
-                store.approve(p.user_id,b['id'],False)
-                return {'ingested':False,'approved':False,'effect':'rejected_approval'}
-            if b['context_scope']:
-                raise HTTPException(409,'Conditional feedback needs context-aware correction. Use Approve or Reject approval for this specific memory.')
-            if b['epistemic_status']=='contested':
-                raise HTTPException(409,'Resolve contested evidence with a reviewed user statement.')
-            if f.action=='confirm':
-                polarity=b['asserted_polarity']
-                # A negative user_correction is a retraction in the engine.
-                # Confirming a negative assertion is an explicit negative statement.
-                claims=[Claim(predicate=b['predicate'],value=b['value'],memory_type=b['memory_type'],
-                        source_class='explicit_user' if polarity==-1 else 'user_correction',polarity=polarity,quality=1)]
-            else:
-                if b['asserted_polarity']!=1:
-                    raise HTTPException(409,'Correct a negative assertion with an explicit reviewed statement.')
-                if f.value is None or canonical(f.value)==canonical(b['value']):
-                    raise HTTPException(422,'Provide a different corrected value.')
-                claims=[Claim(predicate=b['predicate'],value=b['value'],memory_type=b['memory_type'],
-                         source_class='user_correction',polarity=-1,quality=1),
-                        Claim(predicate=b['predicate'],value=f.value,memory_type=b['memory_type'],
-                         source_class='user_correction',polarity=1,quality=1)]
-            o=Observation(event_id=f.event_id,user_id=f.user_id,recording_id=f.event_id,recording_start=f.occurred_at,
-                          media_start_s=0,duration_s=30,claims=claims,channel='authenticated_user',quality=1,
-                          consent=True,consent_scope=b['scope'],sensitivity=b['sensitivity'])
-            return {'ingested':store.ingest(o,k,request.state.correlation),'effect':f.action}
+        return apply_feedback(p,f,k,request.state.correlation)
     @app.post('/v1/memories/{id}/approval')
     def approve(id:str,a:Approval,p=Depends(auth),k=Depends(key)):
         check(p,a.user_id,True)
@@ -211,6 +214,144 @@ def create_app(store=None):
         check(p,p.user_id,True)
         with store.lock:store.erase(p.user_id,find(p,id))
         return {'erased':True}
+    @app.post('/v1/sync/batch')
+    def sync_batch(body:SyncBatch,request:Request,p=Depends(auth),k=Depends(key)):
+        # Owner-only, idempotent, chronological replay of offline-captured events.
+        if not p.owner:
+            raise HTTPException(403,'Owner role required for sync')
+        correlation=request.state.correlation
+        with store.lock:
+            prepared=[]
+            for event in body.events:
+                model=validate_payload(event.kind,event.payload)
+                check(p,model.user_id,True)
+                event_time=parse_aware(event.occurred_at)
+                if event.kind=='message':
+                    if parse_aware(model.occurred_at)!=event_time:
+                        raise HTTPException(422,'event occurred_at must match message occurred_at')
+                    if not model.consent or not p.can_write(model.consent_scope,model.sensitivity):
+                        raise PermissionError('consent or scope denied')
+                    for c in model.claims:
+                        if c.memory_type=='policy':raise PermissionError('use authenticated policy endpoint')
+                        if not c.quote or c.quote not in model.text:raise HTTPException(422,'Claim must quote source verbatim')
+                elif event.kind=='observation':
+                    if model.recording_start is not None and parse_aware(model.recording_start)!=event_time:
+                        raise HTTPException(422,'event occurred_at must match observation recording_start')
+                    if not model.consent or not p.can_write(model.consent_scope,model.sensitivity):
+                        raise PermissionError('consent or scope denied')
+                    for c in model.claims:
+                        if c.memory_type=='policy':raise PermissionError('use authenticated policy endpoint')
+                        if c.quote is not None and c.quote not in model.text:
+                            raise HTTPException(422,'Claim must quote source verbatim')
+                        if model.channel=='authenticated_user' and c.source_class in ('explicit_user','user_correction') and (not c.quote or c.quote not in model.text):
+                            raise HTTPException(422,'Claim must quote source verbatim')
+                elif event.kind=='feedback':
+                    if parse_aware(model.occurred_at)!=event_time:
+                        raise HTTPException(422,'event occurred_at must match feedback occurred_at')
+                elif event.kind=='policy':
+                    if model.scope not in p.scopes:raise PermissionError('scope denied')
+                source_id=source_event_id(event.kind,model)
+                if source_id and store.event_erased(model.user_id,source_id):
+                    raise PermissionError('erased event cannot be replayed')
+                prepared.append((event,model))
+            batch_hash=digest(encode(body.model_dump(mode='json')))
+            cached=store.db.execute(
+                'SELECT payload_hash,response FROM sync_batches WHERE user_id=? AND idempotency_key=?',
+                (p.user_id,k)).fetchone()
+            if cached:
+                if cached['payload_hash']!=batch_hash:
+                    raise HTTPException(409,'Idempotency key reused with different payload')
+                response=json.loads(cached['response']);response['replayed']=True;return response
+
+            ordered=sorted(enumerate(prepared),key=lambda item:(parse_aware(item[1][0].occurred_at),item[1][0].client_seq,item[0]))
+            results=[]
+            for _, (event,model) in ordered:
+                event_hash=digest(encode(event.model_dump(mode='json')))
+                prior=store.db.execute(
+                    'SELECT payload_hash,result FROM sync_events WHERE user_id=? AND client_event_id=?',
+                    (p.user_id,event.client_event_id)).fetchone()
+                if prior:
+                    if prior['payload_hash']!=event_hash:
+                        outcome={'status':'conflict','detail':'client_event_id reused with different payload'}
+                    else:
+                        prior_result=json.loads(prior['result'])
+                        if prior_result.get('status') in ('applied','duplicate'):
+                            outcome={**prior_result,'status':'duplicate','original_status':prior_result.get('status')}
+                        else:
+                            outcome=prior_result
+                        outcome['replayed']=True
+                    outcome.update(client_event_id=event.client_event_id,kind=event.kind)
+                    results.append(outcome);continue
+                try:
+                    if event.kind=='message':
+                        claims=model.claims
+                        if not claims:
+                            if getattr(app.state,'hosted_demo',False):
+                                raise HTTPException(422,'Review and supply structured claims before saving; use the opt-in draft extraction tool.')
+                            try:claims=Client().extract(model.text)
+                            except RealLLMUnavailable as exc:
+                                with store.lock,store.db:store.db.execute('INSERT OR REPLACE INTO quarantine VALUES(?,?,?,?)',(model.event_id,model.user_id,model.consent_scope,str(exc)[:500]))
+                                raise HTTPException(503,'Real LLM unavailable; extraction quarantined') from None
+                        for c in claims:
+                            c.source_class='explicit_user';c.quality=1
+                        obs=Observation(event_id=model.event_id,user_id=model.user_id,recording_id=model.event_id,media_start_s=0,duration_s=30,recording_start=model.occurred_at,claims=claims,quality=1,text=model.text,channel='authenticated_user',consent=model.consent,consent_scope=model.consent_scope,sensitivity=model.sensitivity)
+                        changed=store.ingest(obs,'sync:'+event.client_event_id,correlation)
+                        outcome={'status':'applied' if changed else 'duplicate','event_id':model.event_id}
+                    elif event.kind=='observation':
+                        changed=store.ingest(model,'sync:'+event.client_event_id,correlation)
+                        outcome={'status':'applied' if changed else 'duplicate','event_id':model.event_id}
+                    elif event.kind=='approval':
+                        b=store.lookup('beliefs',model.memory_id,p.user_id,p.scopes,p.sensitivities)
+                        if not b:
+                            raise HTTPException(404,'Memory not found')
+                        if b['epistemic_status'] not in ('active','candidate','contested') or (model.approve and b['epistemic_status']=='contested'):
+                            raise HTTPException(409,'Resolve or replace the belief before approval.')
+                        store.approve(p.user_id,model.memory_id,model.approve)
+                        outcome={'status':'applied','memory_id':model.memory_id,'approved':model.approve}
+                    elif event.kind=='erase':
+                        b=store.lookup('beliefs',model.memory_id,p.user_id,p.scopes,p.sensitivities)
+                        if b:
+                            store.erase(p.user_id,b)
+                            outcome={'status':'applied','memory_id':model.memory_id,'erased':True}
+                        elif store.tombstoned(p.user_id,model.memory_id):
+                            outcome={'status':'duplicate','memory_id':model.memory_id,'erased':True,'already_erased':True}
+                        else:
+                            raise HTTPException(404,'Memory not found')
+                    elif event.kind=='feedback':
+                        out=apply_feedback(p,model,'sync:'+event.client_event_id,correlation)
+                        status='duplicate' if out.get('ingested') is False and out.get('effect')!='rejected_approval' else 'applied'
+                        outcome={'status':status,'event_id':model.event_id}|{key:value for key,value in out.items() if key!='ingested'}
+                    elif event.kind=='policy':
+                        store.policy_put(model)
+                        outcome={'status':'applied','policy_id':model.policy_id}
+                    else:
+                        raise ValueError('unsupported sync event kind')
+                except HTTPException as exc:
+                    if exc.status_code not in (404,409,422,503):raise
+                    outcome={'status':'conflict','detail':str(exc.detail)[:300]}
+                except (ValueError,PermissionError) as exc:
+                    outcome={'status':'conflict','detail':str(exc)[:300]}
+                outcome.update(client_event_id=event.client_event_id,kind=event.kind)
+                if outcome.get('status')!='conflict':
+                    with store.db:
+                        store.db.execute('INSERT OR REPLACE INTO sync_events VALUES(?,?,?,?)',
+                                         (p.user_id,event.client_event_id,event_hash,encode(outcome)))
+                results.append(outcome)
+            applied=sum(1 for r in results if r.get('status')=='applied')
+            duplicates=sum(1 for r in results if r.get('status')=='duplicate')
+            conflicts=sum(1 for r in results if r.get('status')=='conflict')
+            status='ok' if conflicts==0 else ('conflict' if applied+duplicates==0 else 'partial')
+            response={
+                'schema_version':'1.0','device_id':body.device_id,'status':status,
+                'processed':len(results),'applied':applied,'duplicates':duplicates,'conflicts':conflicts,
+                'events':results,'replayed':False,'authorization':'not_determined_by_memory',
+                'server_time':datetime.now(timezone.utc).isoformat(),
+            }
+            if conflicts==0:
+                with store.db:
+                    store.db.execute('INSERT OR REPLACE INTO sync_batches VALUES(?,?,?,?,?)',
+                                     (p.user_id,k,batch_hash,encode(response),datetime.now(timezone.utc).isoformat()))
+            return response
     @app.get('/v1/policies')
     def policies(p=Depends(auth)):
         read_role(p);return {'policies':store.policies(p.user_id,p.scopes)}
@@ -231,15 +372,20 @@ def create_app(store=None):
             pols=store.policies(p.user_id,p.scopes)
         rels=sorted({ev.get('context',{}).get('relationship') for ep in eps for ev in ep.get('evidence',[]) if ev.get('context',{}).get('relationship')})
         return {'personas':[{'user_id':p.user_id,'episode_count':len(eps),'belief_count':len(bs),'policy_count':len(pols),'relationships':rels,'memory_types':sorted({b['memory_type'] for b in bs})}],'authorization':'not_determined_by_memory'}
-    @app.post('/v1/agent/persona-respond')
-    def persona_respond(body:dict,p=Depends(auth)):
+    def _predict_action(body,p):
         from prism_memory.agentic.persona_agent import run_persona_agent
         read_role(p)
         uid=str(body.get('user_id') or p.user_id)
         check(p,uid)
         client=Client() if os.getenv('LLM_MODEL') else None
-        situation={k:body.get(k) for k in ('relationship','activity','place','part_of_day','message','context') if body.get(k) is not None}
+        situation={k:body.get(k) for k in ('relationship','activity','place','part_of_day','busy_state','message','context') if body.get(k) is not None}
         return run_persona_agent(client,store,p,uid,situation)
+    @app.post('/v1/agent/predict-action')
+    def predict_action(body:dict,p=Depends(auth)):
+        return _predict_action(body,p)
+    @app.post('/v1/agent/persona-respond',include_in_schema=False)
+    def persona_respond_compat(body:dict,p=Depends(auth)):
+        return _predict_action(body,p)
     @app.get('/v1/persona/brief')
     def persona_brief(user_id:str|None=None,tier:str|None=None,p=Depends(auth)):
         from prism_memory.inference.engine import infer

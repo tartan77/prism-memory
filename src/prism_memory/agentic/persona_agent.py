@@ -1,8 +1,9 @@
-"""LLM-first multi-tool Agentic Persona Twin (compatible with Ollama, vLLM, Groq, Gemini, Colab).
+"""LLM-first action-prediction agent for a persona (Ollama/vLLM/any OpenAI-compatible endpoint).
 
-Unlike the rule-only appraiser, this agent lets a real LLM (e.g., Qwen2.5-7B-Instruct
-or its QLoRA persona-fine-tuned adapter) plan tool calls, inspect grounded memories,
-entity graph links, routines, and surprises, and reply naturally *as the persona*.
+Scope: PRISM is memory + prediction. This agent predicts WHICH action the user is
+most likely to take (``reply_now``, ``wait``, ``decline``, ``propose_time``) from
+grounded, authorized memory. It deliberately does **not** draft or choose the
+wording of a reply; how/what to send is the downstream action block's job.
 
 Minimal safety guardrails remain strictly in code (never delegated to the prompt):
 - The LLM only receives authorized, approved beliefs inside the caller's scope.
@@ -37,12 +38,13 @@ ALLOWED_TOOLS = (
     'propose_memory',
 )
 
-SYSTEM_PROMPT = """You are the Agentic Persona Twin for the user.
-Your job is to inspect the user's grounded memory using tools, decide the user's most likely action, and draft a short natural message *in character as this person* matching their personality and relationship with the caller (mom, delivery_person, friend, or colleague).
+SYSTEM_PROMPT = """You are the action-prediction agent for the user's personal memory.
+Your job is to inspect the user's grounded memory using tools and predict the user's most likely action: reply_now, wait, decline, or propose_time.
+Do NOT write, draft, or suggest message text. How and what to say is decided by the downstream action block; you only predict WHAT the user would do.
 
 Reply with EXACTLY ONE JSON object per turn:
 - Tool call: {"tool": "<name>", "args": {...}}
-- Final answer: {"final": {"action": "reply_now|wait|decline|propose_time", "reply_as_persona": "short natural message", "reasoning": "one concise sentence", "cited_ids": ["exact id from tool results"]}}
+- Final answer: {"final": {"action": "reply_now|wait|decline|propose_time", "reasoning": "one concise sentence", "cited_ids": ["exact id from tool results"]}}
 
 Available tools:
 - get_persona_brief {"tier": "current|short_term|long_term|null"}
@@ -182,7 +184,6 @@ def _validate_final(final: Any, seen_ids: set[str]) -> tuple[dict[str, Any] | No
     blocked = len(raw_cites) - len(valid_cites)
     return {
         'action': action,
-        'reply_as_persona': str(final.get('reply_as_persona') or '')[:500],
         'reasoning': str(final.get('reasoning') or '')[:400],
         'cited_ids': valid_cites,
     }, blocked
@@ -260,7 +261,6 @@ def run_persona_agent(
             reasoning = 'No live LLM or matching relationship belief available; safe fallback to wait.'
         out = {
             'action': action,
-            'reply_as_persona': '',
             'reasoning': reasoning,
             'cited_ids': cites,
         }
