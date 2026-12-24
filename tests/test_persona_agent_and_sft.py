@@ -166,3 +166,37 @@ def test_persona_action_eval_direct_strategy_is_single_call_action_only():
     assert res['metrics']['action_only_scope_rate'] == 1.0
     assert res['metrics']['citation_validity_rate'] == 1.0
     assert res['deterministic_baseline'] is not None
+
+
+def test_proposed_notify_user_label_is_documented_but_not_enabled():
+    from prism_memory.agentic.persona_agent import VALID_ACTIONS
+    from prism_memory.eval.personas4 import ACTIONS
+
+    assert ACTIONS == ('reply_now', 'wait', 'decline', 'propose_time')
+    assert VALID_ACTIONS == ACTIONS
+    assert 'notify_user' not in ACTIONS
+    assert 'notify_user' not in VALID_ACTIONS
+
+    schema_path = Path(__file__).resolve().parents[1] / 'contracts' / 'action_label_v2_proposed.schema.json'
+    schema = json.loads(schema_path.read_text(encoding='utf-8'))
+    assert schema['$id'] == 'prism.action_label.v2.proposed'
+    assert schema['properties']['schema']['const'] == 'prism.action_label.v2.proposed'
+    props = schema['properties']
+    assert props['expected_action']['enum'] == ['reply_now', 'wait', 'decline', 'propose_time', 'notify_user']
+    assert props['previous_action_space']['const'] == 'prism.persona_action_eval.v1'
+    assert props['label_source']['const'] == 'explicit_human_annotation'
+    assert props['label_version']['const'] == 'notify_user.v0'
+    assert set(schema['required']) == {
+        'schema', 'interaction_id', 'expected_action', 'previous_action_space',
+        'notify_reason', 'label_source', 'label_version',
+    }
+    # notify_user annotations must explain the routing reason; other labels must not.
+    rule = schema['allOf'][0]
+    assert rule['if']['properties']['expected_action']['const'] == 'notify_user'
+    assert rule['then']['required'] == ['notify_reason']
+    assert rule['else']['properties']['notify_reason']['type'] == 'null'
+
+    claim_contract = json.loads(
+        (Path(__file__).resolve().parents[1] / 'contracts' / 'claim_v1.schema.json').read_text(encoding='utf-8')
+    )
+    assert 'notify_user' not in json.dumps(claim_contract)

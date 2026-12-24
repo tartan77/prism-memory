@@ -60,6 +60,8 @@ claims it.
 
 ### Proposed annotation record (not yet emitted)
 
+Contract file: `contracts/action_label_v2_proposed.schema.json`.
+
 ```json
 {
   "schema": "prism.action_label.v2.proposed",
