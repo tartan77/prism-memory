@@ -1,0 +1,160 @@
+{
+  "schema": "prism.public_bench.v1",
+  "run_id": "public-20261225T062109Z",
+  "scope": "reduced unofficial local public benchmark; not an official benchmark submission; answer judge is deterministic normalized matching unless local llm judge flag is on",
+  "created_at": "2026-12-25T06:31:35Z",
+  "benchmarks": [
+    "longmemeval"
+  ],
+  "limit_samples": 1,
+  "questions_per_sample_locomo": 1,
+  "systems": [
+    "bm25",
+    "prism_retrieval",
+    "mem0",
+    "amem"
+  ],
+  "models": {
+    "answerer": "qwen3:0.6b",
+    "judge": "deterministic_normalized_match"
+  },
+  "metrics": {
+    "bm25": {
+      "questions": 1,
+      "errors": 0,
+      "retrieval_hit_rate": 1.0,
+      "answer_accuracy_deterministic": 0.0,
+      "answer_accuracy_llm_judge": null
+    },
+    "prism_retrieval": {
+      "questions": 1,
+      "errors": 0,
+      "retrieval_hit_rate": 1.0,
+      "answer_accuracy_deterministic": 0.0,
+      "answer_accuracy_llm_judge": null
+    },
+    "mem0": {
+      "questions": 1,
+      "errors": 0,
+      "retrieval_hit_rate": 0.0,
+      "answer_accuracy_deterministic": 0.0,
+      "answer_accuracy_llm_judge": null
+    },
+    "amem": {
+      "questions": 1,
+      "errors": 0,
+      "retrieval_hit_rate": 1.0,
+      "answer_accuracy_deterministic": 0.0,
+      "answer_accuracy_llm_judge": null
+    }
+  },
+  "system_meta": {
+    "bm25": {
+      "kind": "in_process_prism_retrieval"
+    },
+    "prism_retrieval": {
+      "kind": "in_process_prism_retrieval"
+    },
+    "mem0": {
+      "stats": {
+        "adds": 1,
+        "searches": 1,
+        "errors": 2,
+        "episode_ids": 1
+      },
+      "adapter_errors": 2,
+      "log": "C:\\Users\\Tanvi\\OneDrive\\ドキュメント\\Default Project\\runtime\\public_bench\\public-20261225T062109Z\\longmemeval_oracle_reduced\\gpt4_2655b836\\mem0.log"
+    },
+    "amem": {
+      "stats": {
+        "adds": 3,
+        "searches": 1,
+        "errors": 0,
+        "empty_keyword_failures": 0,
+        "empty_keyword_rate": 0.0,
+        "exceeds_2pct_failure_gate": false
+      },
+      "adapter_errors": 0,
+      "log": "C:\\Users\\Tanvi\\OneDrive\\ドキュメント\\Default Project\\runtime\\public_bench\\public-20261225T062109Z\\longmemeval_oracle_reduced\\gpt4_2655b836\\amem.log"
+    }
+  },
+  "external_logs": {
+    "mem0": "C:\\Users\\Tanvi\\OneDrive\\ドキュメント\\Default Project\\runtime\\public_bench\\public-20261225T062109Z\\longmemeval_oracle_reduced\\gpt4_2655b836\\mem0.log",
+    "amem": "C:\\Users\\Tanvi\\OneDrive\\ドキュメント\\Default Project\\runtime\\public_bench\\public-20261225T062109Z\\longmemeval_oracle_reduced\\gpt4_2655b836\\amem.log"
+  },
+  "wall_s": 626.192,
+  "rows": [
+    {
+      "benchmark": "longmemeval_oracle_reduced",
+      "sample_id": "gpt4_2655b836",
+      "question_id": "gpt4_2655b836",
+      "question": "What was the first issue I had with my new car after its first service?",
+      "expected": "GPS system not functioning correctly",
+      "category": "temporal-reasoning",
+      "system": "bm25",
+      "retrieved_session_ids": [
+        "answer_4be1b6b4_3",
+        "answer_4be1b6b4_2",
+        "answer_4be1b6b4_1"
+      ],
+      "hit": true,
+      "error": null,
+      "answer": "unknown",
+      "deterministic_correct": false,
+      "llm_judge_correct": null
+    },
+    {
+      "benchmark": "longmemeval_oracle_reduced",
+      "sample_id": "gpt4_2655b836",
+      "question_id": "gpt4_2655b836",
+      "question": "What was the first issue I had with my new car after its first service?",
+      "expected": "GPS system not functioning correctly",
+      "category": "temporal-reasoning",
+      "system": "prism_retrieval",
+      "retrieved_session_ids": [
+        "answer_4be1b6b4_3",
+        "answer_4be1b6b4_2",
+        "answer_4be1b6b4_1"
+      ],
+      "hit": true,
+      "error": null,
+      "answer": "unknown",
+      "deterministic_correct": false,
+      "llm_judge_correct": null
+    },
+    {
+      "benchmark": "longmemeval_oracle_reduced",
+      "sample_id": "gpt4_2655b836",
+      "question_id": "gpt4_2655b836",
+      "question": "What was the first issue I had with my new car after its first service?",
+      "expected": "GPS system not functioning correctly",
+      "category": "temporal-reasoning",
+      "system": "mem0",
+      "retrieved_session_ids": [],
+      "hit": false,
+      "error": null,
+      "answer": "unknown",
+      "deterministic_correct": false,
+      "llm_judge_correct": null
+    },
+    {
+      "benchmark": "longmemeval_oracle_reduced",
+      "sample_id": "gpt4_2655b836",
+      "question_id": "gpt4_2655b836",
+      "question": "What was the first issue I had with my new car after its first service?",
+      "expected": "GPS system not functioning correctly",
+      "category": "temporal-reasoning",
+      "system": "amem",
+      "retrieved_session_ids": [
+        "answer_4be1b6b4_2",
+        "answer_4be1b6b4_3",
+        "answer_4be1b6b4_1"
+      ],
+      "hit": true,
+      "error": null,
+      "answer": "unknown",
+      "deterministic_correct": false,
+      "llm_judge_correct": null
+    }
+  ]
+}

@@ -247,6 +247,116 @@ def generate() -> Path:
             )
         out.append('')
 
+    # 3c. Dense Tier A runs (BGE-small + MiniLM + real local answerer)
+    tier_a = []
+    for path in sorted((ROOT / 'results').glob('*-A-*.json')):
+        try:
+            td = json.loads(path.read_text(encoding='utf-8'))
+        except Exception:
+            continue
+        if td.get('tier') != 'A' or not isinstance(td.get('metrics'), dict):
+            continue
+        tier_a.append((path, td))
+    if tier_a:
+        best_by_split = {}
+        for path, td in tier_a:
+            qn = max((m.get('questions', 0) for m in td['metrics'].values() if isinstance(m, dict)), default=0)
+            key = (td.get('split'), td.get('limit_per_persona'))
+            prev = best_by_split.get(key)
+            if prev is None or qn > prev[0] or (qn == prev[0] and path.stat().st_mtime > prev[1].stat().st_mtime):
+                best_by_split[key] = (qn, path, td)
+        for (split, lim), (qn, path, td) in sorted(best_by_split.items()):
+            out.extend([
+                f'## Dense Tier A run (`results/{path.name}`)',
+                f"Split: `{split}`; per-persona limit: `{lim}`; scope: {td.get('scope')}; "
+                f"answerer `{td.get('models', {}).get('answerer')}`; embedder/reranker: "
+                f"{td.get('models', {}).get('embedder')} / {td.get('models', {}).get('reranker')}; "
+                f"LLM calls: {td.get('llm_calls')}; elapsed: {td.get('elapsed_s', 0.0):.1f} s.",
+                '',
+                '| System | Questions | Accuracy | Current acc | P@5 | Recall@5 | MRR | p50 (ms) |',
+                '|---|---:|---:|---:|---:|---:|---:|---:|',
+            ])
+            for name, sm in td['metrics'].items():
+                out.append(
+                    f"| `{name}` | {sm.get('questions', 0)} | {sm.get('accuracy', 0.0):.2%} | "
+                    f"{sm.get('current_accuracy', 0.0):.2%} | {sm.get('precision_at_5', 0.0):.2f} | "
+                    f"{sm.get('recall_at_5', 0.0):.2f} | {sm.get('mrr', 0.0):.2f} | "
+                    f"{sm.get('query_p50_ms', 0.0):.1f} |"
+                )
+            out.append('')
+
+    # 3d. Public conversational-memory benchmarks (reduced unofficial local harness)
+    public_runs = []
+    for path in sorted((ROOT / 'results').glob('public_bench_*.json')):
+        try:
+            pd = json.loads(path.read_text(encoding='utf-8'))
+        except Exception:
+            continue
+        if isinstance(pd.get('metrics'), dict) and pd.get('rows'):
+            public_runs.append((path, pd))
+    for path, pd in sorted(public_runs, key=lambda x: x[0].name):
+        out.extend([
+            f'## Public conversational-memory benchmark, reduced unofficial run (`results/{path.name}`)',
+            f"Scope: {pd.get('scope')}; benchmarks: {', '.join(pd.get('benchmarks', []))}; "
+            f"limit_samples: {pd.get('limit_samples')}; LoCoMo questions/sample: {pd.get('questions_per_sample_locomo')}; "
+            f"answerer: `{(pd.get('models') or {}).get('answerer')}`; judge: `{(pd.get('models') or {}).get('judge')}`; "
+            f"wall: {pd.get('wall_s', 0.0):.1f} s.",
+            '',
+            '| System | Questions | Answer errors | Adapter errors | Retrieval hit rate | Answer acc (deterministic) | Answer acc (LLM judge) |',
+            '|---|---:|---:|---:|---:|---:|---:|',
+        ])
+        for name, sm in pd['metrics'].items():
+            judge = sm.get('answer_accuracy_llm_judge')
+            judge_txt = f'{judge:.2%}' if isinstance(judge, (int, float)) else 'n/a'
+            adapter_errors = ((pd.get('system_meta') or {}).get(name) or {}).get('adapter_errors')
+            adapter_txt = str(adapter_errors) if adapter_errors is not None else 'n/a'
+            out.append(
+                f"| `{name}` | {sm.get('questions', 0)} | {sm.get('errors', 0)} | {adapter_txt} | "
+                f"{sm.get('retrieval_hit_rate', 0.0):.2%} | "
+                f"{sm.get('answer_accuracy_deterministic', 0.0):.2%} | {judge_txt} |"
+            )
+        out.extend([
+            '',
+            'This is a reduced local run on public data with deterministic normalized answer matching '
+            '(not an official LongMemEval/LoCoMo submission, and no official judge is claimed).',
+            '',
+        ])
+
+    # 3e. Matched-protocol PRISM vs Mem0/A-MEM runs
+    matched_runs = []
+    for path in sorted((ROOT / 'results').glob('*-matched-*.json')):
+        try:
+            md = json.loads(path.read_text(encoding='utf-8'))
+        except Exception:
+            continue
+        if isinstance(md.get('metrics'), dict) and md.get('rows'):
+            matched_runs.append((path, md))
+    if matched_runs:
+        path, md = max(matched_runs, key=lambda x: x[0].stat().st_mtime)
+        out.extend([
+            f'## Matched-protocol PRISM vs Mem0/A-MEM run (`results/{path.name}`)',
+            f"Scope: {md.get('scope')}; split: `{md.get('split')}`; personas: {', '.join(md.get('personas', []))}; "
+            f"questions/persona: {md.get('questions_per_persona')}; answerer: "
+            f"`{(md.get('models') or {}).get('answerer')}`; embedder: {((md.get('models') or {}).get('embedder'))}; "
+            f"elapsed: {md.get('elapsed_s', 0.0):.1f} s.",
+            '',
+            '| System | Questions | Accuracy | Current acc | Retrieval hit rate | P@5 | Recall@5 | MRR | p50 (ms) |',
+            '|---|---:|---:|---:|---:|---:|---:|---:|---:|',
+        ])
+        for name, sm in md['metrics'].items():
+            out.append(
+                f"| `{name}` | {sm.get('questions', 0)} | {sm.get('accuracy', 0.0):.2%} | "
+                f"{sm.get('current_accuracy', 0.0):.2%} | {sm.get('retrieval_hit_rate', 0.0):.2%} | "
+                f"{sm.get('precision_at_5', 0.0):.2f} | {sm.get('recall_at_5', 0.0):.2f} | "
+                f"{sm.get('mrr', 0.0):.2f} | {sm.get('query_p50_ms', 0.0):.1f} |"
+            )
+        out.extend([
+            '',
+            'Reduced matched-protocol local comparison; it is not the full 300-question test split unless all '
+            '12 personas x 25 questions were run.',
+            '',
+        ])
+
     sl = ROOT / 'results' / 'serve_latency.json'
     if sl.exists():
         sld = json.loads(sl.read_text(encoding='utf-8'))
@@ -380,19 +490,45 @@ def generate() -> Path:
         status = smoke_status.get(label)
         if status == 'smoke_passed':
             key = 'baseline_smoke_mem0.json' if label == 'Mem0 OSS' else 'baseline_smoke_amem.json'
-            return f'5-item live smoke test passed (`results/{key}`), but a **full benchmark comparison is `NOT RUN`**.'
+            return f'5-item live smoke test passed (`results/{key}`).'
         if status:
-            return f'smoke test status `{status}`; full benchmark comparison `NOT RUN`.'
+            return f'smoke test status `{status}`.'
         return default
+    has_public = bool(public_runs)
+    has_matched = bool(matched_runs)
+    has_external_public = any(
+        any(k in (pd.get('metrics') or {}) for k in ('mem0', 'amem'))
+        for _path, pd in public_runs
+    )
+    has_matched_external = False
+    if matched_runs:
+        newest_matched = max(matched_runs, key=lambda x: x[0].stat().st_mtime)[1]
+        has_matched_external = any(k in newest_matched.get('metrics', {}) for k in ('mem0', 'amem'))
+    external_note = (
+        'Reduced local matched/public comparisons were run and are reported above, but the full matched '
+        '300-question test-set comparison and official benchmark scores are `NOT RUN`.'
+        if has_matched_external or has_external_public
+        else 'Full matched-protocol benchmark comparison is `NOT RUN` (only 5-item live smoke tests were run; smoke tests are not accuracy benchmarks).'
+    )
+    dense_note = (
+        'Measured in the main evaluator on the scope shown above; the full test-split Tier A run is `NOT RUN`.'
+        if tier_a
+        else '`NOT RUN` in the main offline eval runner (`sentence-transformers` is isolated in baseline venvs, not the slim root `.venv`).'
+    )
+    public_note = (
+        'A reduced unofficial local run is reported above; official LongMemEval/LoCoMo scores and full datasets are `NOT RUN` (no official judge installed).'
+        if has_public
+        else '`NOT RUN` (public datasets and official judge not installed).'
+    )
     out.extend([
-        '## Not run (requires external packages, datasets, or live LLM endpoints)',
+        '## Not run / incomplete scopes (requires external packages, datasets, or live LLM endpoints)',
         '- **Mem0 OSS (`mem0ai[nlp]==2.2.1`)**: Adapter implemented at `baselines/mem0/adapter.py`; '
-        + _smoke_line('Mem0 OSS', '`NOT RUN` (dedicated venv and real LLM/embedder not executed).'),
+        + _smoke_line('Mem0 OSS', '`NOT RUN` (dedicated venv and real LLM/embedder not executed).') + ' ' + external_note,
         '- **A-MEM (`WujiangXu/A-mem-sys`)**: Adapter implemented at `baselines/amem/adapter.py`; '
-        + _smoke_line('A-MEM', '`NOT RUN` (pinned commit repo and Chroma/LLM environment not executed).'),
-        '- **Dense BGE-small + MiniLM cross-encoder Tier A**: `NOT RUN` in the main offline eval runner (`sentence-transformers` is isolated in baseline venvs, not the slim root `.venv`).',
+        + _smoke_line('A-MEM', '`NOT RUN` (pinned commit repo and Chroma/LLM environment not executed).') + ' ' + external_note,
+        '- **Dense BGE-small + MiniLM cross-encoder Tier A**: ' + dense_note,
         '- **Qwen2.5-7B live-LLM / QLoRA evaluation**: `NOT RUN` and superseded; no 7B result exists. Use the <=2B action-only workflow in `notebooks/PRISM_Small_Model_Action_Only.ipynb`.',
-        '- **LongMemEval (reduced / S) and LoCoMo**: `NOT RUN` (public datasets and official judge not installed).',
+        '- **LongMemEval (reduced / S) and LoCoMo**: ' + public_note,
         '- **Demo video recordings**: `NOT RUN` (out of scope for this pass; script ready in `docs/DEMO_VIDEO_SCRIPT.md`).',
         '',
         '## Interpretation notes',

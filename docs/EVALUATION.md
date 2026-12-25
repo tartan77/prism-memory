@@ -148,6 +148,49 @@ These are CPU smoke runs, not full 192-interaction benchmarks. Models are local 
 | `results/persona_action_eval_smoke_gemma2_direct.json` | `gemma2:2b` | 4 | 3 | 50.00% | 75.00% | 25.00% | 100.00% | 100.00% | 65.8 | 373.5 |
 | `results/persona_action_eval_smoke_qwen3_06b_direct.json` | `qwen3:0.6b` | 4 | 2 | 50.00% | 75.00% | 50.00% | 100.00% | 100.00% | 56.9 | 203.9 |
 
+## Dense Tier A run (`results/dev-A-09381740db.json`)
+Split: `dev`; per-persona limit: `5`; scope: partial Tier A; external baselines absent; answerer `qwen3:0.6b`; embedder/reranker: BGE small and MiniLM cross-encoder / MiniLM; LLM calls: 72; elapsed: 315.3 s.
+
+| System | Questions | Accuracy | Current acc | P@5 | Recall@5 | MRR | p50 (ms) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `bm25` | 15 | 40.00% | 55.56% | 0.20 | 1.00 | 1.00 | 2.6 |
+| `dense` | 15 | 33.33% | 44.44% | 0.20 | 1.00 | 1.00 | 1600.1 |
+| `hybrid` | 15 | 33.33% | 44.44% | 0.20 | 1.00 | 1.00 | 2333.6 |
+| `last_write` | 15 | 40.00% | 55.56% | 0.80 | 1.00 | 1.00 | 2.0 |
+| `prism` | 15 | 26.67% | 33.33% | 0.10 | 0.33 | 0.33 | 179.5 |
+
+## Public conversational-memory benchmark, reduced unofficial run (`results/public_bench_locomo_reduced.json`)
+Scope: reduced unofficial local public benchmark; not an official benchmark submission; answer judge is deterministic normalized matching unless local llm judge flag is on; benchmarks: locomo; limit_samples: 1; LoCoMo questions/sample: 2; answerer: `qwen3:0.6b`; judge: `deterministic_normalized_match`; wall: 38.5 s.
+
+| System | Questions | Answer errors | Adapter errors | Retrieval hit rate | Answer acc (deterministic) | Answer acc (LLM judge) |
+|---|---:|---:|---:|---:|---:|---:|
+| `bm25` | 2 | 0 | n/a | 100.00% | 0.00% | n/a |
+| `prism_retrieval` | 2 | 0 | n/a | 100.00% | 0.00% | n/a |
+
+This is a reduced local run on public data with deterministic normalized answer matching (not an official LongMemEval/LoCoMo submission, and no official judge is claimed).
+
+## Public conversational-memory benchmark, reduced unofficial run (`results/public_bench_longmemeval_reduced.json`)
+Scope: reduced unofficial local public benchmark; not an official benchmark submission; answer judge is deterministic normalized matching unless local llm judge flag is on; benchmarks: longmemeval; limit_samples: 1; LoCoMo questions/sample: 1; answerer: `qwen3:0.6b`; judge: `deterministic_normalized_match`; wall: 626.2 s.
+
+| System | Questions | Answer errors | Adapter errors | Retrieval hit rate | Answer acc (deterministic) | Answer acc (LLM judge) |
+|---|---:|---:|---:|---:|---:|---:|
+| `bm25` | 1 | 0 | n/a | 100.00% | 0.00% | n/a |
+| `prism_retrieval` | 1 | 0 | n/a | 100.00% | 0.00% | n/a |
+| `mem0` | 1 | 0 | 2 | 0.00% | 0.00% | n/a |
+| `amem` | 1 | 0 | 0 | 100.00% | 0.00% | n/a |
+
+This is a reduced local run on public data with deterministic normalized answer matching (not an official LongMemEval/LoCoMo submission, and no official judge is claimed).
+
+## Matched-protocol PRISM vs Mem0/A-MEM run (`results/test-matched-prism-reduced.json`)
+Scope: reduced matched-protocol local comparison; same persona histories/questions/answerer and BGE-small embedder per system; not the full 300-question test split unless all 12 personas x 25 questions were run; split: `test`; personas: test-00; questions/persona: 3; answerer: `qwen3:0.6b`; embedder: BAAI/bge-small-en-v1.5 + cross-encoder/ms-marco-MiniLM-L-6-v2; elapsed: 43.8 s.
+
+| System | Questions | Accuracy | Current acc | Retrieval hit rate | P@5 | Recall@5 | MRR | p50 (ms) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `bm25` | 3 | 100.00% | 100.00% | 100.00% | 0.20 | 1.00 | 1.00 | 2.0 |
+| `prism` | 3 | 100.00% | 100.00% | 66.67% | 0.15 | 0.67 | 0.67 | 420.1 |
+
+Reduced matched-protocol local comparison; it is not the full 300-question test split unless all 12 personas x 25 questions were run.
+
 ## Inference API latency (`results/serve_latency.json`)
 Scope: in-process FastAPI TestClient, no network, no LLM; measures framework + logic only (1000 requests/case; target p95 ≤ 3000 ms).
 
@@ -228,12 +271,12 @@ PRISM Top-1 accuracy by relationship: `colleague`: 54.00%, `delivery_person`: 70
 - Scope: 5-item smoke test only; NOT a benchmark comparison.
 - Observations: All 5 add commands, both search commands and stats returned ok=true; adapter errors=0 and empty_keyword_failures=0 (rate 0.0, exceeds_2pct_failure_gate=false). Search 'calls during meetings' returned ep-1 first (score 0.2446); search 'mom calling' returned ep-2 first (score 0.2537). A-MEM analyze_content produced keywords/context/tags via the local gemma2:2b model; no accuracy is claimed from this smoke test.
 
-## Not run (requires external packages, datasets, or live LLM endpoints)
-- **Mem0 OSS (`mem0ai[nlp]==2.2.1`)**: Adapter implemented at `baselines/mem0/adapter.py`; 5-item live smoke test passed (`results/baseline_smoke_mem0.json`), but a **full benchmark comparison is `NOT RUN`**.
-- **A-MEM (`WujiangXu/A-mem-sys`)**: Adapter implemented at `baselines/amem/adapter.py`; 5-item live smoke test passed (`results/baseline_smoke_amem.json`), but a **full benchmark comparison is `NOT RUN`**.
-- **Dense BGE-small + MiniLM cross-encoder Tier A**: `NOT RUN` in the main offline eval runner (`sentence-transformers` is isolated in baseline venvs, not the slim root `.venv`).
+## Not run / incomplete scopes (requires external packages, datasets, or live LLM endpoints)
+- **Mem0 OSS (`mem0ai[nlp]==2.2.1`)**: Adapter implemented at `baselines/mem0/adapter.py`; 5-item live smoke test passed (`results/baseline_smoke_mem0.json`). Reduced local matched/public comparisons were run and are reported above, but the full matched 300-question test-set comparison and official benchmark scores are `NOT RUN`.
+- **A-MEM (`WujiangXu/A-mem-sys`)**: Adapter implemented at `baselines/amem/adapter.py`; 5-item live smoke test passed (`results/baseline_smoke_amem.json`). Reduced local matched/public comparisons were run and are reported above, but the full matched 300-question test-set comparison and official benchmark scores are `NOT RUN`.
+- **Dense BGE-small + MiniLM cross-encoder Tier A**: Measured in the main evaluator on the scope shown above; the full test-split Tier A run is `NOT RUN`.
 - **Qwen2.5-7B live-LLM / QLoRA evaluation**: `NOT RUN` and superseded; no 7B result exists. Use the <=2B action-only workflow in `notebooks/PRISM_Small_Model_Action_Only.ipynb`.
-- **LongMemEval (reduced / S) and LoCoMo**: `NOT RUN` (public datasets and official judge not installed).
+- **LongMemEval (reduced / S) and LoCoMo**: A reduced unofficial local run is reported above; official LongMemEval/LoCoMo scores and full datasets are `NOT RUN` (no official judge installed).
 - **Demo video recordings**: `NOT RUN` (out of scope for this pass; script ready in `docs/DEMO_VIDEO_SCRIPT.md`).
 
 ## Interpretation notes

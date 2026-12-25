@@ -99,12 +99,56 @@ def make_dataset():
     from prism_memory.eval.dataset import write
     typer.echo(json.dumps(write(),indent=2))
 @app.command()
-def bench(tier:str='offline',split:str='test'):
+def bench(tier:str='offline',split:str='test',limit:int|None=typer.Option(None,'--limit')):
     from prism_memory.eval.runner import run
     if split not in ('dev','test'):raise typer.BadParameter('dev or test')
     try:
-        p,o=run(split,tier);typer.echo(str(p));typer.echo(json.dumps(o['comparison'],indent=2))
+        p,o=run(split,tier,limit=limit);typer.echo(str(p).encode('ascii','backslashreplace').decode('ascii'));typer.echo(json.dumps(o['comparison'],indent=2))
     except Exception as e:typer.echo(f'NOT RUN: {e}',err=True);raise typer.Exit(2)
+@app.command('public-bench')
+def public_bench_cmd(benchmarks:str=typer.Option('longmemeval,locomo','--benchmarks'),
+                     limit_samples:int=typer.Option(1,'--limit-samples'),
+                     questions: int=typer.Option(1,'--questions'),
+                     systems:str=typer.Option('bm25,prism_retrieval,mem0,amem','--systems'),
+                     model:str|None=typer.Option(None,'--model'),
+                     judge:bool=typer.Option(False,'--judge'),
+                     out:Path|None=typer.Option(None,'--out')):
+    """Reduced unofficial public conversational-memory benchmark (LongMemEval/LoCoMo)."""
+    from prism_memory.eval.public_bench import run_public_bench
+    from prism_memory.llm.client import Client
+    bench=tuple(x.strip() for x in benchmarks.split(',') if x.strip())
+    sys_list=tuple(x.strip() for x in systems.split(',') if x.strip())
+    client=None
+    if model:
+        old=os.environ.get('LLM_MODEL');os.environ['LLM_MODEL']=model
+        try:client=Client()
+        finally:
+            if old is None:os.environ.pop('LLM_MODEL',None)
+            else:os.environ['LLM_MODEL']=old
+    res=run_public_bench(benchmarks=bench,limit_samples=limit_samples,questions_per_sample=questions,systems=sys_list,client=client,use_llm_judge=judge,out_path=out)
+    typer.echo(json.dumps({k:v for k,v in res.items() if k!='rows'},indent=2)[:20000])
+
+@app.command('bench-matched-baselines')
+def bench_matched_baselines(split:str='dev',personas:int=typer.Option(1,'--personas'),limit:int=typer.Option(5,'--limit'),
+                            systems:str=typer.Option('bm25,prism,mem0,amem','--systems'),
+                            model:str|None=typer.Option(None,'--model'),
+                            no_dense:bool=typer.Option(False,'--no-dense'),
+                            out:Path|None=typer.Option(None,'--out')):
+    """Reduced matched-protocol PRISM vs Mem0/A-MEM test-set comparison."""
+    from prism_memory.eval.matched_baselines import run_matched_bench
+    from prism_memory.llm.client import Client
+    if split not in ('dev','test'):raise typer.BadParameter('dev or test')
+    sys_list=tuple(x.strip() for x in systems.split(',') if x.strip())
+    client=None
+    if model:
+        old=os.environ.get('LLM_MODEL');os.environ['LLM_MODEL']=model
+        try:client=Client()
+        finally:
+            if old is None:os.environ.pop('LLM_MODEL',None)
+            else:os.environ['LLM_MODEL']=old
+    res=run_matched_bench(split=split,personas=personas,limit=limit,systems=sys_list,client=client,use_dense=not no_dense,out_path=out)
+    typer.echo(json.dumps({k:v for k,v in res.items() if k!='rows'},indent=2)[:20000])
+
 @app.command('bench-extended')
 def bench_extended(split:str='test',skip_10k:bool=typer.Option(False,'--skip-10k')):
     from prism_memory.eval.advanced import run_extended
@@ -120,7 +164,7 @@ def bench_extended(split:str='test',skip_10k:bool=typer.Option(False,'--skip-10k
 @app.command()
 def report():
     from prism_memory.eval.report import generate
-    typer.echo(str(generate()))
+    typer.echo(str(generate()).encode('ascii','backslashreplace').decode('ascii'))
 @app.command('memory-view')
 def memory_view(db:Path=Path('runtime/prism.sqlite'),user:str|None=None,out:Path=Path('runtime/memory_view.html'),
                 open_browser:bool=typer.Option(False,'--open')):
