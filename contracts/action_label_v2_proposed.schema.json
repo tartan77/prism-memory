@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "prism.action_label.v2.proposed",
+  "title": "PRISM proposed action-label record v2 (not enabled in runtime)",
+  "description": "Annotation-record schema for the proposed notify_user label. Defined for data collection only; not emitted by the persona agent, SFT exporter, action eval, or w2_to_w3.claim.v1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "interaction_id",
+    "expected_action",
+    "previous_action_space",
+    "notify_reason",
+    "label_source",
+    "label_version"
+  ],
+  "properties": {
+    "schema": {
+      "const": "prism.action_label.v2.proposed"
+    },
+    "interaction_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "expected_action": {
+      "enum": [
+        "reply_now",
+        "wait",
+        "decline",
+        "propose_time",
+        "notify_user"
+      ]
+    },
+    "previous_action_space": {
+      "const": "prism.persona_action_eval.v1"
+    },
+    "notify_reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Free-text human annotation reason when expected_action is notify_user; no fixed taxonomy is asserted yet."
+    },
+    "policy_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "default": []
+    },
+    "label_source": {
+      "const": "explicit_human_annotation",
+      "description": "Labels must come from explicit human annotation, not rule-derived guesses."
+    },
+    "label_version": {
+      "const": "notify_user.v0"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "expected_action": {
+            "const": "notify_user"
+          }
+        },
+        "required": [
+          "expected_action"
+        ]
+      },
+      "then": {
+        "properties": {
+          "notify_reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "notify_reason"
+        ]
+      },
+      "else": {
+        "properties": {
+          "notify_reason": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}

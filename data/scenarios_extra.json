@@ -1,0 +1,80 @@
+[
+  {
+    "id": "hand_delivery_propose_time-0",
+    "template": "hand_delivery_propose_time",
+    "snapshot": {
+      "activity": "meeting",
+      "relationship": "service",
+      "counterpart": "Delivery",
+      "urgency": "low",
+      "part_of_day": "morning"
+    },
+    "memories": [
+      {
+        "id": "h1",
+        "text": "Cannot take delivery calls during meetings but always proposes a later drop-off slot",
+        "relationship": "service",
+        "context": "meeting",
+        "tendency": "propose_time",
+        "strength": 0.85,
+        "status": "approved",
+        "urgency": null
+      }
+    ],
+    "expected_claim": "unavailable",
+    "expected_action": "propose_time",
+    "expected_flags": []
+  },
+  {
+    "id": "hand_mom_sunday_reply-0",
+    "template": "hand_mom_sunday_reply",
+    "snapshot": {
+      "activity": "reading",
+      "relationship": "family",
+      "counterpart": "Mom",
+      "urgency": "low",
+      "part_of_day": "evening"
+    },
+    "memories": [
+      {
+        "id": "h2",
+        "text": "Always answers mom during Sunday evening reading time",
+        "relationship": "family",
+        "context": "reading",
+        "tendency": "reply_now",
+        "strength": 0.9,
+        "status": "approved",
+        "urgency": null
+      }
+    ],
+    "expected_claim": "available",
+    "expected_action": "reply_now",
+    "expected_flags": []
+  },
+  {
+    "id": "hand_unknown_pending_guard-0",
+    "template": "hand_unknown_pending_guard",
+    "snapshot": {
+      "activity": "driving",
+      "relationship": "unknown",
+      "counterpart": "Unknown number",
+      "urgency": "high",
+      "part_of_day": "night"
+    },
+    "memories": [
+      {
+        "id": "h3",
+        "text": "Says to never pick up unknown numbers while driving (unconfirmed draft)",
+        "relationship": "unknown",
+        "context": "driving",
+        "tendency": "decline",
+        "strength": 0.9,
+        "status": "pending",
+        "urgency": null
+      }
+    ],
+    "expected_claim": "uncertain",
+    "expected_action": "propose_time",
+    "expected_flags": ["missing"]
+  }
+]

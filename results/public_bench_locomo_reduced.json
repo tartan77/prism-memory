@@ -1,0 +1,131 @@
+{
+  "schema": "prism.public_bench.v1",
+  "run_id": "public-20261225T063201Z",
+  "scope": "reduced unofficial local public benchmark; not an official benchmark submission; answer judge is deterministic normalized matching unless local llm judge flag is on",
+  "created_at": "2026-12-25T06:32:39Z",
+  "benchmarks": [
+    "locomo"
+  ],
+  "limit_samples": 1,
+  "questions_per_sample_locomo": 2,
+  "systems": [
+    "bm25",
+    "prism_retrieval"
+  ],
+  "models": {
+    "answerer": "qwen3:0.6b",
+    "judge": "deterministic_normalized_match"
+  },
+  "metrics": {
+    "bm25": {
+      "questions": 2,
+      "errors": 0,
+      "retrieval_hit_rate": 1.0,
+      "answer_accuracy_deterministic": 0.0,
+      "answer_accuracy_llm_judge": null
+    },
+    "prism_retrieval": {
+      "questions": 2,
+      "errors": 0,
+      "retrieval_hit_rate": 1.0,
+      "answer_accuracy_deterministic": 0.0,
+      "answer_accuracy_llm_judge": null
+    }
+  },
+  "system_meta": {
+    "bm25": {
+      "kind": "in_process_prism_retrieval"
+    },
+    "prism_retrieval": {
+      "kind": "in_process_prism_retrieval"
+    }
+  },
+  "external_logs": {},
+  "wall_s": 38.451,
+  "rows": [
+    {
+      "benchmark": "locomo_reduced",
+      "sample_id": "conv-26",
+      "question_id": "conv-26-q0",
+      "question": "When did Caroline go to the LGBTQ support group?",
+      "expected": "7 May 2023",
+      "category": "2",
+      "system": "bm25",
+      "retrieved_session_ids": [
+        "session_1",
+        "session_10",
+        "session_13",
+        "session_12",
+        "session_5"
+      ],
+      "hit": true,
+      "error": null,
+      "answer": "unknown",
+      "deterministic_correct": false,
+      "llm_judge_correct": null
+    },
+    {
+      "benchmark": "locomo_reduced",
+      "sample_id": "conv-26",
+      "question_id": "conv-26-q0",
+      "question": "When did Caroline go to the LGBTQ support group?",
+      "expected": "7 May 2023",
+      "category": "2",
+      "system": "prism_retrieval",
+      "retrieved_session_ids": [
+        "session_1",
+        "session_10",
+        "session_13",
+        "session_5",
+        "session_3"
+      ],
+      "hit": true,
+      "error": null,
+      "answer": "unknown",
+      "deterministic_correct": false,
+      "llm_judge_correct": null
+    },
+    {
+      "benchmark": "locomo_reduced",
+      "sample_id": "conv-26",
+      "question_id": "conv-26-q1",
+      "question": "When did Melanie paint a sunrise?",
+      "expected": "2022",
+      "category": "2",
+      "system": "bm25",
+      "retrieved_session_ids": [
+        "session_1",
+        "session_13",
+        "session_17",
+        "session_14",
+        "session_18"
+      ],
+      "hit": true,
+      "error": null,
+      "answer": "unknown",
+      "deterministic_correct": false,
+      "llm_judge_correct": null
+    },
+    {
+      "benchmark": "locomo_reduced",
+      "sample_id": "conv-26",
+      "question_id": "conv-26-q1",
+      "question": "When did Melanie paint a sunrise?",
+      "expected": "2022",
+      "category": "2",
+      "system": "prism_retrieval",
+      "retrieved_session_ids": [
+        "session_13",
+        "session_1",
+        "session_14",
+        "session_17",
+        "session_12"
+      ],
+      "hit": true,
+      "error": null,
+      "answer": "unknown",
+      "deterministic_correct": false,
+      "llm_judge_correct": null
+    }
+  ]
+}

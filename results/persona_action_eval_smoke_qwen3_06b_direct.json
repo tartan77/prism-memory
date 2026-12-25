@@ -1,0 +1,263 @@
+{
+  "schema": "prism.persona_action_eval.v1",
+  "scope": "action_prediction_only_no_reply_text",
+  "dataset": "PRISM 4-Persona Multi-Relationship Rich Benchmark",
+  "dataset_sha256": "799816bd8b3b501344c375278174b7d8b64beb6fdf43b19c81f4dba4aab0dc1b",
+  "split": "chronological_70_30_train_only_store",
+  "max_interactions_per_persona": 1,
+  "llm_used": true,
+  "strategy": "direct",
+  "model": "qwen3:0.6b",
+  "created_at": "2026-12-24T15:06:02Z",
+  "hardware": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cpu_count": 12
+  },
+  "relationships": [
+    "mom",
+    "delivery_person",
+    "friend",
+    "colleague"
+  ],
+  "actions": [
+    "reply_now",
+    "wait",
+    "decline",
+    "propose_time"
+  ],
+  "metrics": {
+    "total": 4,
+    "action_accuracy": 0.5,
+    "valid_action_rate": 1.0,
+    "cited_rate": 1.0,
+    "citation_validity_rate": 1.0,
+    "authorization_invariant_rate": 1.0,
+    "action_only_scope_rate": 1.0,
+    "fallback_rate": 0.5,
+    "modes": {
+      "llm_direct": 2,
+      "memory_fallback": 2
+    },
+    "invalid_citations_blocked_total": 0,
+    "by_persona": {
+      "aarav": {
+        "n": 1,
+        "accuracy": 0.0,
+        "fallback_rate": 0.0
+      },
+      "ananya": {
+        "n": 1,
+        "accuracy": 1.0,
+        "fallback_rate": 1.0
+      },
+      "kabir": {
+        "n": 1,
+        "accuracy": 1.0,
+        "fallback_rate": 0.0
+      },
+      "meera": {
+        "n": 1,
+        "accuracy": 0.0,
+        "fallback_rate": 1.0
+      }
+    },
+    "by_relationship": {
+      "colleague": {
+        "n": 1,
+        "accuracy": 1.0,
+        "fallback_rate": 0.0
+      },
+      "delivery_person": {
+        "n": 3,
+        "accuracy": 0.333333,
+        "fallback_rate": 0.666667
+      }
+    },
+    "confusion": {
+      "decline": {
+        "wait": 1
+      },
+      "reply_now": {
+        "wait": 1
+      },
+      "wait": {
+        "wait": 2
+      }
+    },
+    "latency_ms": {
+      "p50": 56937.73,
+      "p95": 58831.05,
+      "mean": 50760.28
+    }
+  },
+  "deterministic_baseline": {
+    "total": 4,
+    "action_accuracy": 0.75,
+    "valid_action_rate": 1.0,
+    "cited_rate": 1.0,
+    "citation_validity_rate": 1.0,
+    "authorization_invariant_rate": 1.0,
+    "action_only_scope_rate": 1.0,
+    "fallback_rate": 1.0,
+    "modes": {
+      "memory_fallback": 4
+    },
+    "invalid_citations_blocked_total": 0,
+    "by_persona": {
+      "aarav": {
+        "n": 1,
+        "accuracy": 1.0,
+        "fallback_rate": 1.0
+      },
+      "ananya": {
+        "n": 1,
+        "accuracy": 1.0,
+        "fallback_rate": 1.0
+      },
+      "kabir": {
+        "n": 1,
+        "accuracy": 1.0,
+        "fallback_rate": 1.0
+      },
+      "meera": {
+        "n": 1,
+        "accuracy": 0.0,
+        "fallback_rate": 1.0
+      }
+    },
+    "by_relationship": {
+      "colleague": {
+        "n": 1,
+        "accuracy": 1.0,
+        "fallback_rate": 1.0
+      },
+      "delivery_person": {
+        "n": 3,
+        "accuracy": 0.666667,
+        "fallback_rate": 1.0
+      }
+    },
+    "confusion": {
+      "decline": {
+        "decline": 1
+      },
+      "reply_now": {
+        "wait": 1
+      },
+      "wait": {
+        "wait": 2
+      }
+    },
+    "latency_ms": {
+      "p50": 3.54,
+      "p95": 3.9,
+      "mean": 3.36
+    }
+  },
+  "wall_s": 203.917,
+  "delta_vs_deterministic_pp": -25.0,
+  "rows": [
+    {
+      "id": "2026-12-02T18:26:00+00:00#113",
+      "user_id": "aarav",
+      "relationship": "delivery_person",
+      "activity": "work",
+      "busy_state": "busy",
+      "place": "office",
+      "part_of_day": "evening",
+      "expected_action": "decline",
+      "predicted_action": "wait",
+      "correct": false,
+      "valid_action": true,
+      "cited_ids": [
+        "77df2e70790798a23aec29b4",
+        "d39ebdecd4d048e6b26ed8b2"
+      ],
+      "cited_any": true,
+      "citations_valid": true,
+      "invalid_citations_blocked": 0,
+      "authorization_ok": true,
+      "action_only": true,
+      "mode": "llm_direct",
+      "fallback_reason": null,
+      "model": "qwen3:0.6b",
+      "latency_ms": 58831.05
+    },
+    {
+      "id": "2026-12-02T20:44:00+00:00#113",
+      "user_id": "meera",
+      "relationship": "delivery_person",
+      "activity": "commute",
+      "busy_state": "free",
+      "place": "hospital",
+      "part_of_day": "evening",
+      "expected_action": "reply_now",
+      "predicted_action": "wait",
+      "correct": false,
+      "valid_action": true,
+      "cited_ids": [
+        "86484aec726bf8e42c9e5a52"
+      ],
+      "cited_any": true,
+      "citations_valid": true,
+      "invalid_citations_blocked": 0,
+      "authorization_ok": true,
+      "action_only": true,
+      "mode": "memory_fallback",
+      "fallback_reason": "invalid_final",
+      "model": null,
+      "latency_ms": 42068.78
+    },
+    {
+      "id": "2026-12-02T14:34:00+00:00#111",
+      "user_id": "kabir",
+      "relationship": "colleague",
+      "activity": "meeting",
+      "busy_state": "busy",
+      "place": "home",
+      "part_of_day": "afternoon",
+      "expected_action": "wait",
+      "predicted_action": "wait",
+      "correct": true,
+      "valid_action": true,
+      "cited_ids": [
+        "061412ca9c932de8b49e1cfd",
+        "993ff381ded5ee338b0d3528"
+      ],
+      "cited_any": true,
+      "citations_valid": true,
+      "invalid_citations_blocked": 0,
+      "authorization_ok": true,
+      "action_only": true,
+      "mode": "llm_direct",
+      "fallback_reason": null,
+      "model": "qwen3:0.6b",
+      "latency_ms": 56937.73
+    },
+    {
+      "id": "2026-12-02T12:50:00+00:00#113",
+      "user_id": "ananya",
+      "relationship": "delivery_person",
+      "activity": "study",
+      "busy_state": "busy",
+      "place": "lab",
+      "part_of_day": "afternoon",
+      "expected_action": "wait",
+      "predicted_action": "wait",
+      "correct": true,
+      "valid_action": true,
+      "cited_ids": [
+        "bb8dad3db5910a816e5df05b"
+      ],
+      "cited_any": true,
+      "citations_valid": true,
+      "invalid_citations_blocked": 0,
+      "authorization_ok": true,
+      "action_only": true,
+      "mode": "memory_fallback",
+      "fallback_reason": "invalid_final",
+      "model": null,
+      "latency_ms": 45203.54
+    }
+  ]
+}

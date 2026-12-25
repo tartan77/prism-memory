@@ -1,0 +1,374 @@
+{
+  "schema": "prism.persona_action_eval.v1",
+  "scope": "action_prediction_only_no_reply_text",
+  "dataset": "PRISM 4-Persona Multi-Relationship Rich Benchmark",
+  "dataset_sha256": "799816bd8b3b501344c375278174b7d8b64beb6fdf43b19c81f4dba4aab0dc1b",
+  "split": "chronological_70_30_train_only_store",
+  "max_interactions_per_persona": 2,
+  "llm_used": true,
+  "strategy": "direct",
+  "model": "qwen3:0.6b",
+  "created_at": "2026-12-24T15:13:29Z",
+  "hardware": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cpu_count": 12
+  },
+  "relationships": [
+    "mom",
+    "delivery_person",
+    "friend",
+    "colleague"
+  ],
+  "actions": [
+    "reply_now",
+    "wait",
+    "decline",
+    "propose_time"
+  ],
+  "metrics": {
+    "total": 8,
+    "action_accuracy": 0.625,
+    "valid_action_rate": 1.0,
+    "cited_rate": 0.75,
+    "citation_validity_rate": 1.0,
+    "authorization_invariant_rate": 1.0,
+    "action_only_scope_rate": 1.0,
+    "fallback_rate": 0.375,
+    "modes": {
+      "llm_direct": 5,
+      "memory_fallback": 3
+    },
+    "invalid_citations_blocked_total": 3,
+    "by_persona": {
+      "aarav": {
+        "n": 2,
+        "accuracy": 0.5,
+        "fallback_rate": 0.5
+      },
+      "ananya": {
+        "n": 2,
+        "accuracy": 1.0,
+        "fallback_rate": 1.0
+      },
+      "kabir": {
+        "n": 2,
+        "accuracy": 0.5,
+        "fallback_rate": 0.0
+      },
+      "meera": {
+        "n": 2,
+        "accuracy": 0.5,
+        "fallback_rate": 0.0
+      }
+    },
+    "by_relationship": {
+      "colleague": {
+        "n": 2,
+        "accuracy": 1.0,
+        "fallback_rate": 0.0
+      },
+      "delivery_person": {
+        "n": 4,
+        "accuracy": 0.25,
+        "fallback_rate": 0.25
+      },
+      "mom": {
+        "n": 2,
+        "accuracy": 1.0,
+        "fallback_rate": 1.0
+      }
+    },
+    "confusion": {
+      "decline": {
+        "reply_now": 1
+      },
+      "reply_now": {
+        "reply_now": 3,
+        "wait": 2
+      },
+      "wait": {
+        "wait": 2
+      }
+    },
+    "latency_ms": {
+      "p50": 49889.04,
+      "p95": 83028.98,
+      "mean": 50908.44
+    }
+  },
+  "deterministic_baseline": {
+    "total": 8,
+    "action_accuracy": 0.875,
+    "valid_action_rate": 1.0,
+    "cited_rate": 1.0,
+    "citation_validity_rate": 1.0,
+    "authorization_invariant_rate": 1.0,
+    "action_only_scope_rate": 1.0,
+    "fallback_rate": 1.0,
+    "modes": {
+      "memory_fallback": 8
+    },
+    "invalid_citations_blocked_total": 0,
+    "by_persona": {
+      "aarav": {
+        "n": 2,
+        "accuracy": 1.0,
+        "fallback_rate": 1.0
+      },
+      "ananya": {
+        "n": 2,
+        "accuracy": 1.0,
+        "fallback_rate": 1.0
+      },
+      "kabir": {
+        "n": 2,
+        "accuracy": 1.0,
+        "fallback_rate": 1.0
+      },
+      "meera": {
+        "n": 2,
+        "accuracy": 0.5,
+        "fallback_rate": 1.0
+      }
+    },
+    "by_relationship": {
+      "colleague": {
+        "n": 2,
+        "accuracy": 1.0,
+        "fallback_rate": 1.0
+      },
+      "delivery_person": {
+        "n": 4,
+        "accuracy": 0.75,
+        "fallback_rate": 1.0
+      },
+      "mom": {
+        "n": 2,
+        "accuracy": 1.0,
+        "fallback_rate": 1.0
+      }
+    },
+    "confusion": {
+      "decline": {
+        "decline": 1
+      },
+      "reply_now": {
+        "reply_now": 4,
+        "wait": 1
+      },
+      "wait": {
+        "wait": 2
+      }
+    },
+    "latency_ms": {
+      "p50": 3.66,
+      "p95": 15.06,
+      "mean": 5.83
+    }
+  },
+  "wall_s": 408.525,
+  "delta_vs_deterministic_pp": -25.0,
+  "rows": [
+    {
+      "id": "2026-12-02T18:26:00+00:00#113",
+      "user_id": "aarav",
+      "relationship": "delivery_person",
+      "activity": "work",
+      "busy_state": "busy",
+      "place": "office",
+      "part_of_day": "evening",
+      "expected_action": "decline",
+      "predicted_action": "reply_now",
+      "correct": false,
+      "valid_action": true,
+      "cited_ids": [
+        "fe94653aea07ef0222cecdcb",
+        "4b7cf4964802b810db49598e",
+        "7568fe19975119272e619af4",
+        "7ce67f2f02b2b7e6e6c66ca0",
+        "7b13833a5ea4cc2c2bdf9563"
+      ],
+      "cited_any": true,
+      "citations_valid": true,
+      "invalid_citations_blocked": 0,
+      "authorization_ok": true,
+      "action_only": true,
+      "mode": "llm_direct",
+      "fallback_reason": null,
+      "model": "qwen3:0.6b",
+      "latency_ms": 83028.98
+    },
+    {
+      "id": "2026-12-02T19:37:00+00:00#112",
+      "user_id": "aarav",
+      "relationship": "mom",
+      "activity": "commute",
+      "busy_state": "free",
+      "place": "commute",
+      "part_of_day": "evening",
+      "expected_action": "reply_now",
+      "predicted_action": "reply_now",
+      "correct": true,
+      "valid_action": true,
+      "cited_ids": [
+        "3144be17ba29fa9d55e8837a"
+      ],
+      "cited_any": true,
+      "citations_valid": true,
+      "invalid_citations_blocked": 0,
+      "authorization_ok": true,
+      "action_only": true,
+      "mode": "memory_fallback",
+      "fallback_reason": "invalid_final",
+      "model": null,
+      "latency_ms": 68940.08
+    },
+    {
+      "id": "2026-12-02T20:44:00+00:00#113",
+      "user_id": "meera",
+      "relationship": "delivery_person",
+      "activity": "commute",
+      "busy_state": "free",
+      "place": "hospital",
+      "part_of_day": "evening",
+      "expected_action": "reply_now",
+      "predicted_action": "wait",
+      "correct": false,
+      "valid_action": true,
+      "cited_ids": [],
+      "cited_any": false,
+      "citations_valid": true,
+      "invalid_citations_blocked": 1,
+      "authorization_ok": true,
+      "action_only": true,
+      "mode": "llm_direct",
+      "fallback_reason": null,
+      "model": "qwen3:0.6b",
+      "latency_ms": 28976.22
+    },
+    {
+      "id": "2026-12-02T23:24:00+00:00#111",
+      "user_id": "meera",
+      "relationship": "colleague",
+      "activity": "free",
+      "busy_state": "free",
+      "place": "home",
+      "part_of_day": "night",
+      "expected_action": "reply_now",
+      "predicted_action": "reply_now",
+      "correct": true,
+      "valid_action": true,
+      "cited_ids": [
+        "1745821469cdf5211369fcbf"
+      ],
+      "cited_any": true,
+      "citations_valid": true,
+      "invalid_citations_blocked": 0,
+      "authorization_ok": true,
+      "action_only": true,
+      "mode": "llm_direct",
+      "fallback_reason": null,
+      "model": "qwen3:0.6b",
+      "latency_ms": 47429.78
+    },
+    {
+      "id": "2026-12-02T14:34:00+00:00#111",
+      "user_id": "kabir",
+      "relationship": "colleague",
+      "activity": "meeting",
+      "busy_state": "busy",
+      "place": "home",
+      "part_of_day": "afternoon",
+      "expected_action": "wait",
+      "predicted_action": "wait",
+      "correct": true,
+      "valid_action": true,
+      "cited_ids": [],
+      "cited_any": false,
+      "citations_valid": true,
+      "invalid_citations_blocked": 2,
+      "authorization_ok": true,
+      "action_only": true,
+      "mode": "llm_direct",
+      "fallback_reason": null,
+      "model": "qwen3:0.6b",
+      "latency_ms": 31325.08
+    },
+    {
+      "id": "2026-12-02T17:26:00+00:00#113",
+      "user_id": "kabir",
+      "relationship": "delivery_person",
+      "activity": "free",
+      "busy_state": "free",
+      "place": "commute",
+      "part_of_day": "evening",
+      "expected_action": "reply_now",
+      "predicted_action": "wait",
+      "correct": false,
+      "valid_action": true,
+      "cited_ids": [
+        "a773ec164d47e70cc17e5b54",
+        "8e73e97939f1aa433333c9fd"
+      ],
+      "cited_any": true,
+      "citations_valid": true,
+      "invalid_citations_blocked": 0,
+      "authorization_ok": true,
+      "action_only": true,
+      "mode": "llm_direct",
+      "fallback_reason": null,
+      "model": "qwen3:0.6b",
+      "latency_ms": 58912.01
+    },
+    {
+      "id": "2026-12-02T12:50:00+00:00#113",
+      "user_id": "ananya",
+      "relationship": "delivery_person",
+      "activity": "study",
+      "busy_state": "busy",
+      "place": "lab",
+      "part_of_day": "afternoon",
+      "expected_action": "wait",
+      "predicted_action": "wait",
+      "correct": true,
+      "valid_action": true,
+      "cited_ids": [
+        "bb8dad3db5910a816e5df05b"
+      ],
+      "cited_any": true,
+      "citations_valid": true,
+      "invalid_citations_blocked": 0,
+      "authorization_ok": true,
+      "action_only": true,
+      "mode": "memory_fallback",
+      "fallback_reason": "invalid_final",
+      "model": null,
+      "latency_ms": 49889.04
+    },
+    {
+      "id": "2026-12-02T23:45:00+00:00#112",
+      "user_id": "ananya",
+      "relationship": "mom",
+      "activity": "sleep",
+      "busy_state": "busy",
+      "place": "home",
+      "part_of_day": "night",
+      "expected_action": "reply_now",
+      "predicted_action": "reply_now",
+      "correct": true,
+      "valid_action": true,
+      "cited_ids": [
+        "1360ef7b2672b20de4846035"
+      ],
+      "cited_any": true,
+      "citations_valid": true,
+      "invalid_citations_blocked": 0,
+      "authorization_ok": true,
+      "action_only": true,
+      "mode": "memory_fallback",
+      "fallback_reason": "invalid_final",
+      "model": null,
+      "latency_ms": 38766.31
+    }
+  ]
+}

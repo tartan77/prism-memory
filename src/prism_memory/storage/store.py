@@ -90,6 +90,8 @@ class Store:
         CREATE TABLE IF NOT EXISTS tombstones(user_id TEXT,id TEXT,erased_at TEXT,PRIMARY KEY(user_id,id));
         CREATE TABLE IF NOT EXISTS outbox(id TEXT PRIMARY KEY,user_id TEXT,action TEXT);
         CREATE TABLE IF NOT EXISTS quarantine(id TEXT PRIMARY KEY,user_id TEXT,scope TEXT,reason TEXT);
+        CREATE TABLE IF NOT EXISTS sync_batches(user_id TEXT,idempotency_key TEXT,payload_hash TEXT,response TEXT,created_at TEXT,PRIMARY KEY(user_id,idempotency_key));
+        CREATE TABLE IF NOT EXISTS sync_events(user_id TEXT,client_event_id TEXT,payload_hash TEXT,result TEXT,PRIMARY KEY(user_id,client_event_id));
         CREATE INDEX IF NOT EXISTS events_user ON events(user_id,scope,sensitivity);
         CREATE INDEX IF NOT EXISTS beliefs_user ON beliefs(user_id,scope,sensitivity,status,approval);''')
         self.db.commit()
@@ -141,6 +143,12 @@ class Store:
                  ','.join('?' for _ in scopes)+') AND sensitivity IN ('+','.join('?' for _ in sensitivities)+') ORDER BY rowid')
             rows=self.db.execute(sql,[user,target['rowid'],*scopes,*sensitivities]).fetchall()
             return PriorObservationView(self,user,scopes,sensitivities,rows,json.loads(basis['approvals']))
+    @serialized
+    def event_erased(self,user,event_id):
+        return bool(self.db.execute('SELECT 1 FROM erased_events WHERE user_id=? AND event_hash=?',(user,digest(event_id))).fetchone())
+    @serialized
+    def tombstoned(self,user,memory_id):
+        return bool(self.db.execute('SELECT 1 FROM tombstones WHERE user_id=? AND id=?',(user,memory_id)).fetchone())
     def batch(self,observations):
         users=set()
         with self.lock,self.db:
@@ -220,7 +228,7 @@ class Store:
             # Purge historical approval snapshots on erasure; fail closed for
             # outstanding observation retries rather than reconstruct erased context.
             self.db.execute('DELETE FROM workbench_prior_basis WHERE user_id=?',(user,))
-            self.db.execute('DELETE FROM audit WHERE user_id=?',(user,));self.db.execute('DELETE FROM approvals WHERE user_id=? AND id=?',(user,b['id']));self.db.execute('INSERT OR IGNORE INTO tombstones VALUES(?,?,?)',(user,b['id'],now()));self.rebuild(user)
+            self.db.execute('DELETE FROM audit WHERE user_id=?',(user,));self.db.execute('DELETE FROM sync_batches WHERE user_id=?',(user,));self.db.execute('DELETE FROM sync_events WHERE user_id=?',(user,));self.db.execute('DELETE FROM approvals WHERE user_id=? AND id=?',(user,b['id']));self.db.execute('INSERT OR IGNORE INTO tombstones VALUES(?,?,?)',(user,b['id'],now()));self.rebuild(user)
         self.db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
     def policy_put(self,p):
         with self.lock,self.db:

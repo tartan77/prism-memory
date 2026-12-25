@@ -1,0 +1,207 @@
+{
+  "schema": "prism.matched_baselines.v1",
+  "run_id": "test-matched-b66622d755",
+  "created_at": "2026-12-25T06:36:57Z",
+  "git_commit": "642a0a7718e1cec1800faab325d7f79d4c410fd0",
+  "dataset_hash": "318075b2a607d9ed49ebc36705144139fdc13831cc9cbdad7c8dcdfc4acab641",
+  "split": "test",
+  "personas": [
+    "test-00"
+  ],
+  "personas_requested": 1,
+  "questions_per_persona": 3,
+  "systems": [
+    "bm25",
+    "prism"
+  ],
+  "models": {
+    "answerer": "qwen3:0.6b",
+    "embedder": "BAAI/bge-small-en-v1.5 + cross-encoder/ms-marco-MiniLM-L-6-v2",
+    "mem0_embedder": "fastembed BAAI/bge-small-en-v1.5 (ONNX, 384 dims)",
+    "amem_embedder": "sentence-transformers BAAI/bge-small-en-v1.5 (CPU)"
+  },
+  "scope": "reduced matched-protocol local comparison; same persona histories/questions/answerer and BGE-small embedder per system; not the full 300-question test split unless all 12 personas x 25 questions were run",
+  "metrics": {
+    "bm25": {
+      "questions": 3,
+      "accuracy": 1,
+      "current_accuracy": 1,
+      "current_questions": 2,
+      "retrieval_hit_rate": 1.0,
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "f1": 0.33333333333333337,
+      "mrr": 1.0,
+      "query_p50_ms": 1.960699912160635,
+      "query_p95_ms": 1.960699912160635
+    },
+    "prism": {
+      "questions": 3,
+      "accuracy": 1,
+      "current_accuracy": 1,
+      "current_questions": 2,
+      "retrieval_hit_rate": 0.6666666666666666,
+      "precision_at_5": 0.15,
+      "recall_at_5": 0.6666666666666666,
+      "f1": 0.24489795918367346,
+      "mrr": 0.6666666666666666,
+      "query_p50_ms": 420.11129995808005,
+      "query_p95_ms": 420.11129995808005
+    }
+  },
+  "system_meta": {},
+  "elapsed_s": 43.811,
+  "llm_calls": 6,
+  "llm_tokens": 2268,
+  "rows": [
+    {
+      "system": "bm25",
+      "persona": "test-00",
+      "question_id": "test-00-current-0",
+      "type": "current",
+      "expected": "no",
+      "answer": "no",
+      "correct": true,
+      "returned": 5,
+      "relevant_groups": 1,
+      "hits": 1,
+      "precision": 0.2,
+      "fixed_precision": 0.2,
+      "max_fixed_precision": 0.2,
+      "recall": 1.0,
+      "mrr": 1.0,
+      "retrieved_ids": [
+        "3044bf5f9ac790dbfa507515",
+        "3fb80d5b9adb0338c6b074cc",
+        "9e126f9458d225ddc8764c3d",
+        "a181a6a6d1b5eb10ca4a5a2f",
+        "be23a71bad19a4557ae869a2"
+      ],
+      "reference_nonempty": true
+    },
+    {
+      "system": "bm25",
+      "persona": "test-00",
+      "question_id": "test-00-past-0",
+      "type": "past",
+      "expected": "no",
+      "answer": "no",
+      "correct": true,
+      "returned": 5,
+      "relevant_groups": 1,
+      "hits": 1,
+      "precision": 0.2,
+      "fixed_precision": 0.2,
+      "max_fixed_precision": 0.2,
+      "recall": 1.0,
+      "mrr": 1.0,
+      "retrieved_ids": [
+        "3fb80d5b9adb0338c6b074cc",
+        "9e126f9458d225ddc8764c3d",
+        "a181a6a6d1b5eb10ca4a5a2f",
+        "dc9db7b4ba2b0c889042d1ca",
+        "a91ee3ebd59a9832103bdc23"
+      ],
+      "reference_nonempty": true
+    },
+    {
+      "system": "bm25",
+      "persona": "test-00",
+      "question_id": "test-00-current-1",
+      "type": "current",
+      "expected": "no",
+      "answer": "no",
+      "correct": true,
+      "returned": 5,
+      "relevant_groups": 1,
+      "hits": 1,
+      "precision": 0.2,
+      "fixed_precision": 0.2,
+      "max_fixed_precision": 0.2,
+      "recall": 1.0,
+      "mrr": 1.0,
+      "retrieved_ids": [
+        "044b78d21dbfc292454c19fc",
+        "0dc158a59f143ad765fa43bd",
+        "366751b24bad3824802adf00",
+        "673ecd3f4f2dd9d794675e6b",
+        "771f54e2826bc4ec6fc0bf1c"
+      ],
+      "reference_nonempty": true
+    },
+    {
+      "system": "prism",
+      "persona": "test-00",
+      "question_id": "test-00-current-0",
+      "type": "current",
+      "expected": "no",
+      "answer": "no",
+      "correct": true,
+      "returned": 5,
+      "relevant_groups": 1,
+      "hits": 1,
+      "precision": 0.2,
+      "fixed_precision": 0.2,
+      "max_fixed_precision": 0.2,
+      "recall": 1.0,
+      "mrr": 1.0,
+      "retrieved_ids": [
+        "a85b1d61dfc461f683c653fe",
+        "3d2de0a96e0db7b7e457671e",
+        "871f7295132a2853b812a5c4",
+        "7d5e22e409e38e8214f8e613",
+        "00525b061cf6b37d373cfa1d"
+      ],
+      "reference_nonempty": true
+    },
+    {
+      "system": "prism",
+      "persona": "test-00",
+      "question_id": "test-00-past-0",
+      "type": "past",
+      "expected": "no",
+      "answer": "no",
+      "correct": true,
+      "returned": 4,
+      "relevant_groups": 1,
+      "hits": 1,
+      "precision": 0.25,
+      "fixed_precision": 0.2,
+      "max_fixed_precision": 0.2,
+      "recall": 1.0,
+      "mrr": 1.0,
+      "retrieved_ids": [
+        "a85b1d61dfc461f683c653fe",
+        "3d2de0a96e0db7b7e457671e",
+        "e741ad1ebf2d7e38451aa570",
+        "05ff9164a8bf5a049bfda7b1"
+      ],
+      "reference_nonempty": true
+    },
+    {
+      "system": "prism",
+      "persona": "test-00",
+      "question_id": "test-00-current-1",
+      "type": "current",
+      "expected": "no",
+      "answer": "no",
+      "correct": true,
+      "returned": 5,
+      "relevant_groups": 1,
+      "hits": 0,
+      "precision": 0.0,
+      "fixed_precision": 0.0,
+      "max_fixed_precision": 0.2,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "retrieved_ids": [
+        "3d2de0a96e0db7b7e457671e",
+        "a85b1d61dfc461f683c653fe",
+        "871f7295132a2853b812a5c4",
+        "00525b061cf6b37d373cfa1d",
+        "7d5e22e409e38e8214f8e613"
+      ],
+      "reference_nonempty": true
+    }
+  ]
+}

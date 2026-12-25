@@ -42,6 +42,19 @@ def demo(check:bool=typer.Option(False,'--check'),port:int=8000):
     api.state.demo_story=story
     typer.echo(f'Demo replay passed ({len(story)} stages). Dashboard: http://127.0.0.1:{port}/demo\nOwner token (local demo only): {token}\nReader token: {reader}')
     uvicorn.run(api,host='127.0.0.1',port=port,workers=1)
+@app.command('learning-demo')
+def learning_demo_cmd(port:int=8000,db:Path|None=typer.Option(None,'--db')):
+    """Start the local persistent-learning demo UI (synthetic data only)."""
+    import uvicorn
+    from prism_memory.demo import demo_tokens
+    from prism_memory.storage.store import Store
+    from prism_memory.api.app import create_app
+    token,reader=demo_tokens()
+    if db is not None:db.parent.mkdir(parents=True,exist_ok=True)
+    store=Store(str(db) if db is not None else ':memory:')
+    api=create_app(store);api.state.learning_demo=True
+    typer.echo(f'Learning demo: http://127.0.0.1:{port}/learning-demo\nOwner token (local demo only): {token}\nReader token: {reader}\nSynthetic data only. Memory informs; it never authorizes.')
+    uvicorn.run(api,host='127.0.0.1',port=port,workers=1)
 @app.command()
 def seed(db:Path=Path('runtime/prism.sqlite')):
     from prism_memory.storage.store import Store
@@ -72,6 +85,21 @@ def bench_real():
 def export_sft_cmd(events_per_persona:int=160):
     from prism_memory.eval.finetune_export import export_sft
     typer.echo(json.dumps(export_sft(events_per_persona=events_per_persona),indent=2))
+@app.command('eval-persona-actions')
+def eval_persona_actions_cmd(model:str|None=typer.Option(None,'--model'),deterministic:bool=typer.Option(False,'--deterministic'),
+                             strategy:str=typer.Option('agent','--strategy'),limit:int|None=typer.Option(None,'--limit'),out:Path|None=typer.Option(None,'--out')):
+    """Held-out 4-persona action-prediction eval (no reply drafting)."""
+    from prism_memory.eval.persona_action_eval import evaluate_persona_actions
+    from prism_memory.llm.client import Client
+    client=None
+    if model and not deterministic:
+        old=os.environ.get('LLM_MODEL');os.environ['LLM_MODEL']=model
+        try:client=Client()
+        finally:
+            if old is None:os.environ.pop('LLM_MODEL',None)
+            else:os.environ['LLM_MODEL']=old
+    res=evaluate_persona_actions(client,max_interactions_per_persona=limit,strategy=strategy,out_path=out,write=True)
+    typer.echo(json.dumps({k:v for k,v in res.items() if k!='rows'},indent=2))
 @app.command()
 def reindex(db:Path=Path('runtime/prism.sqlite')):
     from prism_memory.storage.store import Store
@@ -84,12 +112,56 @@ def make_dataset():
     from prism_memory.eval.dataset import write
     typer.echo(json.dumps(write(),indent=2))
 @app.command()
-def bench(tier:str='offline',split:str='test'):
+def bench(tier:str='offline',split:str='test',limit:int|None=typer.Option(None,'--limit')):
     from prism_memory.eval.runner import run
     if split not in ('dev','test'):raise typer.BadParameter('dev or test')
     try:
-        p,o=run(split,tier);typer.echo(str(p));typer.echo(json.dumps(o['comparison'],indent=2))
+        p,o=run(split,tier,limit=limit);typer.echo(str(p).encode('ascii','backslashreplace').decode('ascii'));typer.echo(json.dumps(o['comparison'],indent=2))
     except Exception as e:typer.echo(f'NOT RUN: {e}',err=True);raise typer.Exit(2)
+@app.command('public-bench')
+def public_bench_cmd(benchmarks:str=typer.Option('longmemeval,locomo','--benchmarks'),
+                     limit_samples:int=typer.Option(1,'--limit-samples'),
+                     questions: int=typer.Option(1,'--questions'),
+                     systems:str=typer.Option('bm25,prism_retrieval,mem0,amem','--systems'),
+                     model:str|None=typer.Option(None,'--model'),
+                     judge:bool=typer.Option(False,'--judge'),
+                     out:Path|None=typer.Option(None,'--out')):
+    """Reduced unofficial public conversational-memory benchmark (LongMemEval/LoCoMo)."""
+    from prism_memory.eval.public_bench import run_public_bench
+    from prism_memory.llm.client import Client
+    bench=tuple(x.strip() for x in benchmarks.split(',') if x.strip())
+    sys_list=tuple(x.strip() for x in systems.split(',') if x.strip())
+    client=None
+    if model:
+        old=os.environ.get('LLM_MODEL');os.environ['LLM_MODEL']=model
+        try:client=Client()
+        finally:
+            if old is None:os.environ.pop('LLM_MODEL',None)
+            else:os.environ['LLM_MODEL']=old
+    res=run_public_bench(benchmarks=bench,limit_samples=limit_samples,questions_per_sample=questions,systems=sys_list,client=client,use_llm_judge=judge,out_path=out)
+    typer.echo(json.dumps({k:v for k,v in res.items() if k!='rows'},indent=2)[:20000])
+
+@app.command('bench-matched-baselines')
+def bench_matched_baselines(split:str='dev',personas:int=typer.Option(1,'--personas'),limit:int=typer.Option(5,'--limit'),
+                            systems:str=typer.Option('bm25,prism,mem0,amem','--systems'),
+                            model:str|None=typer.Option(None,'--model'),
+                            no_dense:bool=typer.Option(False,'--no-dense'),
+                            out:Path|None=typer.Option(None,'--out')):
+    """Reduced matched-protocol PRISM vs Mem0/A-MEM test-set comparison."""
+    from prism_memory.eval.matched_baselines import run_matched_bench
+    from prism_memory.llm.client import Client
+    if split not in ('dev','test'):raise typer.BadParameter('dev or test')
+    sys_list=tuple(x.strip() for x in systems.split(',') if x.strip())
+    client=None
+    if model:
+        old=os.environ.get('LLM_MODEL');os.environ['LLM_MODEL']=model
+        try:client=Client()
+        finally:
+            if old is None:os.environ.pop('LLM_MODEL',None)
+            else:os.environ['LLM_MODEL']=old
+    res=run_matched_bench(split=split,personas=personas,limit=limit,systems=sys_list,client=client,use_dense=not no_dense,out_path=out)
+    typer.echo(json.dumps({k:v for k,v in res.items() if k!='rows'},indent=2)[:20000])
+
 @app.command('bench-extended')
 def bench_extended(split:str='test',skip_10k:bool=typer.Option(False,'--skip-10k')):
     from prism_memory.eval.advanced import run_extended
@@ -105,7 +177,7 @@ def bench_extended(split:str='test',skip_10k:bool=typer.Option(False,'--skip-10k
 @app.command()
 def report():
     from prism_memory.eval.report import generate
-    typer.echo(str(generate()))
+    typer.echo(str(generate()).encode('ascii','backslashreplace').decode('ascii'))
 @app.command('memory-view')
 def memory_view(db:Path=Path('runtime/prism.sqlite'),user:str|None=None,out:Path=Path('runtime/memory_view.html'),
                 open_browser:bool=typer.Option(False,'--open')):
@@ -125,6 +197,31 @@ def memory_view(db:Path=Path('runtime/prism.sqlite'),user:str|None=None,out:Path
     typer.echo(str(out))
     if open_browser:
         import webbrowser;webbrowser.open(out.resolve().as_uri())
+@app.command('sync-status')
+def sync_status(queue:Path=Path('runtime/offline_queue.sqlite')):
+    """Show durable offline queue counts and unresolved sync conflicts."""
+    if not queue.exists():raise typer.BadParameter(f'queue not found: {queue}')
+    from prism_memory.sync.queue import OfflineQueue
+    q=OfflineQueue(queue)
+    try:data={'queue':str(queue),'counts':q.counts(),'conflicts':q.conflicts()}
+    finally:q.close()
+    typer.echo(json.dumps(data,indent=2,ensure_ascii=False))
+@app.command('sync-push')
+def sync_push(queue:Path=Path('runtime/offline_queue.sqlite'),server:str=typer.Option('http://127.0.0.1:8000','--server'),
+              token:str|None=typer.Option(None,'--token'),device_id:str=typer.Option('offline-device','--device-id'),
+              limit:int=typer.Option(50,'--limit'),max_batches:int=typer.Option(100,'--max-batches')):
+    """Push pending offline events to POST /v1/sync/batch in chronological batches."""
+    if not queue.exists():raise typer.BadParameter(f'queue not found: {queue}')
+    token=token or os.getenv('PRISM_SYNC_TOKEN')
+    if not token:raise typer.BadParameter('Provide --token or set PRISM_SYNC_TOKEN')
+    from prism_memory.sync.client import SyncClient,SyncPushError
+    from prism_memory.sync.queue import OfflineQueue
+    q=OfflineQueue(queue)
+    try:res=SyncClient(q,server,token,device_id=device_id).push_all(limit=limit,max_batches=max_batches)
+    except SyncPushError as exc:
+        typer.echo(str(exc),err=True);raise typer.Exit(2)
+    finally:q.close()
+    typer.echo(json.dumps(res,indent=2,ensure_ascii=False))
 @app.command()
 def test():
     raise typer.Exit(subprocess.call([sys.executable,'-m','pytest','-q',str(ROOT/'tests')],cwd=ROOT))
