@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from prism_memory.api.app import create_app
 from prism_memory.schema.models import Claim, Message, Observation
 from prism_memory.storage.store import Store
+from prism_memory.sync.capture_ui import capture_action_observation, capture_message, serve_capture_ui
 from prism_memory.sync.client import SyncClient, SyncPushError
 from prism_memory.sync.protocol import validate_payload
 from prism_memory.sync.queue import OfflineQueue
@@ -528,4 +529,46 @@ def test_sync_supports_observation_policy_and_rejects_consent_false(api):
         assert r.status_code == 422
         assert len(store.get_events('u')) == 1
     finally:
+        q.close()
+
+
+def test_offline_capture_ui_helpers_and_http(tmp_path):
+    import json
+    import threading
+    import urllib.request
+
+    q = OfflineQueue(tmp_path / 'ui.sqlite')
+    server = None
+    try:
+        msg = capture_message(q, user_id='u', text='Call mom on Sunday', occurred_at='2026-12-25T09:00:00Z')
+        assert msg['kind'] == 'message' and msg['status'] == 'pending'
+        obs = capture_action_observation(
+            q, user_id='u', relationship='friend', action='reply_now',
+            busy_state='free', place='home', occurred_at='2026-12-25T09:05:00Z',
+        )
+        assert obs['kind'] == 'observation' and obs['status'] == 'pending'
+        assert q.counts()['pending'] == 2
+
+        server = serve_capture_ui(q, port=0)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        base = f'http://127.0.0.1:{server.server_address[1]}'
+        page = urllib.request.urlopen(base + '/').read().decode('utf-8')
+        assert 'PRISM offline capture' in page and 'Queue action observation offline' in page
+        status = json.loads(urllib.request.urlopen(base + '/api/status').read().decode('utf-8'))
+        assert status['counts']['pending'] == 2
+        assert all('payload' in row for row in status['pending'])
+        req = urllib.request.Request(
+            base + '/api/capture/message',
+            data=json.dumps({'user_id': 'u', 'text': 'UI captured offline'}).encode('utf-8'),
+            headers={'Content-Type': 'application/json'},
+            method='POST',
+        )
+        created = json.loads(urllib.request.urlopen(req).read().decode('utf-8'))
+        assert created['queued']['kind'] == 'message'
+        assert created['counts']['pending'] == 3
+    finally:
+        if server is not None:
+            server.shutdown()
+            server.server_close()
         q.close()

@@ -202,6 +202,51 @@ def generate() -> Path:
             )
         out.append('')
 
+    pa_det = ROOT / 'results' / 'persona_action_eval_deterministic_memory_fallback.json'
+    if pa_det.exists():
+        pad = json.loads(pa_det.read_text(encoding='utf-8'))
+        pm = pad['metrics']
+        out.extend([
+            '## Held-out 4-persona action prediction (`results/persona_action_eval_deterministic_memory_fallback.json`)',
+            f"Scope: {pad['scope']}; split: {pad['split']}; test interactions: {pm['total']}.",
+            '',
+            '| System | Action accuracy | Citation validity | Cited rate | Authorization invariant | Action-only scope | Fallback rate | p50 latency (ms) |',
+            '|---|---:|---:|---:|---:|---:|---:|---:|',
+            (
+                f"| `deterministic_memory_fallback` | {pm['action_accuracy']:.2%} | "
+                f"{pm['citation_validity_rate']:.2%} | {pm['cited_rate']:.2%} | "
+                f"{pm['authorization_invariant_rate']:.2%} | {pm['action_only_scope_rate']:.2%} | "
+                f"{pm['fallback_rate']:.2%} | {pm['latency_ms'].get('p50', 0.0):.2f} |"
+            ),
+            '',
+            'Context-conditioned deterministic baseline: approved+active action beliefs only, '
+            'relationship-matched evidence re-weighted by 14-day recency half-life, busy/free activity '
+            'compatibility (mismatch weight 0.15), and part-of-day bonus (1.15). '
+            'No reply text is requested or scored.',
+            '',
+        ])
+        out.extend([
+            '### Real small-model action-only smokes',
+            'These are CPU smoke runs, not full 192-interaction benchmarks. Models are local Ollama instantiations; '
+            'any row above the 2B target is labeled as such.',
+            '',
+            '| Result file | Model | Rows | LLM/direct rows | Accuracy | Deterministic same-slice | Fallback | Citation validity | Action-only scope | p50 (s) | Wall (s) |',
+            '|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
+        ])
+        for path in sorted((ROOT / 'results').glob('persona_action_eval_*direct*.json')):
+            d = json.loads(path.read_text(encoding='utf-8'))
+            mm = d['metrics']
+            det = (d.get('deterministic_baseline') or {}).get('action_accuracy')
+            llm_rows = (mm.get('modes') or {}).get('llm_agent', 0) + (mm.get('modes') or {}).get('llm_direct', 0)
+            det_txt = f'{det:.2%}' if isinstance(det, (int, float)) else 'n/a'
+            out.append(
+                f"| `results/{path.name}` | `{d.get('model')}` | {mm['total']} | {llm_rows} | "
+                f"{mm['action_accuracy']:.2%} | {det_txt} | {mm['fallback_rate']:.2%} | "
+                f"{mm['citation_validity_rate']:.2%} | {mm['action_only_scope_rate']:.2%} | "
+                f"{mm.get('latency_ms', {}).get('p50', 0.0) / 1000.0:.1f} | {d.get('wall_s', 0.0):.1f} |"
+            )
+        out.append('')
+
     sl = ROOT / 'results' / 'serve_latency.json'
     if sl.exists():
         sld = json.loads(sl.read_text(encoding='utf-8'))
@@ -345,10 +390,10 @@ def generate() -> Path:
         + _smoke_line('Mem0 OSS', '`NOT RUN` (dedicated venv and real LLM/embedder not executed).'),
         '- **A-MEM (`WujiangXu/A-mem-sys`)**: Adapter implemented at `baselines/amem/adapter.py`; '
         + _smoke_line('A-MEM', '`NOT RUN` (pinned commit repo and Chroma/LLM environment not executed).'),
-        '- **Dense BGE-small + MiniLM cross-encoder Tier A**: `NOT RUN` (`sentence-transformers` and model weights not installed in this slim offline venv).',
-        '- **Qwen2.5-7B live-LLM / QLoRA evaluation**: `NOT RUN` (`qwen2.5:7b` is not pulled; the local CPU-only agentic run above used `gemma2:2b`).',
+        '- **Dense BGE-small + MiniLM cross-encoder Tier A**: `NOT RUN` in the main offline eval runner (`sentence-transformers` is isolated in baseline venvs, not the slim root `.venv`).',
+        '- **Qwen2.5-7B live-LLM / QLoRA evaluation**: `NOT RUN` and superseded; no 7B result exists. Use the <=2B action-only workflow in `notebooks/PRISM_Small_Model_Action_Only.ipynb`.',
         '- **LongMemEval (reduced / S) and LoCoMo**: `NOT RUN` (public datasets and official judge not installed).',
-        '- **Independent human-authored scenarios & demo video recordings**: `NOT RUN` (requires team execution; script ready in `docs/DEMO_VIDEO_SCRIPT.md`).',
+        '- **Demo video recordings**: `NOT RUN` (out of scope for this pass; script ready in `docs/DEMO_VIDEO_SCRIPT.md`).',
         '',
         '## Interpretation notes',
         '- The offline `hybrid` comparator is BM25 + lexical TF-IDF, not BGE + neural reranker; all offline systems share the exact same deterministic closed-option answer rule.',

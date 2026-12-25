@@ -20,7 +20,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-from prism_memory.agentic.persona_agent import run_persona_agent
+from prism_memory.agentic.persona_agent import action_evidence_summary, run_persona_agent
 from prism_memory.eval.personas4 import ACTIONS, RELATIONSHIPS, generate_personas4
 from prism_memory.policy.access import Principal
 from prism_memory.schema.models import Observation, Policy
@@ -80,6 +80,11 @@ def _situation(row: dict[str, Any]) -> dict[str, Any]:
 DIRECT_SYSTEM = (
     'You predict the user\'s most likely action from grounded personal memory. '
     'Choose exactly one action: reply_now, wait, decline, or propose_time. '
+    'You receive action_evidence: a read-only summary computed only from approved, active memories '
+    '(context-matched, recency-weighted action frequencies for this relationship and busy/free state, '
+    'plus recent matching observations with their belief ids). Treat leading_action from action_evidence '
+    'as the memory-grounded prior; keep it unless a provided policy or explicit memory clearly supports '
+    'another action. '
     'Do NOT write, draft, or suggest message text; downstream decides how/what to say. '
     'Return ONLY valid JSON: {"action": "...", "reasoning": "one concise sentence", '
     '"cited_ids": ["exact memory id from the provided memories"]}. '
@@ -92,10 +97,20 @@ def _direct_payload(store: Store, principal: Principal, user_id: str, situation:
     with store.lock:
         bs = store.scoped('beliefs', user_id, principal.scopes, principal.sensitivities)
         pols = store.policies(user_id, principal.scopes)
+    rel = str(situation.get('relationship') or '')
     approved = [
         b for b in bs
         if b.get('approval_status') == 'approved' and b.get('epistemic_status') == 'active'
     ]
+
+    def _relevant(b: dict[str, Any]) -> bool:
+        pred = str(b.get('predicate') or '')
+        if pred.startswith('call_action_'):
+            return pred == f'call_action_{rel}'
+        if pred.startswith('interacted_with_'):
+            return False
+        return True
+
     memories = [
         {
             'id': b['id'],
@@ -104,11 +119,13 @@ def _direct_payload(store: Store, principal: Principal, user_id: str, situation:
             'confidence': round(float(b.get('confidence', 0.0)), 3),
         }
         for b in approved
+        if _relevant(b)
     ]
     payload = {
         'user_id': user_id,
         'incoming': {k: v for k, v in situation.items() if k != 'context'},
         'policies': [p.get('text') for p in pols if p.get('text')],
+        'action_evidence': action_evidence_summary(store, principal, user_id, situation),
         'memories': memories,
     }
     return payload, {m['id'] for m in memories}

@@ -5,7 +5,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from prism_memory.agentic.persona_agent import run_persona_agent
-from prism_memory.eval.persona_action_eval import evaluate_persona_actions, heldout_split
+from prism_memory.eval.persona_action_eval import _seed_store, evaluate_persona_actions, heldout_split
 from prism_memory.api.app import create_app
 from prism_memory.eval.finetune_export import export_sft
 from prism_memory.eval.personas4 import RELATIONSHIPS, generate_personas4, seed_personas4
@@ -200,3 +200,96 @@ def test_proposed_notify_user_label_is_documented_but_not_enabled():
         (Path(__file__).resolve().parents[1] / 'contracts' / 'claim_v1.schema.json').read_text(encoding='utf-8')
     )
     assert 'notify_user' not in json.dumps(claim_contract)
+
+
+def test_ollama_native_client_path_can_disable_thinking(monkeypatch):
+    from prism_memory.llm import client as llm_client
+
+    captured = {}
+
+    class _Resp:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                'message': {'content': '{"action":"reply_now"}'},
+                'prompt_eval_count': 11,
+                'eval_count': 3,
+            }
+
+    def fake_post(url, json=None, timeout=None, headers=None):
+        captured.update(url=url, json=json, timeout=timeout, headers=headers)
+        return _Resp()
+
+    monkeypatch.setenv('LLM_BASE_URL', 'http://localhost:11434/v1')
+    monkeypatch.setenv('LLM_MODEL', 'qwen3:0.6b')
+    monkeypatch.setenv('LLM_OLLAMA_NATIVE', '1')
+    monkeypatch.setenv('LLM_THINK', 'false')
+    monkeypatch.setattr(llm_client.httpx, 'post', fake_post)
+
+    c = llm_client.Client()
+    out = c.chat([{'role': 'user', 'content': 'Return action only.'}])
+    assert out == {'action': 'reply_now'}
+    assert captured['url'] == 'http://localhost:11434/api/chat'
+    assert captured['json']['model'] == 'qwen3:0.6b'
+    assert captured['json']['format'] == 'json'
+    assert captured['json']['think'] is False
+    assert captured['json']['options'] == {'temperature': 0}
+    assert c.calls == 1 and c.tokens == 14
+
+
+def test_context_conditioned_fallback_improves_action_busy_context_and_citations():
+    from prism_memory.agentic.persona_agent import action_evidence_summary, memory_context_action_prediction
+
+    # Full held-out 192-interaction leakage-free deterministic evaluation.
+    res = evaluate_persona_actions(None, write=False)
+    m = res['metrics']
+    assert m['total'] == 192
+    assert m['action_accuracy'] >= 0.64  # 124/192 measured; up from 108/192 (56.25%)
+    assert m['cited_rate'] == 1.0
+    assert m['citation_validity_rate'] == 1.0
+    assert m['authorization_invariant_rate'] == 1.0
+    assert m['action_only_scope_rate'] == 1.0
+
+    data = generate_personas4()
+    split = heldout_split(data['personas'][0])
+    store = _seed_store(split)
+    try:
+        pid = split['user_id']
+        principal = Principal(user_id=pid, role='owner', scopes=['general'], sensitivities=['general'])
+        row = split['test_interactions'][0]
+        ts = row['timestamp']
+        with store.lock:
+            approved = {
+                b['id'] for b in store.scoped('beliefs', pid, principal.scopes, principal.sensitivities)
+                if b.get('approval_status') == 'approved' and b.get('epistemic_status') == 'active'
+            }
+        busy_sit = {
+            'relationship': 'delivery_person', 'activity': 'meeting', 'busy_state': 'busy',
+            'place': 'office', 'part_of_day': 'morning', 'timestamp': ts,
+        }
+        free_sit = {
+            'relationship': 'delivery_person', 'activity': 'free', 'busy_state': 'free',
+            'place': 'office', 'part_of_day': 'morning', 'timestamp': ts,
+        }
+        for sit in (busy_sit, free_sit):
+            sit['context'] = dict(sit)
+        busy_pred = memory_context_action_prediction(store, principal, pid, busy_sit)
+        free_pred = memory_context_action_prediction(store, principal, pid, free_sit)
+        assert busy_pred is not None and free_pred is not None
+        assert busy_pred['action'] == 'decline'
+        assert free_pred['action'] == 'reply_now'
+        assert busy_pred['belief']['id'] in approved
+        assert free_pred['belief']['id'] in approved
+
+        summary = action_evidence_summary(store, principal, pid, busy_sit)
+        assert summary is not None
+        assert summary['leading_action'] == busy_pred['action']
+        assert summary['leading_belief_id'] == busy_pred['belief']['id']
+        assert summary['leading_belief_id'] in approved
+        assert summary['recent_evidence']
+        assert all(r['belief_id'] in approved for r in summary['recent_evidence'])
+        assert all(r['action'] in ('reply_now', 'wait', 'decline', 'propose_time') for r in summary['recent_evidence'])
+    finally:
+        store.close()

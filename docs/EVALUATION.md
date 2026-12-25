@@ -121,13 +121,32 @@ Scope: synthetic; 5 seeds x 3 users (sudden/gradual/no drift); last 30% of each 
 | E D + time-of-day level | 52.63% | 88.32% | 0.6115 | 0.0332 | 51.44% | +5.46 | [+4.41, +6.51] |
 
 ## Situation appraiser floor check (`results/appraise_eval.json`)
-Note: labels written by hand in scenarios.py; rules and labels share one author, so treat as a floor check, not an independent score (60 scenarios).
+Note: labels written by hand in scenarios.py plus 3 hand-authored scenarios in data/scenarios_extra.json; rules and labels share one author, so treat as a floor check, not an independent score (63 scenarios).
 
 | System | Claim accuracy | Top-1 | Brier (↓) | Unapproved leaks | Conflict F1 (P/R) |
 |---|---:|---:|---:|---:|---|
-| no memory | 41.67% | 50.00% | 0.2433 | 0 | 0.00 / 0.00 |
-| naive memory (ignores status and context) | 66.67% | 66.67% | 0.2661 | 15 | 0.33 / 1.00 |
-| gated appraiser (approved + context-matched) | 100.00% | 100.00% | 0.1675 | 0 | 1.00 / 1.00 |
+| no memory | 41.27% | 50.79% | 0.2425 | 0 | 0.00 / 0.00 |
+| naive memory (ignores status and context) | 66.67% | 68.25% | 0.2660 | 16 | 0.33 / 1.00 |
+| gated appraiser (approved + context-matched) | 100.00% | 100.00% | 0.1659 | 0 | 1.00 / 1.00 |
+
+## Held-out 4-persona action prediction (`results/persona_action_eval_deterministic_memory_fallback.json`)
+Scope: action_prediction_only_no_reply_text; split: chronological_70_30_train_only_store; test interactions: 192.
+
+| System | Action accuracy | Citation validity | Cited rate | Authorization invariant | Action-only scope | Fallback rate | p50 latency (ms) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `deterministic_memory_fallback` | 64.58% | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 8.91 |
+
+Context-conditioned deterministic baseline: approved+active action beliefs only, relationship-matched evidence re-weighted by 14-day recency half-life, busy/free activity compatibility (mismatch weight 0.15), and part-of-day bonus (1.15). No reply text is requested or scored.
+
+### Real small-model action-only smokes
+These are CPU smoke runs, not full 192-interaction benchmarks. Models are local Ollama instantiations; any row above the 2B target is labeled as such.
+
+| Result file | Model | Rows | LLM/direct rows | Accuracy | Deterministic same-slice | Fallback | Citation validity | Action-only scope | p50 (s) | Wall (s) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `results/persona_action_eval_qwen3_06b_direct_limit2.json` | `qwen3:0.6b` | 8 | 5 | 62.50% | 87.50% | 37.50% | 100.00% | 100.00% | 49.9 | 408.5 |
+| `results/persona_action_eval_qwen3_06b_direct_limit4.json` | `qwen3:0.6b` | 16 | 16 | 81.25% | 81.25% | 0.00% | 100.00% | 100.00% | 28.9 | 530.6 |
+| `results/persona_action_eval_smoke_gemma2_direct.json` | `gemma2:2b` | 4 | 3 | 50.00% | 75.00% | 25.00% | 100.00% | 100.00% | 65.8 | 373.5 |
+| `results/persona_action_eval_smoke_qwen3_06b_direct.json` | `qwen3:0.6b` | 4 | 2 | 50.00% | 75.00% | 50.00% | 100.00% | 100.00% | 56.9 | 203.9 |
 
 ## Inference API latency (`results/serve_latency.json`)
 Scope: in-process FastAPI TestClient, no network, no LLM; measures framework + logic only (1000 requests/case; target p95 ≤ 3000 ms).
@@ -212,10 +231,10 @@ PRISM Top-1 accuracy by relationship: `colleague`: 54.00%, `delivery_person`: 70
 ## Not run (requires external packages, datasets, or live LLM endpoints)
 - **Mem0 OSS (`mem0ai[nlp]==2.2.1`)**: Adapter implemented at `baselines/mem0/adapter.py`; 5-item live smoke test passed (`results/baseline_smoke_mem0.json`), but a **full benchmark comparison is `NOT RUN`**.
 - **A-MEM (`WujiangXu/A-mem-sys`)**: Adapter implemented at `baselines/amem/adapter.py`; 5-item live smoke test passed (`results/baseline_smoke_amem.json`), but a **full benchmark comparison is `NOT RUN`**.
-- **Dense BGE-small + MiniLM cross-encoder Tier A**: `NOT RUN` (`sentence-transformers` and model weights not installed in this slim offline venv).
-- **Qwen2.5-7B live-LLM / QLoRA evaluation**: `NOT RUN` (`qwen2.5:7b` is not pulled; the local CPU-only agentic run above used `gemma2:2b`).
+- **Dense BGE-small + MiniLM cross-encoder Tier A**: `NOT RUN` in the main offline eval runner (`sentence-transformers` is isolated in baseline venvs, not the slim root `.venv`).
+- **Qwen2.5-7B live-LLM / QLoRA evaluation**: `NOT RUN` and superseded; no 7B result exists. Use the <=2B action-only workflow in `notebooks/PRISM_Small_Model_Action_Only.ipynb`.
 - **LongMemEval (reduced / S) and LoCoMo**: `NOT RUN` (public datasets and official judge not installed).
-- **Independent human-authored scenarios & demo video recordings**: `NOT RUN` (requires team execution; script ready in `docs/DEMO_VIDEO_SCRIPT.md`).
+- **Demo video recordings**: `NOT RUN` (out of scope for this pass; script ready in `docs/DEMO_VIDEO_SCRIPT.md`).
 
 ## Interpretation notes
 - The offline `hybrid` comparator is BM25 + lexical TF-IDF, not BGE + neural reranker; all offline systems share the exact same deterministic closed-option answer rule.

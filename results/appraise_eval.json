@@ -1,13 +1,13 @@
 {
-  "scenarios": 60,
-  "note": "labels written by hand in scenarios.py; rules and labels share one author, so treat as a floor check, not an independent score",
+  "scenarios": 63,
+  "note": "labels written by hand in scenarios.py plus 3 hand-authored scenarios in data/scenarios_extra.json; rules and labels share one author, so treat as a floor check, not an independent score",
   "systems": {
     "no memory": {
-      "claim_accuracy": 0.4166666666666667,
-      "top1": 0.5,
-      "top2": 0.8333333333333334,
-      "top3": 0.9166666666666666,
-      "claim_conf_brier": 0.24333333333333335,
+      "claim_accuracy": 0.4126984126984127,
+      "top1": 0.5079365079365079,
+      "top2": 0.8412698412698413,
+      "top3": 0.9206349206349206,
+      "claim_conf_brier": 0.24253968253968256,
       "unapproved_memory_leaks": 0,
       "conflict_flag_precision_recall": [
         0.0,
@@ -29,23 +29,26 @@
         "rejected_vs_approved": 0.0,
         "superseded_habit": 0.0,
         "context_mismatch": 1.0,
-        "weak_evidence": 1.0
+        "weak_evidence": 1.0,
+        "hand_delivery_propose_time": 0.0,
+        "hand_mom_sunday_reply": 0.0,
+        "hand_unknown_pending_guard": 1.0
       }
     },
     "naive memory (ignores status and context)": {
       "claim_accuracy": 0.6666666666666666,
-      "top1": 0.6666666666666666,
-      "top2": 0.8333333333333334,
+      "top1": 0.6825396825396826,
+      "top2": 0.8412698412698413,
       "top3": 1.0,
-      "claim_conf_brier": 0.26614483333333333,
-      "unapproved_memory_leaks": 15,
+      "claim_conf_brier": 0.26595271428571426,
+      "unapproved_memory_leaks": 16,
       "conflict_flag_precision_recall": [
         0.3333333333333333,
         1.0
       ],
       "missing_flag_precision_recall": [
         1.0,
-        0.5
+        0.47619047619047616
       ],
       "claim_accuracy_by_template": {
         "decline_in_context": 1.0,
@@ -59,7 +62,10 @@
         "rejected_vs_approved": 0.0,
         "superseded_habit": 0.0,
         "context_mismatch": 0.0,
-        "weak_evidence": 1.0
+        "weak_evidence": 1.0,
+        "hand_delivery_propose_time": 1.0,
+        "hand_mom_sunday_reply": 1.0,
+        "hand_unknown_pending_guard": 0.0
       }
     },
     "gated appraiser (approved + context-matched)": {
@@ -67,7 +73,7 @@
       "top1": 1.0,
       "top2": 1.0,
       "top3": 1.0,
-      "claim_conf_brier": 0.16753016666666667,
+      "claim_conf_brier": 0.16587168253968254,
       "unapproved_memory_leaks": 0,
       "conflict_flag_precision_recall": [
         1.0,
@@ -89,7 +95,10 @@
         "rejected_vs_approved": 1.0,
         "superseded_habit": 1.0,
         "context_mismatch": 1.0,
-        "weak_evidence": 1.0
+        "weak_evidence": 1.0,
+        "hand_delivery_propose_time": 1.0,
+        "hand_mom_sunday_reply": 1.0,
+        "hand_unknown_pending_guard": 1.0
       }
     }
   }

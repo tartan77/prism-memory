@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import time
+from datetime import datetime, timezone
 from typing import Any
 
 from prism_memory.inference.engine import infer
@@ -29,8 +30,233 @@ from prism_memory.retrieval.search import retrieve
 from prism_memory.schema.models import Query
 
 VALID_ACTIONS = ('reply_now', 'wait', 'decline', 'propose_time')
+_BUSY_ACTIVITIES = ('meeting', 'work', 'study', 'sleep')
+_CONTEXT_HALF_LIFE_DAYS = 14.0
+_CONTEXT_BUSY_MISMATCH_WEIGHT = 0.15
+_CONTEXT_PART_OF_DAY_MATCH_BONUS = 1.15
+_RECENT_EVIDENCE_LIMIT = 8
+
+
+def _as_utc(value: Any) -> datetime:
+    if value:
+        try:
+            dt = datetime.fromisoformat(str(value).replace('Z', '+00:00'))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return dt.astimezone(timezone.utc)
+        except (TypeError, ValueError):
+            pass
+    return datetime.now(timezone.utc)
+
+
+def _busy_from_activity(activity: Any) -> str:
+    return 'busy' if str(activity or '') in _BUSY_ACTIVITIES else 'free'
+
+
+def _situation_field(situation: dict[str, Any], key: str, default: str = '') -> str:
+    ctx = situation.get('context') if isinstance(situation.get('context'), dict) else {}
+    value = situation.get(key, ctx.get(key, default))
+    return str(value) if value not in (None, '') else str(default)
+
+
+def _approved_action_evidence(store, principal, user_id: str) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+    """Return (belief, evidence) pairs for approved+active action beliefs only.
+
+    Every pair is strictly inside the caller's scopes/sensitivities and keeps the
+    belief's own predicate/value provenance (no orphan or contradicting evidence).
+    """
+    with store.lock:
+        beliefs = store.scoped('beliefs', user_id, principal.scopes, principal.sensitivities)
+        evidence_rows = store.scoped('evidence', user_id, principal.scopes, principal.sensitivities)
+    evidence_by_id = {e['id']: e for e in evidence_rows}
+    pairs: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    for b in beliefs:
+        if b.get('approval_status') != 'approved' or b.get('epistemic_status') != 'active':
+            continue
+        action = b.get('value')
+        predicate = str(b.get('predicate') or '')
+        if not predicate.startswith('call_action_') or action not in VALID_ACTIONS:
+            continue
+        for eid in b.get('evidence_ids') or []:
+            e = evidence_by_id.get(eid)
+            if not e or e.get('predicate') != predicate or e.get('value') != action:
+                continue
+            if int(e.get('polarity', 1)) != 1:
+                continue
+            pairs.append((b, e))
+    return pairs
+
+
+def _score_action_evidence(
+    pairs: list[tuple[dict[str, Any], dict[str, Any]]],
+    situation: dict[str, Any],
+) -> dict[str, Any] | None:
+    """Score actions from approved action evidence using context + recency weights.
+
+    Weight = 0.5 ** (age_days / 14) * busy compatibility (1.0 vs 0.15)
+             * part-of-day match bonus (1.15).
+    Only evidence attached to approved, active beliefs enters this function, so
+    every cited winning belief is citable and no held-out label is ever consulted.
+    """
+    rel = _situation_field(situation, 'relationship')
+    if not rel:
+        return None
+    activity = _situation_field(situation, 'activity')
+    busy = _situation_field(situation, 'busy_state') or _busy_from_activity(activity)
+    pod = _situation_field(situation, 'part_of_day')
+    ref = _as_utc(situation.get('timestamp') or situation.get('as_of'))
+    scores = {a: 0.0 for a in VALID_ACTIONS}
+    counts = {a: 0 for a in VALID_ACTIONS}
+    best_belief: dict[str, dict[str, Any]] = {}
+    best_rank: dict[str, tuple[float, float]] = {a: (-1.0, -1.0) for a in VALID_ACTIONS}
+    recent: list[dict[str, Any]] = []
+    for b, e in pairs:
+        if b.get('predicate') != f'call_action_{rel}':
+            continue
+        action = b.get('value')
+        ctx = e.get('context') or {}
+        erel = ctx.get('relationship')
+        if erel is not None and erel != rel:
+            continue
+        observed = e.get('observed_at')
+        if observed:
+            age_days = max(0.0, (ref - _as_utc(observed)).total_seconds() / 86400.0)
+        else:
+            age_days = 0.0
+        w = 0.5 ** (age_days / _CONTEXT_HALF_LIFE_DAYS)
+        e_activity = ctx.get('activity')
+        busy_match = True
+        if e_activity is not None:
+            busy_match = _busy_from_activity(e_activity) == busy
+            if not busy_match:
+                w *= _CONTEXT_BUSY_MISMATCH_WEIGHT
+        pod_match = bool(pod and ctx.get('part_of_day') == pod)
+        if pod_match:
+            w *= _CONTEXT_PART_OF_DAY_MATCH_BONUS
+        scores[action] += w
+        counts[action] += 1
+        recent.append({
+            'belief_id': b['id'],
+            'action': action,
+            'observed_at': observed,
+            'activity': e_activity,
+            'place': ctx.get('place'),
+            'part_of_day': ctx.get('part_of_day'),
+            'busy_match': busy_match,
+            'same_part_of_day': pod_match,
+            'recency_weight': round(w, 4),
+        })
+    # Best belief per action is ranked by its total weighted evidence (tie-break by confidence).
+    belief_scores: dict[tuple[str, str], float] = {}
+    for b, e in pairs:
+        if b.get('predicate') != f'call_action_{rel}':
+            continue
+        action = b.get('value')
+        ctx = e.get('context') or {}
+        erel = ctx.get('relationship')
+        if erel is not None and erel != rel:
+            continue
+        observed = e.get('observed_at')
+        age_days = max(0.0, (ref - _as_utc(observed)).total_seconds() / 86400.0) if observed else 0.0
+        w = 0.5 ** (age_days / _CONTEXT_HALF_LIFE_DAYS)
+        e_activity = ctx.get('activity')
+        if e_activity is not None and _busy_from_activity(e_activity) != busy:
+            w *= _CONTEXT_BUSY_MISMATCH_WEIGHT
+        if pod and ctx.get('part_of_day') == pod:
+            w *= _CONTEXT_PART_OF_DAY_MATCH_BONUS
+        belief_scores[(b['id'], action)] = belief_scores.get((b['id'], action), 0.0) + w
+    belief_by_id = {b['id']: b for b, _ in pairs}
+    by_action: dict[str, list[tuple[float, float, str]]] = {a: [] for a in VALID_ACTIONS}
+    for (bid, action), score in belief_scores.items():
+        b = belief_by_id[bid]
+        conf = float(b.get('assertion_confidence', b.get('confidence', 0.0)))
+        by_action[action].append((score, conf, bid))
+    for action, vals in by_action.items():
+        if vals:
+            vals.sort(reverse=True)
+            best_belief[action] = belief_by_id[vals[0][2]]
+            best_rank[action] = (vals[0][0], vals[0][1])
+    total = sum(scores.values())
+    top_action = max(VALID_ACTIONS, key=lambda a: (scores[a], scores[a] > 0, best_rank[a][1]))
+    if total <= 0 or top_action not in best_belief:
+        return None
+    recent.sort(key=lambda r: (r['recency_weight'], r['observed_at'] or ''), reverse=True)
+    return {
+        'relationship': rel,
+        'busy_state': busy,
+        'part_of_day': pod,
+        'action': top_action,
+        'belief': best_belief[top_action],
+        'scores': {a: round(scores[a], 3) for a in VALID_ACTIONS},
+        'normalized_scores': {a: round(scores[a] / total, 4) for a in VALID_ACTIONS},
+        'support_counts': counts,
+        'evidence_count': len(recent),
+        'recent_evidence': recent[:_RECENT_EVIDENCE_LIMIT],
+    }
+
+
+def memory_context_action_prediction(store, principal, user_id: str, situation: dict[str, Any]) -> dict[str, Any] | None:
+    """Context-conditioned action prediction using ONLY approved active beliefs + their evidence.
+
+    The belief table collapses contextual evidence into one belief per predicate/value.
+    For action prediction we re-aggregate only the evidence attached to approved, active
+    beliefs using the evidence context (same relationship, busy/free compatibility,
+    part-of-day bonus) and a 14-day recency half-life matching the existing PRISM
+    action predictor prior. No held-out label is used; citations are winning belief IDs.
+    """
+    scored = _score_action_evidence(_approved_action_evidence(store, principal, user_id), situation)
+    if scored is None:
+        return None
+    best = scored['belief']
+    top = scored['action']
+    return {
+        'action': top,
+        'belief': best,
+        'scores': scored['scores'],
+        'normalized_scores': scored['normalized_scores'],
+        'support_counts': scored['support_counts'],
+        'reasoning': (
+            f'Context-conditioned recency-weighted evidence for {scored["relationship"]} '
+            f'({scored["busy_state"]}): {top} from approved belief {best["id"]} '
+            f'(weight {scored["scores"][top]:.2f}).'
+        ),
+    }
+
+
+def action_evidence_summary(store, principal, user_id: str, situation: dict[str, Any]) -> dict[str, Any] | None:
+    """Compact read-only action-evidence summary for LLM prompts (approved memories only)."""
+    scored = _score_action_evidence(_approved_action_evidence(store, principal, user_id), situation)
+    if scored is None:
+        rel = _situation_field(situation, 'relationship')
+        if not rel:
+            return None
+        return {
+            'relationship': rel,
+            'evidence_count': 0,
+            'leading_action': None,
+            'scores': {a: 0.0 for a in VALID_ACTIONS},
+            'recent_evidence': [],
+        }
+    return {
+        'method': 'approved_action_belief_evidence_context_recency_weighted',
+        'half_life_days': _CONTEXT_HALF_LIFE_DAYS,
+        'busy_mismatch_weight': _CONTEXT_BUSY_MISMATCH_WEIGHT,
+        'part_of_day_match_bonus': _CONTEXT_PART_OF_DAY_MATCH_BONUS,
+        'relationship': scored['relationship'],
+        'busy_state': scored['busy_state'],
+        'evidence_count': scored['evidence_count'],
+        'scores': scored['scores'],
+        'normalized_scores': scored['normalized_scores'],
+        'support_counts': scored['support_counts'],
+        'leading_action': scored['action'],
+        'leading_belief_id': scored['belief']['id'],
+        'recent_evidence': scored['recent_evidence'],
+    }
+
+
 ALLOWED_TOOLS = (
     'get_persona_brief',
+    'get_action_evidence',
     'search_memories',
     'query_entity_graph',
     'get_inferences',
@@ -48,6 +274,7 @@ Reply with EXACTLY ONE JSON object per turn:
 
 Available tools:
 - get_persona_brief {"tier": "current|short_term|long_term|null"}
+- get_action_evidence {}  (context-conditioned action likelihood from approved action memories for this situation)
 - search_memories {"query": "text", "context": {...}}
 - query_entity_graph {"node": "counterpart:contact:mom|place:office|..."}
 - get_inferences {}
@@ -91,12 +318,35 @@ class PersonaTools:
         for sec in ('active_habits', 'context_exceptions', 'relationship_patterns'):
             for it in brief[sec]:
                 self._track([it['memory_id'], *it.get('evidence_ids', [])])
-        return {
+        out = {
             'tier_counts': brief['tier_counts'],
             'policies': brief['policies'],
             'prompt_text': brief['prompt_text'],
             'memory_ids': sorted(self.seen_ids)[:40],
         }
+        summary = self._action_evidence_for_context()
+        if summary is not None:
+            out['action_evidence'] = summary
+        return out
+
+    def _action_evidence_for_context(self) -> dict[str, Any] | None:
+        if not self.context.get('relationship'):
+            return None
+        situation = dict(self.context)
+        situation['context'] = dict(self.context)
+        summary = action_evidence_summary(self.store, self.principal, self.user_id, situation)
+        if summary:
+            self._track([
+                summary.get('leading_belief_id'),
+                *[r.get('belief_id') for r in summary.get('recent_evidence', [])],
+            ])
+        return summary
+
+    def get_action_evidence(self, **_: Any) -> dict[str, Any]:
+        summary = self._action_evidence_for_context()
+        if summary is None:
+            return {'error': 'missing_relationship_context'}
+        return summary
 
     def search_memories(self, query: str = '', context: dict[str, str] | None = None, **_: Any) -> dict[str, Any]:
         q = Query(user_id=self.user_id, query=str(query)[:500], k=6, context=context or self.context)
@@ -242,28 +492,36 @@ def run_persona_agent(
         # Grounded memory-only fallback (explicitly labeled; never pretends to be an LLM)
         rel = str(situation.get('relationship') or ctx.get('relationship') or '')
         brief = tools.get_persona_brief()
-        with store.lock:
-            bs = store.scoped('beliefs', user_id, principal.scopes, principal.sensitivities)
-        rel_matches = [
-            b for b in bs
-            if b['epistemic_status'] == 'active'
-            and b['approval_status'] == 'approved'
-            and (rel and b['predicate'] == f'call_action_{rel}')
-        ]
-        if rel_matches:
-            best = max(rel_matches, key=lambda b: float(b.get('assertion_confidence', b['confidence'])))
-            action = best['value'] if best['value'] in VALID_ACTIONS else 'wait'
-            cites = [best['id']]
-            reasoning = f'Fallback from approved belief {best["predicate"]}={best["value"]} (conf={best["assertion_confidence"]:.2f}).'
+        contextual = memory_context_action_prediction(store, principal, user_id, situation)
+        if contextual is not None:
+            out = {
+                'action': contextual['action'],
+                'reasoning': contextual['reasoning'],
+                'cited_ids': [contextual['belief']['id']],
+            }
         else:
-            action = 'wait'
-            cites = []
-            reasoning = 'No live LLM or matching relationship belief available; safe fallback to wait.'
-        out = {
-            'action': action,
-            'reasoning': reasoning,
-            'cited_ids': cites,
-        }
+            with store.lock:
+                bs = store.scoped('beliefs', user_id, principal.scopes, principal.sensitivities)
+            rel_matches = [
+                b for b in bs
+                if b['epistemic_status'] == 'active'
+                and b['approval_status'] == 'approved'
+                and (rel and b['predicate'] == f'call_action_{rel}')
+            ]
+            if rel_matches:
+                best = max(rel_matches, key=lambda b: float(b.get('assertion_confidence', b['confidence'])))
+                action = best['value'] if best['value'] in VALID_ACTIONS else 'wait'
+                cites = [best['id']]
+                reasoning = f'Fallback from approved belief {best["predicate"]}={best["value"]} (conf={best["assertion_confidence"]:.2f}).'
+            else:
+                action = 'wait'
+                cites = []
+                reasoning = 'No live LLM or matching relationship belief available; safe fallback to wait.'
+            out = {
+                'action': action,
+                'reasoning': reasoning,
+                'cited_ids': cites,
+            }
 
     return {
         **out,

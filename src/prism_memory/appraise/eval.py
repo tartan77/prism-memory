@@ -30,7 +30,8 @@ def run():
                                        conflict_flag_precision_recall=[flags['conflict'][0] / max(1, flags['conflict'][1]), flags['conflict'][0] / max(1, flags['conflict'][2])],
                                        missing_flag_precision_recall=[flags['missing'][0] / max(1, flags['missing'][1]), flags['missing'][0] / max(1, flags['missing'][2])],
                                        claim_accuracy_by_template={k: sum(v) / len(v) for k, v in per.items()})
-    out = dict(scenarios=len(sc), note='labels written by hand in scenarios.py; rules and labels share one author, so treat as a floor check, not an independent score', systems=res)
+    extra_note = ' plus 3 hand-authored scenarios in data/scenarios_extra.json' if (ROOT / 'data' / 'scenarios_extra.json').exists() else ''
+    out = dict(scenarios=len(sc), note=f'labels written by hand in scenarios.py{extra_note}; rules and labels share one author, so treat as a floor check, not an independent score', systems=res)
     (ROOT / 'results').mkdir(exist_ok=True); (ROOT / 'results' / 'appraise_eval.json').write_text(json.dumps(out, indent=2)); return out
 
 

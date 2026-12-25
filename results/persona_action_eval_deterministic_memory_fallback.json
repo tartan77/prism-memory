@@ -6,8 +6,9 @@
   "split": "chronological_70_30_train_only_store",
   "max_interactions_per_persona": null,
   "llm_used": false,
+  "strategy": "deterministic_memory_fallback",
   "model": "deterministic_memory_fallback",
-  "created_at": "2026-12-24T05:48:43Z",
+  "created_at": "2026-12-25T05:39:38Z",
   "hardware": {
     "platform": "Windows-11-10.0.26300-SP0",
     "cpu_count": 12
@@ -26,7 +27,7 @@
   ],
   "metrics": {
     "total": 192,
-    "action_accuracy": 0.5625,
+    "action_accuracy": 0.645833,
     "valid_action_rate": 1.0,
     "cited_rate": 1.0,
     "citation_validity_rate": 1.0,
@@ -45,34 +46,34 @@
       },
       "ananya": {
         "n": 48,
-        "accuracy": 0.4375,
+        "accuracy": 0.604167,
         "fallback_rate": 1.0
       },
       "kabir": {
         "n": 48,
-        "accuracy": 0.6875,
+        "accuracy": 0.75,
         "fallback_rate": 1.0
       },
       "meera": {
         "n": 48,
-        "accuracy": 0.625,
+        "accuracy": 0.729167,
         "fallback_rate": 1.0
       }
     },
     "by_relationship": {
       "colleague": {
         "n": 50,
-        "accuracy": 0.4,
+        "accuracy": 0.48,
         "fallback_rate": 1.0
       },
       "delivery_person": {
         "n": 48,
-        "accuracy": 0.6875,
+        "accuracy": 0.729167,
         "fallback_rate": 1.0
       },
       "friend": {
         "n": 48,
-        "accuracy": 0.395833,
+        "accuracy": 0.604167,
         "fallback_rate": 1.0
       },
       "mom": {
@@ -83,34 +84,36 @@
     },
     "confusion": {
       "decline": {
-        "decline": 12,
-        "reply_now": 9,
-        "wait": 4
+        "decline": 16,
+        "reply_now": 2,
+        "wait": 7
       },
       "propose_time": {
-        "decline": 3,
-        "reply_now": 28,
-        "wait": 5
+        "decline": 12,
+        "propose_time": 5,
+        "reply_now": 12,
+        "wait": 7
       },
       "reply_now": {
         "decline": 4,
-        "reply_now": 78,
-        "wait": 10
+        "propose_time": 1,
+        "reply_now": 84,
+        "wait": 3
       },
       "wait": {
-        "decline": 5,
-        "reply_now": 16,
-        "wait": 18
+        "decline": 8,
+        "reply_now": 12,
+        "wait": 19
       }
     },
     "latency_ms": {
-      "p50": 2.61,
-      "p95": 3.4,
-      "mean": 2.57
+      "p50": 8.91,
+      "p95": 12.27,
+      "mean": 9.37
     }
   },
   "deterministic_baseline": null,
-  "wall_s": 1.186,
+  "wall_s": 2.384,
   "delta_vs_deterministic_pp": null,
   "rows": [
     {
@@ -136,7 +139,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.46
+      "latency_ms": 12.75
     },
     {
       "id": "2026-12-02T19:37:00+00:00#112",
@@ -161,7 +164,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.07
+      "latency_ms": 9.06
     },
     {
       "id": "2026-12-03T10:04:00+00:00#115",
@@ -172,11 +175,11 @@
       "place": "home",
       "part_of_day": "morning",
       "expected_action": "propose_time",
-      "predicted_action": "reply_now",
+      "predicted_action": "decline",
       "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "c61ff0024cbd12e918e228e0"
+        "085489ec6ccb28915a68a980"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -186,7 +189,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.36
+      "latency_ms": 9.31
     },
     {
       "id": "2026-12-03T12:37:00+00:00#117",
@@ -211,7 +214,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.6
+      "latency_ms": 7.95
     },
     {
       "id": "2026-12-03T15:40:00+00:00#114",
@@ -236,7 +239,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.66
+      "latency_ms": 8.78
     },
     {
       "id": "2026-12-03T21:30:00+00:00#116",
@@ -261,7 +264,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.85
+      "latency_ms": 8.21
     },
     {
       "id": "2026-12-04T01:07:00+00:00#119",
@@ -272,11 +275,11 @@
       "place": "office",
       "part_of_day": "night",
       "expected_action": "propose_time",
-      "predicted_action": "reply_now",
+      "predicted_action": "decline",
       "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "c61ff0024cbd12e918e228e0"
+        "085489ec6ccb28915a68a980"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -286,7 +289,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.98
+      "latency_ms": 8.43
     },
     {
       "id": "2026-12-04T09:36:00+00:00#118",
@@ -311,7 +314,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.03
+      "latency_ms": 7.89
     },
     {
       "id": "2026-12-04T22:20:00+00:00#120",
@@ -336,7 +339,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.74
+      "latency_ms": 8.63
     },
     {
       "id": "2026-12-05T01:35:00+00:00#123",
@@ -361,7 +364,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.58
+      "latency_ms": 8.11
     },
     {
       "id": "2026-12-05T08:39:00+00:00#122",
@@ -386,7 +389,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.33
+      "latency_ms": 8.58
     },
     {
       "id": "2026-12-05T14:43:00+00:00#121",
@@ -411,7 +414,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.39
+      "latency_ms": 7.91
     },
     {
       "id": "2026-12-05T22:40:00+00:00#124",
@@ -436,7 +439,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.09
+      "latency_ms": 8.92
     },
     {
       "id": "2026-12-06T07:50:00+00:00#127",
@@ -447,11 +450,11 @@
       "place": "office",
       "part_of_day": "morning",
       "expected_action": "propose_time",
-      "predicted_action": "reply_now",
+      "predicted_action": "decline",
       "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "c61ff0024cbd12e918e228e0"
+        "085489ec6ccb28915a68a980"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -461,7 +464,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.02
+      "latency_ms": 8.2
     },
     {
       "id": "2026-12-06T13:47:00+00:00#125",
@@ -472,11 +475,11 @@
       "place": "home",
       "part_of_day": "afternoon",
       "expected_action": "wait",
-      "predicted_action": "decline",
+      "predicted_action": "reply_now",
       "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "f27e6edb608384df4ea92fc0"
+        "7568fe19975119272e619af4"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -486,7 +489,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.42
+      "latency_ms": 8.55
     },
     {
       "id": "2026-12-06T16:36:00+00:00#126",
@@ -511,7 +514,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.03
+      "latency_ms": 7.96
     },
     {
       "id": "2026-12-07T00:00:00+00:00#128",
@@ -536,7 +539,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.25
+      "latency_ms": 9.03
     },
     {
       "id": "2026-12-07T00:30:00+00:00#131",
@@ -547,11 +550,11 @@
       "place": "office",
       "part_of_day": "night",
       "expected_action": "propose_time",
-      "predicted_action": "reply_now",
+      "predicted_action": "decline",
       "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "c61ff0024cbd12e918e228e0"
+        "085489ec6ccb28915a68a980"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -561,7 +564,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.53
+      "latency_ms": 8.42
     },
     {
       "id": "2026-12-07T12:15:00+00:00#129",
@@ -586,7 +589,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.74
+      "latency_ms": 7.8
     },
     {
       "id": "2026-12-07T15:25:00+00:00#130",
@@ -597,11 +600,11 @@
       "place": "home",
       "part_of_day": "afternoon",
       "expected_action": "propose_time",
-      "predicted_action": "decline",
+      "predicted_action": "reply_now",
       "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "60a8165983e64818452907d9"
+        "465eee028a52b0b1d0529854"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -611,7 +614,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.16
+      "latency_ms": 8.11
     },
     {
       "id": "2026-12-08T00:17:00+00:00#135",
@@ -622,11 +625,11 @@
       "place": "office",
       "part_of_day": "night",
       "expected_action": "reply_now",
-      "predicted_action": "reply_now",
-      "correct": true,
+      "predicted_action": "decline",
+      "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "c61ff0024cbd12e918e228e0"
+        "085489ec6ccb28915a68a980"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -636,7 +639,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.06
+      "latency_ms": 9.25
     },
     {
       "id": "2026-12-08T14:27:00+00:00#132",
@@ -661,7 +664,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.74
+      "latency_ms": 8.01
     },
     {
       "id": "2026-12-08T17:03:00+00:00#133",
@@ -672,11 +675,11 @@
       "place": "office",
       "part_of_day": "evening",
       "expected_action": "wait",
-      "predicted_action": "decline",
+      "predicted_action": "reply_now",
       "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "f27e6edb608384df4ea92fc0"
+        "7568fe19975119272e619af4"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -686,7 +689,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.09
+      "latency_ms": 8.55
     },
     {
       "id": "2026-12-08T19:28:00+00:00#134",
@@ -711,7 +714,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.98
+      "latency_ms": 8.09
     },
     {
       "id": "2026-12-09T09:34:00+00:00#137",
@@ -736,7 +739,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.58
+      "latency_ms": 8.69
     },
     {
       "id": "2026-12-09T11:14:00+00:00#136",
@@ -761,7 +764,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.92
+      "latency_ms": 8.01
     },
     {
       "id": "2026-12-09T12:03:00+00:00#138",
@@ -786,7 +789,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.8
+      "latency_ms": 9.33
     },
     {
       "id": "2026-12-10T12:01:00+00:00#139",
@@ -811,7 +814,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.79
+      "latency_ms": 8.85
     },
     {
       "id": "2026-12-10T13:05:00+00:00#142",
@@ -836,7 +839,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.76
+      "latency_ms": 9.34
     },
     {
       "id": "2026-12-10T15:00:00+00:00#140",
@@ -861,7 +864,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.3
+      "latency_ms": 7.94
     },
     {
       "id": "2026-12-10T16:11:00+00:00#141",
@@ -886,7 +889,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.28
+      "latency_ms": 8.12
     },
     {
       "id": "2026-12-11T00:23:00+00:00#143",
@@ -897,11 +900,11 @@
       "place": "office",
       "part_of_day": "night",
       "expected_action": "propose_time",
-      "predicted_action": "reply_now",
+      "predicted_action": "decline",
       "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "c61ff0024cbd12e918e228e0"
+        "085489ec6ccb28915a68a980"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -911,7 +914,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.42
+      "latency_ms": 8.55
     },
     {
       "id": "2026-12-11T12:10:00+00:00#145",
@@ -936,7 +939,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.18
+      "latency_ms": 8.8
     },
     {
       "id": "2026-12-11T14:09:00+00:00#144",
@@ -961,7 +964,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.89
+      "latency_ms": 9.21
     },
     {
       "id": "2026-12-12T16:36:00+00:00#147",
@@ -972,11 +975,11 @@
       "place": "office",
       "part_of_day": "afternoon",
       "expected_action": "wait",
-      "predicted_action": "reply_now",
+      "predicted_action": "decline",
       "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "c61ff0024cbd12e918e228e0"
+        "085489ec6ccb28915a68a980"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -986,7 +989,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 4.39
+      "latency_ms": 8.07
     },
     {
       "id": "2026-12-12T17:10:00+00:00#148",
@@ -1011,7 +1014,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 4.05
+      "latency_ms": 8.22
     },
     {
       "id": "2026-12-12T18:38:00+00:00#146",
@@ -1022,11 +1025,11 @@
       "place": "home",
       "part_of_day": "evening",
       "expected_action": "reply_now",
-      "predicted_action": "decline",
-      "correct": false,
+      "predicted_action": "reply_now",
+      "correct": true,
       "valid_action": true,
       "cited_ids": [
-        "60a8165983e64818452907d9"
+        "465eee028a52b0b1d0529854"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -1036,7 +1039,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.89
+      "latency_ms": 8.16
     },
     {
       "id": "2026-12-12T19:29:00+00:00#149",
@@ -1061,7 +1064,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.13
+      "latency_ms": 8.79
     },
     {
       "id": "2026-12-13T08:23:00+00:00#152",
@@ -1086,7 +1089,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.53
+      "latency_ms": 8.08
     },
     {
       "id": "2026-12-13T12:18:00+00:00#150",
@@ -1111,7 +1114,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.16
+      "latency_ms": 8.57
     },
     {
       "id": "2026-12-13T14:29:00+00:00#151",
@@ -1136,7 +1139,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.4
+      "latency_ms": 9.2
     },
     {
       "id": "2026-12-14T13:12:00+00:00#154",
@@ -1161,7 +1164,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.46
+      "latency_ms": 8.35
     },
     {
       "id": "2026-12-14T16:23:00+00:00#155",
@@ -1172,11 +1175,11 @@
       "place": "office",
       "part_of_day": "afternoon",
       "expected_action": "propose_time",
-      "predicted_action": "reply_now",
+      "predicted_action": "decline",
       "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "c61ff0024cbd12e918e228e0"
+        "085489ec6ccb28915a68a980"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -1186,7 +1189,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.35
+      "latency_ms": 7.91
     },
     {
       "id": "2026-12-14T22:46:00+00:00#156",
@@ -1211,7 +1214,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.25
+      "latency_ms": 7.93
     },
     {
       "id": "2026-12-14T23:26:00+00:00#153",
@@ -1236,7 +1239,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.21
+      "latency_ms": 8.97
     },
     {
       "id": "2026-12-15T16:37:00+00:00#157",
@@ -1261,7 +1264,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.24
+      "latency_ms": 7.67
     },
     {
       "id": "2026-12-15T20:25:00+00:00#159",
@@ -1272,11 +1275,11 @@
       "place": "office",
       "part_of_day": "evening",
       "expected_action": "propose_time",
-      "predicted_action": "reply_now",
+      "predicted_action": "decline",
       "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "c61ff0024cbd12e918e228e0"
+        "085489ec6ccb28915a68a980"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -1286,7 +1289,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.94
+      "latency_ms": 8.14
     },
     {
       "id": "2026-12-15T21:02:00+00:00#158",
@@ -1311,7 +1314,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.7
+      "latency_ms": 7.85
     },
     {
       "id": "2026-12-02T20:44:00+00:00#113",
@@ -1322,11 +1325,11 @@
       "place": "hospital",
       "part_of_day": "evening",
       "expected_action": "reply_now",
-      "predicted_action": "wait",
-      "correct": false,
+      "predicted_action": "reply_now",
+      "correct": true,
       "valid_action": true,
       "cited_ids": [
-        "86484aec726bf8e42c9e5a52"
+        "ba4e5fa9e182d53d3098371c"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -1336,7 +1339,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.8
+      "latency_ms": 8.16
     },
     {
       "id": "2026-12-02T23:24:00+00:00#111",
@@ -1361,7 +1364,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.98
+      "latency_ms": 8.6
     },
     {
       "id": "2026-12-03T11:08:00+00:00#115",
@@ -1386,7 +1389,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.69
+      "latency_ms": 7.75
     },
     {
       "id": "2026-12-03T21:23:00+00:00#117",
@@ -1411,7 +1414,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.81
+      "latency_ms": 8.38
     },
     {
       "id": "2026-12-03T22:22:00+00:00#116",
@@ -1436,7 +1439,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.79
+      "latency_ms": 8.08
     },
     {
       "id": "2026-12-03T22:49:00+00:00#114",
@@ -1447,11 +1450,11 @@
       "place": "home",
       "part_of_day": "night",
       "expected_action": "decline",
-      "predicted_action": "reply_now",
+      "predicted_action": "wait",
       "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "8b97e083fd658eaf43fd41b1"
+        "677b8bc86ea35b2a2594b31e"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -1461,7 +1464,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.88
+      "latency_ms": 8.52
     },
     {
       "id": "2026-12-04T01:34:00+00:00#119",
@@ -1486,7 +1489,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.67
+      "latency_ms": 7.86
     },
     {
       "id": "2026-12-04T10:17:00+00:00#118",
@@ -1497,11 +1500,11 @@
       "place": "home",
       "part_of_day": "morning",
       "expected_action": "wait",
-      "predicted_action": "reply_now",
-      "correct": false,
+      "predicted_action": "wait",
+      "correct": true,
       "valid_action": true,
       "cited_ids": [
-        "8b97e083fd658eaf43fd41b1"
+        "677b8bc86ea35b2a2594b31e"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -1511,7 +1514,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.93
+      "latency_ms": 8.71
     },
     {
       "id": "2026-12-04T19:38:00+00:00#120",
@@ -1536,7 +1539,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.84
+      "latency_ms": 7.94
     },
     {
       "id": "2026-12-05T09:41:00+00:00#123",
@@ -1561,7 +1564,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.6
+      "latency_ms": 10.2
     },
     {
       "id": "2026-12-05T15:40:00+00:00#124",
@@ -1586,7 +1589,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.22
+      "latency_ms": 11.08
     },
     {
       "id": "2026-12-05T18:35:00+00:00#122",
@@ -1597,11 +1600,11 @@
       "place": "hospital",
       "part_of_day": "evening",
       "expected_action": "wait",
-      "predicted_action": "reply_now",
-      "correct": false,
+      "predicted_action": "wait",
+      "correct": true,
       "valid_action": true,
       "cited_ids": [
-        "8b97e083fd658eaf43fd41b1"
+        "677b8bc86ea35b2a2594b31e"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -1611,7 +1614,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.42
+      "latency_ms": 8.05
     },
     {
       "id": "2026-12-05T20:31:00+00:00#121",
@@ -1636,7 +1639,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.66
+      "latency_ms": 8.5
     },
     {
       "id": "2026-12-06T00:01:00+00:00#125",
@@ -1647,11 +1650,11 @@
       "place": "hospital",
       "part_of_day": "night",
       "expected_action": "wait",
-      "predicted_action": "wait",
-      "correct": true,
+      "predicted_action": "reply_now",
+      "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "86484aec726bf8e42c9e5a52"
+        "ba4e5fa9e182d53d3098371c"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -1661,7 +1664,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.95
+      "latency_ms": 8.29
     },
     {
       "id": "2026-12-06T13:15:00+00:00#127",
@@ -1686,7 +1689,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.87
+      "latency_ms": 8.43
     },
     {
       "id": "2026-12-06T18:50:00+00:00#126",
@@ -1711,7 +1714,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.14
+      "latency_ms": 8.01
     },
     {
       "id": "2026-12-07T13:17:00+00:00#131",
@@ -1736,7 +1739,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.94
+      "latency_ms": 8.22
     },
     {
       "id": "2026-12-07T15:41:00+00:00#128",
@@ -1761,7 +1764,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.24
+      "latency_ms": 11.06
     },
     {
       "id": "2026-12-07T20:13:00+00:00#130",
@@ -1772,11 +1775,11 @@
       "place": "hospital",
       "part_of_day": "evening",
       "expected_action": "wait",
-      "predicted_action": "reply_now",
-      "correct": false,
+      "predicted_action": "wait",
+      "correct": true,
       "valid_action": true,
       "cited_ids": [
-        "8b97e083fd658eaf43fd41b1"
+        "677b8bc86ea35b2a2594b31e"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -1786,7 +1789,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.86
+      "latency_ms": 8.46
     },
     {
       "id": "2026-12-07T22:28:00+00:00#129",
@@ -1797,11 +1800,11 @@
       "place": "hospital",
       "part_of_day": "night",
       "expected_action": "reply_now",
-      "predicted_action": "wait",
-      "correct": false,
+      "predicted_action": "reply_now",
+      "correct": true,
       "valid_action": true,
       "cited_ids": [
-        "86484aec726bf8e42c9e5a52"
+        "ba4e5fa9e182d53d3098371c"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -1811,7 +1814,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.13
+      "latency_ms": 7.82
     },
     {
       "id": "2026-12-08T11:40:00+00:00#133",
@@ -1836,7 +1839,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.37
+      "latency_ms": 8.09
     },
     {
       "id": "2026-12-08T16:34:00+00:00#132",
@@ -1861,7 +1864,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.85
+      "latency_ms": 9.01
     },
     {
       "id": "2026-12-08T23:36:00+00:00#134",
@@ -1872,11 +1875,11 @@
       "place": "home",
       "part_of_day": "night",
       "expected_action": "propose_time",
-      "predicted_action": "reply_now",
+      "predicted_action": "wait",
       "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "8b97e083fd658eaf43fd41b1"
+        "677b8bc86ea35b2a2594b31e"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -1886,7 +1889,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.71
+      "latency_ms": 8.73
     },
     {
       "id": "2026-12-08T23:40:00+00:00#135",
@@ -1911,7 +1914,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.32
+      "latency_ms": 8.08
     },
     {
       "id": "2026-12-09T00:35:00+00:00#138",
@@ -1922,11 +1925,11 @@
       "place": "hospital",
       "part_of_day": "night",
       "expected_action": "propose_time",
-      "predicted_action": "reply_now",
+      "predicted_action": "wait",
       "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "8b97e083fd658eaf43fd41b1"
+        "677b8bc86ea35b2a2594b31e"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -1936,7 +1939,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.88
+      "latency_ms": 8.77
     },
     {
       "id": "2026-12-09T11:22:00+00:00#136",
@@ -1961,7 +1964,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.69
+      "latency_ms": 8.21
     },
     {
       "id": "2026-12-09T20:02:00+00:00#137",
@@ -1986,7 +1989,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.56
+      "latency_ms": 8.84
     },
     {
       "id": "2026-12-10T12:11:00+00:00#139",
@@ -2011,7 +2014,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.72
+      "latency_ms": 8.18
     },
     {
       "id": "2026-12-10T12:25:00+00:00#142",
@@ -2036,7 +2039,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.73
+      "latency_ms": 10.07
     },
     {
       "id": "2026-12-10T14:17:00+00:00#141",
@@ -2061,7 +2064,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.65
+      "latency_ms": 8.44
     },
     {
       "id": "2026-12-10T15:29:00+00:00#140",
@@ -2086,7 +2089,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.64
+      "latency_ms": 8.31
     },
     {
       "id": "2026-12-11T09:40:00+00:00#143",
@@ -2111,7 +2114,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.72
+      "latency_ms": 8.76
     },
     {
       "id": "2026-12-11T12:11:00+00:00#145",
@@ -2136,7 +2139,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.51
+      "latency_ms": 8.42
     },
     {
       "id": "2026-12-11T14:28:00+00:00#144",
@@ -2161,7 +2164,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.32
+      "latency_ms": 9.48
     },
     {
       "id": "2026-12-12T00:02:00+00:00#148",
@@ -2186,7 +2189,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.0
+      "latency_ms": 8.18
     },
     {
       "id": "2026-12-12T14:24:00+00:00#149",
@@ -2211,7 +2214,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.71
+      "latency_ms": 8.89
     },
     {
       "id": "2026-12-12T18:15:00+00:00#146",
@@ -2222,11 +2225,11 @@
       "place": "hospital",
       "part_of_day": "evening",
       "expected_action": "decline",
-      "predicted_action": "reply_now",
+      "predicted_action": "wait",
       "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "8b97e083fd658eaf43fd41b1"
+        "677b8bc86ea35b2a2594b31e"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -2236,7 +2239,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.56
+      "latency_ms": 8.86
     },
     {
       "id": "2026-12-12T22:14:00+00:00#147",
@@ -2261,7 +2264,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.93
+      "latency_ms": 10.37
     },
     {
       "id": "2026-12-13T12:05:00+00:00#151",
@@ -2286,7 +2289,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.75
+      "latency_ms": 8.01
     },
     {
       "id": "2026-12-13T15:33:00+00:00#152",
@@ -2311,7 +2314,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.75
+      "latency_ms": 9.36
     },
     {
       "id": "2026-12-13T16:13:00+00:00#150",
@@ -2322,11 +2325,11 @@
       "place": "hospital",
       "part_of_day": "afternoon",
       "expected_action": "propose_time",
-      "predicted_action": "reply_now",
+      "predicted_action": "wait",
       "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "8b97e083fd658eaf43fd41b1"
+        "677b8bc86ea35b2a2594b31e"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -2336,7 +2339,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.9
+      "latency_ms": 8.99
     },
     {
       "id": "2026-12-14T00:47:00+00:00#154",
@@ -2361,7 +2364,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.77
+      "latency_ms": 11.06
     },
     {
       "id": "2026-12-14T13:02:00+00:00#156",
@@ -2386,7 +2389,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.83
+      "latency_ms": 11.46
     },
     {
       "id": "2026-12-14T15:38:00+00:00#153",
@@ -2397,11 +2400,11 @@
       "place": "hospital",
       "part_of_day": "afternoon",
       "expected_action": "reply_now",
-      "predicted_action": "wait",
-      "correct": false,
+      "predicted_action": "reply_now",
+      "correct": true,
       "valid_action": true,
       "cited_ids": [
-        "86484aec726bf8e42c9e5a52"
+        "ba4e5fa9e182d53d3098371c"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -2411,7 +2414,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.59
+      "latency_ms": 11.72
     },
     {
       "id": "2026-12-14T23:13:00+00:00#155",
@@ -2436,7 +2439,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.2
+      "latency_ms": 8.87
     },
     {
       "id": "2026-12-15T08:04:00+00:00#159",
@@ -2461,7 +2464,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.61
+      "latency_ms": 8.66
     },
     {
       "id": "2026-12-15T15:30:00+00:00#157",
@@ -2486,7 +2489,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.17
+      "latency_ms": 14.54
     },
     {
       "id": "2026-12-15T19:49:00+00:00#158",
@@ -2497,11 +2500,11 @@
       "place": "home",
       "part_of_day": "evening",
       "expected_action": "decline",
-      "predicted_action": "reply_now",
+      "predicted_action": "wait",
       "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "8b97e083fd658eaf43fd41b1"
+        "677b8bc86ea35b2a2594b31e"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -2511,7 +2514,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.9
+      "latency_ms": 9.41
     },
     {
       "id": "2026-12-02T14:34:00+00:00#111",
@@ -2536,7 +2539,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.79
+      "latency_ms": 8.72
     },
     {
       "id": "2026-12-02T17:26:00+00:00#113",
@@ -2561,7 +2564,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.16
+      "latency_ms": 10.64
     },
     {
       "id": "2026-12-03T10:47:00+00:00#115",
@@ -2572,11 +2575,11 @@
       "place": "home",
       "part_of_day": "morning",
       "expected_action": "reply_now",
-      "predicted_action": "wait",
-      "correct": false,
+      "predicted_action": "reply_now",
+      "correct": true,
       "valid_action": true,
       "cited_ids": [
-        "993ff381ded5ee338b0d3528"
+        "d02bb4108a0d5e3a8fd2c8fb"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -2586,7 +2589,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.31
+      "latency_ms": 14.07
     },
     {
       "id": "2026-12-03T11:24:00+00:00#114",
@@ -2611,7 +2614,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.8
+      "latency_ms": 9.22
     },
     {
       "id": "2026-12-03T11:35:00+00:00#117",
@@ -2636,7 +2639,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.93
+      "latency_ms": 10.5
     },
     {
       "id": "2026-12-03T20:26:00+00:00#116",
@@ -2661,7 +2664,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.4
+      "latency_ms": 11.73
     },
     {
       "id": "2026-12-04T15:47:00+00:00#120",
@@ -2686,7 +2689,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.75
+      "latency_ms": 8.65
     },
     {
       "id": "2026-12-04T22:27:00+00:00#119",
@@ -2697,11 +2700,11 @@
       "place": "cafe",
       "part_of_day": "night",
       "expected_action": "wait",
-      "predicted_action": "wait",
-      "correct": true,
+      "predicted_action": "reply_now",
+      "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "993ff381ded5ee338b0d3528"
+        "d02bb4108a0d5e3a8fd2c8fb"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -2711,7 +2714,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.15
+      "latency_ms": 9.75
     },
     {
       "id": "2026-12-04T23:48:00+00:00#118",
@@ -2736,7 +2739,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.93
+      "latency_ms": 12.27
     },
     {
       "id": "2026-12-05T08:10:00+00:00#122",
@@ -2761,7 +2764,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.39
+      "latency_ms": 9.09
     },
     {
       "id": "2026-12-05T17:37:00+00:00#121",
@@ -2786,7 +2789,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.75
+      "latency_ms": 8.53
     },
     {
       "id": "2026-12-05T18:21:00+00:00#124",
@@ -2811,7 +2814,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.85
+      "latency_ms": 8.77
     },
     {
       "id": "2026-12-05T21:18:00+00:00#123",
@@ -2836,7 +2839,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.82
+      "latency_ms": 10.17
     },
     {
       "id": "2026-12-06T16:26:00+00:00#127",
@@ -2861,7 +2864,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.51
+      "latency_ms": 12.13
     },
     {
       "id": "2026-12-06T16:47:00+00:00#126",
@@ -2886,7 +2889,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.71
+      "latency_ms": 10.14
     },
     {
       "id": "2026-12-06T22:22:00+00:00#125",
@@ -2911,7 +2914,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.56
+      "latency_ms": 9.49
     },
     {
       "id": "2026-12-07T12:26:00+00:00#131",
@@ -2936,7 +2939,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.01
+      "latency_ms": 9.92
     },
     {
       "id": "2026-12-07T13:39:00+00:00#129",
@@ -2961,7 +2964,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.32
+      "latency_ms": 11.84
     },
     {
       "id": "2026-12-07T14:17:00+00:00#128",
@@ -2986,7 +2989,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.68
+      "latency_ms": 9.84
     },
     {
       "id": "2026-12-07T18:24:00+00:00#130",
@@ -3011,7 +3014,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.11
+      "latency_ms": 13.75
     },
     {
       "id": "2026-12-08T01:37:00+00:00#132",
@@ -3036,7 +3039,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.98
+      "latency_ms": 8.96
     },
     {
       "id": "2026-12-08T08:17:00+00:00#135",
@@ -3061,7 +3064,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.41
+      "latency_ms": 8.08
     },
     {
       "id": "2026-12-08T13:02:00+00:00#134",
@@ -3086,7 +3089,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.33
+      "latency_ms": 12.69
     },
     {
       "id": "2026-12-08T13:08:00+00:00#133",
@@ -3111,7 +3114,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.71
+      "latency_ms": 9.38
     },
     {
       "id": "2026-12-09T01:01:00+00:00#138",
@@ -3136,7 +3139,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.8
+      "latency_ms": 10.85
     },
     {
       "id": "2026-12-09T12:16:00+00:00#137",
@@ -3161,7 +3164,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.39
+      "latency_ms": 9.31
     },
     {
       "id": "2026-12-09T17:15:00+00:00#136",
@@ -3186,7 +3189,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.25
+      "latency_ms": 10.71
     },
     {
       "id": "2026-12-10T09:21:00+00:00#142",
@@ -3211,7 +3214,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.87
+      "latency_ms": 9.3
     },
     {
       "id": "2026-12-10T18:24:00+00:00#140",
@@ -3236,7 +3239,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.86
+      "latency_ms": 9.25
     },
     {
       "id": "2026-12-10T20:30:00+00:00#139",
@@ -3247,11 +3250,11 @@
       "place": "home",
       "part_of_day": "evening",
       "expected_action": "reply_now",
-      "predicted_action": "wait",
-      "correct": false,
+      "predicted_action": "reply_now",
+      "correct": true,
       "valid_action": true,
       "cited_ids": [
-        "993ff381ded5ee338b0d3528"
+        "d02bb4108a0d5e3a8fd2c8fb"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -3261,7 +3264,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.57
+      "latency_ms": 8.28
     },
     {
       "id": "2026-12-10T22:11:00+00:00#141",
@@ -3286,7 +3289,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.21
+      "latency_ms": 8.44
     },
     {
       "id": "2026-12-11T12:34:00+00:00#145",
@@ -3311,7 +3314,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.97
+      "latency_ms": 8.38
     },
     {
       "id": "2026-12-11T16:43:00+00:00#143",
@@ -3322,11 +3325,11 @@
       "place": "cafe",
       "part_of_day": "afternoon",
       "expected_action": "reply_now",
-      "predicted_action": "wait",
-      "correct": false,
+      "predicted_action": "reply_now",
+      "correct": true,
       "valid_action": true,
       "cited_ids": [
-        "993ff381ded5ee338b0d3528"
+        "d02bb4108a0d5e3a8fd2c8fb"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -3336,7 +3339,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.09
+      "latency_ms": 8.79
     },
     {
       "id": "2026-12-11T20:00:00+00:00#144",
@@ -3361,7 +3364,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.64
+      "latency_ms": 8.03
     },
     {
       "id": "2026-12-12T07:50:00+00:00#147",
@@ -3386,7 +3389,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.59
+      "latency_ms": 9.07
     },
     {
       "id": "2026-12-12T15:35:00+00:00#146",
@@ -3411,7 +3414,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.28
+      "latency_ms": 8.71
     },
     {
       "id": "2026-12-12T17:18:00+00:00#149",
@@ -3436,7 +3439,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.55
+      "latency_ms": 9.39
     },
     {
       "id": "2026-12-12T19:21:00+00:00#148",
@@ -3461,7 +3464,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.47
+      "latency_ms": 8.16
     },
     {
       "id": "2026-12-13T10:16:00+00:00#152",
@@ -3486,7 +3489,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.29
+      "latency_ms": 11.28
     },
     {
       "id": "2026-12-13T15:40:00+00:00#150",
@@ -3511,7 +3514,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.23
+      "latency_ms": 9.37
     },
     {
       "id": "2026-12-13T19:30:00+00:00#151",
@@ -3522,11 +3525,11 @@
       "place": "commute",
       "part_of_day": "evening",
       "expected_action": "propose_time",
-      "predicted_action": "wait",
+      "predicted_action": "reply_now",
       "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "993ff381ded5ee338b0d3528"
+        "d02bb4108a0d5e3a8fd2c8fb"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -3536,7 +3539,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.22
+      "latency_ms": 10.1
     },
     {
       "id": "2026-12-14T11:05:00+00:00#155",
@@ -3547,11 +3550,11 @@
       "place": "home",
       "part_of_day": "morning",
       "expected_action": "reply_now",
-      "predicted_action": "wait",
-      "correct": false,
+      "predicted_action": "reply_now",
+      "correct": true,
       "valid_action": true,
       "cited_ids": [
-        "993ff381ded5ee338b0d3528"
+        "d02bb4108a0d5e3a8fd2c8fb"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -3561,7 +3564,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.33
+      "latency_ms": 10.04
     },
     {
       "id": "2026-12-14T15:20:00+00:00#153",
@@ -3586,7 +3589,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.56
+      "latency_ms": 8.31
     },
     {
       "id": "2026-12-14T19:14:00+00:00#154",
@@ -3611,7 +3614,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.22
+      "latency_ms": 9.61
     },
     {
       "id": "2026-12-14T23:32:00+00:00#156",
@@ -3636,7 +3639,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.2
+      "latency_ms": 8.04
     },
     {
       "id": "2026-12-15T01:17:00+00:00#157",
@@ -3661,7 +3664,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.61
+      "latency_ms": 9.02
     },
     {
       "id": "2026-12-15T11:05:00+00:00#158",
@@ -3686,7 +3689,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.45
+      "latency_ms": 8.35
     },
     {
       "id": "2026-12-15T22:48:00+00:00#159",
@@ -3711,7 +3714,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.48
+      "latency_ms": 10.2
     },
     {
       "id": "2026-12-02T12:50:00+00:00#113",
@@ -3736,7 +3739,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.78
+      "latency_ms": 10.22
     },
     {
       "id": "2026-12-02T23:45:00+00:00#112",
@@ -3761,7 +3764,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.62
+      "latency_ms": 11.65
     },
     {
       "id": "2026-12-03T09:03:00+00:00#116",
@@ -3786,7 +3789,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.73
+      "latency_ms": 12.42
     },
     {
       "id": "2026-12-03T09:18:00+00:00#117",
@@ -3811,7 +3814,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.56
+      "latency_ms": 12.02
     },
     {
       "id": "2026-12-03T14:17:00+00:00#115",
@@ -3822,11 +3825,11 @@
       "place": "lab",
       "part_of_day": "afternoon",
       "expected_action": "wait",
-      "predicted_action": "reply_now",
+      "predicted_action": "decline",
       "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "5acd8199bc86a535b5cb1b45"
+        "46528b772da98ef340b27cd4"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -3836,7 +3839,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.78
+      "latency_ms": 9.69
     },
     {
       "id": "2026-12-03T23:07:00+00:00#114",
@@ -3847,11 +3850,11 @@
       "place": "lab",
       "part_of_day": "night",
       "expected_action": "decline",
-      "predicted_action": "reply_now",
-      "correct": false,
+      "predicted_action": "decline",
+      "correct": true,
       "valid_action": true,
       "cited_ids": [
-        "ab809a310ad6f7f1a555e4ab"
+        "2372a7cab07dfe2eafdd7f48"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -3861,7 +3864,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.05
+      "latency_ms": 9.4
     },
     {
       "id": "2026-12-04T14:17:00+00:00#118",
@@ -3886,7 +3889,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.15
+      "latency_ms": 9.62
     },
     {
       "id": "2026-12-04T14:38:00+00:00#119",
@@ -3897,11 +3900,11 @@
       "place": "lab",
       "part_of_day": "afternoon",
       "expected_action": "propose_time",
-      "predicted_action": "reply_now",
+      "predicted_action": "decline",
       "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "5acd8199bc86a535b5cb1b45"
+        "46528b772da98ef340b27cd4"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -3911,7 +3914,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.8
+      "latency_ms": 9.94
     },
     {
       "id": "2026-12-04T18:27:00+00:00#120",
@@ -3936,7 +3939,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.87
+      "latency_ms": 10.7
     },
     {
       "id": "2026-12-05T15:47:00+00:00#123",
@@ -3947,11 +3950,11 @@
       "place": "lab",
       "part_of_day": "afternoon",
       "expected_action": "wait",
-      "predicted_action": "reply_now",
+      "predicted_action": "decline",
       "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "5acd8199bc86a535b5cb1b45"
+        "46528b772da98ef340b27cd4"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -3961,7 +3964,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.76
+      "latency_ms": 8.31
     },
     {
       "id": "2026-12-05T16:49:00+00:00#121",
@@ -3986,7 +3989,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.17
+      "latency_ms": 11.28
     },
     {
       "id": "2026-12-05T17:41:00+00:00#122",
@@ -4011,7 +4014,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.82
+      "latency_ms": 8.58
     },
     {
       "id": "2026-12-05T19:19:00+00:00#124",
@@ -4036,7 +4039,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.38
+      "latency_ms": 11.81
     },
     {
       "id": "2026-12-06T07:10:00+00:00#127",
@@ -4047,11 +4050,11 @@
       "place": "lab",
       "part_of_day": "morning",
       "expected_action": "reply_now",
-      "predicted_action": "reply_now",
-      "correct": true,
+      "predicted_action": "propose_time",
+      "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "5acd8199bc86a535b5cb1b45"
+        "5e3883a9cb31fa14b10f0470"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -4061,7 +4064,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.71
+      "latency_ms": 12.23
     },
     {
       "id": "2026-12-06T10:33:00+00:00#126",
@@ -4072,11 +4075,11 @@
       "place": "lab",
       "part_of_day": "morning",
       "expected_action": "propose_time",
-      "predicted_action": "reply_now",
-      "correct": false,
+      "predicted_action": "propose_time",
+      "correct": true,
       "valid_action": true,
       "cited_ids": [
-        "ab809a310ad6f7f1a555e4ab"
+        "c9f33e09492d06cea9ecb7bd"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -4086,7 +4089,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.64
+      "latency_ms": 10.38
     },
     {
       "id": "2026-12-06T12:48:00+00:00#125",
@@ -4111,7 +4114,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.98
+      "latency_ms": 11.12
     },
     {
       "id": "2026-12-07T01:36:00+00:00#131",
@@ -4122,11 +4125,11 @@
       "place": "home",
       "part_of_day": "night",
       "expected_action": "propose_time",
-      "predicted_action": "reply_now",
-      "correct": false,
+      "predicted_action": "propose_time",
+      "correct": true,
       "valid_action": true,
       "cited_ids": [
-        "5acd8199bc86a535b5cb1b45"
+        "5e3883a9cb31fa14b10f0470"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -4136,7 +4139,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.36
+      "latency_ms": 13.39
     },
     {
       "id": "2026-12-07T13:37:00+00:00#130",
@@ -4147,11 +4150,11 @@
       "place": "lab",
       "part_of_day": "afternoon",
       "expected_action": "decline",
-      "predicted_action": "reply_now",
-      "correct": false,
+      "predicted_action": "decline",
+      "correct": true,
       "valid_action": true,
       "cited_ids": [
-        "ab809a310ad6f7f1a555e4ab"
+        "2372a7cab07dfe2eafdd7f48"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -4161,7 +4164,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.92
+      "latency_ms": 9.58
     },
     {
       "id": "2026-12-07T14:44:00+00:00#128",
@@ -4186,7 +4189,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.83
+      "latency_ms": 10.29
     },
     {
       "id": "2026-12-07T20:37:00+00:00#129",
@@ -4211,7 +4214,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.19
+      "latency_ms": 9.65
     },
     {
       "id": "2026-12-08T07:18:00+00:00#134",
@@ -4222,11 +4225,11 @@
       "place": "home",
       "part_of_day": "morning",
       "expected_action": "propose_time",
-      "predicted_action": "reply_now",
-      "correct": false,
+      "predicted_action": "propose_time",
+      "correct": true,
       "valid_action": true,
       "cited_ids": [
-        "ab809a310ad6f7f1a555e4ab"
+        "c9f33e09492d06cea9ecb7bd"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -4236,7 +4239,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.87
+      "latency_ms": 9.07
     },
     {
       "id": "2026-12-08T11:37:00+00:00#133",
@@ -4261,7 +4264,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.81
+      "latency_ms": 9.87
     },
     {
       "id": "2026-12-08T16:49:00+00:00#135",
@@ -4286,7 +4289,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.71
+      "latency_ms": 8.84
     },
     {
       "id": "2026-12-08T17:06:00+00:00#132",
@@ -4311,7 +4314,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.9
+      "latency_ms": 8.91
     },
     {
       "id": "2026-12-09T15:28:00+00:00#138",
@@ -4322,11 +4325,11 @@
       "place": "lab",
       "part_of_day": "afternoon",
       "expected_action": "decline",
-      "predicted_action": "reply_now",
-      "correct": false,
+      "predicted_action": "decline",
+      "correct": true,
       "valid_action": true,
       "cited_ids": [
-        "ab809a310ad6f7f1a555e4ab"
+        "2372a7cab07dfe2eafdd7f48"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -4336,7 +4339,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.37
+      "latency_ms": 9.07
     },
     {
       "id": "2026-12-09T17:00:00+00:00#136",
@@ -4361,7 +4364,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.17
+      "latency_ms": 8.77
     },
     {
       "id": "2026-12-09T18:28:00+00:00#137",
@@ -4386,7 +4389,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.75
+      "latency_ms": 9.27
     },
     {
       "id": "2026-12-10T00:40:00+00:00#140",
@@ -4411,7 +4414,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.64
+      "latency_ms": 8.89
     },
     {
       "id": "2026-12-10T01:27:00+00:00#141",
@@ -4436,7 +4439,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.65
+      "latency_ms": 10.58
     },
     {
       "id": "2026-12-10T13:25:00+00:00#139",
@@ -4447,11 +4450,11 @@
       "place": "lab",
       "part_of_day": "afternoon",
       "expected_action": "decline",
-      "predicted_action": "reply_now",
-      "correct": false,
+      "predicted_action": "decline",
+      "correct": true,
       "valid_action": true,
       "cited_ids": [
-        "5acd8199bc86a535b5cb1b45"
+        "46528b772da98ef340b27cd4"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -4461,7 +4464,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.09
+      "latency_ms": 10.33
     },
     {
       "id": "2026-12-10T22:05:00+00:00#142",
@@ -4472,11 +4475,11 @@
       "place": "lab",
       "part_of_day": "night",
       "expected_action": "propose_time",
-      "predicted_action": "reply_now",
+      "predicted_action": "decline",
       "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "ab809a310ad6f7f1a555e4ab"
+        "2372a7cab07dfe2eafdd7f48"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -4486,7 +4489,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.05
+      "latency_ms": 10.31
     },
     {
       "id": "2026-12-11T14:00:00+00:00#143",
@@ -4497,11 +4500,11 @@
       "place": "lab",
       "part_of_day": "afternoon",
       "expected_action": "wait",
-      "predicted_action": "reply_now",
+      "predicted_action": "decline",
       "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "5acd8199bc86a535b5cb1b45"
+        "46528b772da98ef340b27cd4"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -4511,7 +4514,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.91
+      "latency_ms": 10.51
     },
     {
       "id": "2026-12-11T20:20:00+00:00#145",
@@ -4536,7 +4539,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.14
+      "latency_ms": 13.46
     },
     {
       "id": "2026-12-11T23:15:00+00:00#144",
@@ -4561,7 +4564,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.69
+      "latency_ms": 13.23
     },
     {
       "id": "2026-12-12T12:14:00+00:00#147",
@@ -4572,11 +4575,11 @@
       "place": "lab",
       "part_of_day": "afternoon",
       "expected_action": "propose_time",
-      "predicted_action": "reply_now",
+      "predicted_action": "decline",
       "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "5acd8199bc86a535b5cb1b45"
+        "46528b772da98ef340b27cd4"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -4586,7 +4589,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.01
+      "latency_ms": 9.61
     },
     {
       "id": "2026-12-12T20:13:00+00:00#149",
@@ -4611,7 +4614,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.62
+      "latency_ms": 12.02
     },
     {
       "id": "2026-12-12T20:31:00+00:00#148",
@@ -4636,7 +4639,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.7
+      "latency_ms": 10.19
     },
     {
       "id": "2026-12-12T21:34:00+00:00#146",
@@ -4661,7 +4664,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.65
+      "latency_ms": 8.73
     },
     {
       "id": "2026-12-13T09:27:00+00:00#150",
@@ -4672,11 +4675,11 @@
       "place": "lab",
       "part_of_day": "morning",
       "expected_action": "propose_time",
-      "predicted_action": "reply_now",
-      "correct": false,
+      "predicted_action": "propose_time",
+      "correct": true,
       "valid_action": true,
       "cited_ids": [
-        "ab809a310ad6f7f1a555e4ab"
+        "c9f33e09492d06cea9ecb7bd"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -4686,7 +4689,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.88
+      "latency_ms": 8.45
     },
     {
       "id": "2026-12-13T11:35:00+00:00#151",
@@ -4697,11 +4700,11 @@
       "place": "lab",
       "part_of_day": "morning",
       "expected_action": "propose_time",
-      "predicted_action": "reply_now",
-      "correct": false,
+      "predicted_action": "propose_time",
+      "correct": true,
       "valid_action": true,
       "cited_ids": [
-        "5acd8199bc86a535b5cb1b45"
+        "5e3883a9cb31fa14b10f0470"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -4711,7 +4714,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 3.12
+      "latency_ms": 11.01
     },
     {
       "id": "2026-12-13T22:12:00+00:00#152",
@@ -4736,7 +4739,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.17
+      "latency_ms": 9.98
     },
     {
       "id": "2026-12-14T08:45:00+00:00#155",
@@ -4761,7 +4764,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.77
+      "latency_ms": 9.81
     },
     {
       "id": "2026-12-14T09:34:00+00:00#153",
@@ -4786,7 +4789,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.57
+      "latency_ms": 9.64
     },
     {
       "id": "2026-12-14T10:19:00+00:00#154",
@@ -4811,7 +4814,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.61
+      "latency_ms": 8.9
     },
     {
       "id": "2026-12-14T17:41:00+00:00#156",
@@ -4836,7 +4839,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.17
+      "latency_ms": 9.61
     },
     {
       "id": "2026-12-15T08:03:00+00:00#157",
@@ -4861,7 +4864,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.13
+      "latency_ms": 8.35
     },
     {
       "id": "2026-12-15T21:30:00+00:00#158",
@@ -4872,11 +4875,11 @@
       "place": "lab",
       "part_of_day": "evening",
       "expected_action": "wait",
-      "predicted_action": "reply_now",
+      "predicted_action": "decline",
       "correct": false,
       "valid_action": true,
       "cited_ids": [
-        "ab809a310ad6f7f1a555e4ab"
+        "2372a7cab07dfe2eafdd7f48"
       ],
       "cited_any": true,
       "citations_valid": true,
@@ -4886,7 +4889,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 2.76
+      "latency_ms": 10.74
     },
     {
       "id": "2026-12-15T22:15:00+00:00#159",
@@ -4911,7 +4914,7 @@
       "mode": "memory_fallback",
       "fallback_reason": "no_llm_client",
       "model": null,
-      "latency_ms": 1.88
+      "latency_ms": 8.68
     }
   ]
 }
