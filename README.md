@@ -15,6 +15,28 @@ uv run prism demo
 
 Open `http://127.0.0.1:8000/demo` and paste the **local demo token** printed in the terminal. The synthetic replay uses an ephemeral in-memory store. The Swagger interface is at `/docs`. Ctrl+C stops the server.
 
+### Live learning demo UI
+
+`prism demo` includes a scripted replay. For an interactive page focused on ongoing learning, run the separate local learning demo:
+
+```powershell
+uv run prism learning-demo
+# or, with the preinstalled environment:
+$env:PYTHONPATH = "src"
+python -m prism_memory learning-demo
+```
+
+Open `http://127.0.0.1:8000/learning-demo` and paste the printed owner token. The page uses the real local API and SQLite store (no mock LLM, no external assets):
+
+- **Teach observation** three times to watch the same action belief move `candidate/pending` -> reinforced -> `active/approved` and change `/v1/claim` predictions.
+- **Teach statement** adds an authenticated competing `wait` tendency with a verbatim quote.
+- **Apply correction** retracts a chosen active belief and writes the corrected action value.
+- **Store policy** adds a user-authored rule separately from learned beliefs.
+- Every step shows the learning phase pipeline, before/after confidence/evidence, read-only prediction deltas, `/why` evidence, and the `authorization: not_determined_by_memory` boundary.
+- **Reset demo** clears synthetic learning for the demo user. By default the store is in-memory for the server session; pass `--db runtime/learning_demo.sqlite` to keep learned state across server restarts.
+
+`prism demo` and `/demo` remain available; the optional Streamlit client is separate and still untested. Neither learning UI changes Worklet 1/3 integration or the demo-video recordings.
+
 For a preinstalled Python environment containing the dependencies, no uv/network is needed:
 ```powershell
 $env:PYTHONPATH = "src"

@@ -439,6 +439,8 @@ def create_app(store=None):
             data=json.loads(path.read_text(encoding='utf-8'));runs.append({k:data.get(k) for k in ('run_id','created_at','git_commit','dataset_hash','config_hash','tier','split','models','scope','metrics','comparison','not_run')})
         return {'runs':runs,'release_commit':os.getenv('RENDER_GIT_COMMIT'),'provenance_notice':'Archived measured runs, not automatic current-release certification.'}
     from prism_memory.workbench import install_workbench
+    from prism_memory.learning_demo import install_learning_demo
     install_workbench(app, store, auth)
+    install_learning_demo(app, store, auth)
     app.add_middleware(BoundedRequestBody)
     return app

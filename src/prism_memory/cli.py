@@ -42,6 +42,19 @@ def demo(check:bool=typer.Option(False,'--check'),port:int=8000):
     api.state.demo_story=story
     typer.echo(f'Demo replay passed ({len(story)} stages). Dashboard: http://127.0.0.1:{port}/demo\nOwner token (local demo only): {token}\nReader token: {reader}')
     uvicorn.run(api,host='127.0.0.1',port=port,workers=1)
+@app.command('learning-demo')
+def learning_demo_cmd(port:int=8000,db:Path|None=typer.Option(None,'--db')):
+    """Start the local persistent-learning demo UI (synthetic data only)."""
+    import uvicorn
+    from prism_memory.demo import demo_tokens
+    from prism_memory.storage.store import Store
+    from prism_memory.api.app import create_app
+    token,reader=demo_tokens()
+    if db is not None:db.parent.mkdir(parents=True,exist_ok=True)
+    store=Store(str(db) if db is not None else ':memory:')
+    api=create_app(store);api.state.learning_demo=True
+    typer.echo(f'Learning demo: http://127.0.0.1:{port}/learning-demo\nOwner token (local demo only): {token}\nReader token: {reader}\nSynthetic data only. Memory informs; it never authorizes.')
+    uvicorn.run(api,host='127.0.0.1',port=port,workers=1)
 @app.command()
 def seed(db:Path=Path('runtime/prism.sqlite')):
     from prism_memory.storage.store import Store
