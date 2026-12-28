@@ -27,3 +27,19 @@
 - Added a reduced unofficial public-benchmark harness (`src/prism_memory/eval/public_bench.py`, CLI `prism public-bench`) and a reduced matched-protocol PRISM-vs-Mem0/A-MEM harness (`src/prism_memory/eval/matched_baselines.py`, CLI `prism bench-matched-baselines`), plus `--limit` on `prism bench`; `runner.verify` now normalizes CRLF/LF when comparing the unchanged frozen config on Windows.
 - Measured real results (all in `results/`, no fabricated numbers): dense Tier A on dev `--limit 5` with `qwen3:0.6b` + BGE-small + MiniLM (`dev-A-09381740db.json`; 15 q/system; accuracy bm25 40.00%, dense 33.33%, hybrid 33.33%, last_write 40.00%, prism 26.67%; 72 LLM calls, 315.3 s); reduced LongMemEval 1 sample/1 q (`public_bench_longmemeval_reduced.json`; retrieval hit bm25/prism 100%, mem0 0% with 2 adapter extraction errors, amem 100%; deterministic answer acc 0% because local 0.6B answered unknown); reduced LoCoMo 1 sample/2 q (`public_bench_locomo_reduced.json`; retrieval hit 100% bm25/prism, deterministic answer acc 0%); reduced matched test slice `test-00` 3 q (`test-matched-prism-reduced.json`; bm25/prism accuracy 100% both, retrieval hit 100% vs 66.67%). Full 300-question test-set matched Mem0/A-MEM run and official public benchmark scores remain NOT RUN because local adapter episode adds measured ~52-63 s each on CPU.
 
+- Render demo: use one Python worker, bounded numerical threads, and a generated secret token. Recreate synthetic memory on process startup because the free instance has no persistent disk. Do not change the frozen research configuration or results. Render health checks recover unhealthy instances; an external monitor can keep the service warm but cannot prevent quota exhaustion or maintenance.
+
+## Worklet 2 pipeline (2026-12-23)
+- The contracts in the team's `Schemas` folder (7 Dec) are canonical: `contracts/worklet2/`. Handoff v1.1.0 is upgraded to v1.4.0 on entry, and missing fields become denied or unknown. The older provisional `/v1/ingest/handoff` format still works.
+- Worklet 2 stops at the claim. S0-S3 from the mentor call are read as Worklet 3's R0-R3.
+- Predictor chosen on development users: equal-weight geometric mean of the per-person blend and the LSTM. Test users were run once, after freezing.
+- Observed outcomes teach memory only with the user's standing consent (`auto_learn`); otherwise they wait for review. Worklet 1's own "reviewed" flag does not count as the user's approval.
+- With no applicable personal history the prediction abstains. The one suggestion made without a prediction is to answer a second caller with a message.
+- A failed number verification removes the saved contact's habits from the likely scenario.
+
+## Merge of the two lines (2026-12-25)
+- Merged the call pipeline (`worklet2/`) with the branch that added the claim endpoint, agent, sync, detectors, baselines and real-data evaluation. Nothing was dropped from either side.
+- `/v1/claim` now abstains when memory is missing or conflicting. It used to report `propose_time` at about 97%, which came from a fixed boost in the rules and not from evidence.
+- Regenerated `data/sft_persona_*.jsonl`. The committed files still contained reply text, and briefs were built from events after the validation split. Any fine-tune on the old files should be redone.
+- `/v2/events/{id}/claim?format=lean` serves the lean w2-w3 contract, until Worklet 3 confirms which one it wants.
+- Fixed the learning demo page: its observations were one minute apart, so they never met the two-different-days rule and never became active. Each click is now one simulated day later.

@@ -549,7 +549,10 @@ def run_claim_pipeline(
     memories, by_id = ledger_memories(beliefs, snapshot_norm)
 
     appraisal = appraise(snapshot_norm, memories)
-    ranked = predict(snapshot_norm, appraisal)
+    # The appraiser boosts propose_time when it is unsure ("ask rather than guess"). That is advice, not a
+    # prediction, so an uncertain appraisal is reported as an abstention instead of a high probability.
+    uncertain = appraisal['claim'] == 'uncertain'
+    ranked = [] if uncertain else predict(snapshot_norm, appraisal)
     outcome = str(appraisal['claim'])
     claim_confidence = round(float(appraisal['confidence']), 6)
     flags = sorted({str(f) for f in appraisal.get('flags', [])})
@@ -606,8 +609,11 @@ def run_claim_pipeline(
         {'action': map_action(str(action), event_input.event_type), 'p': round(float(probability), 6)}
         for action, probability in ranked
     ]
-    top_p = predicted_actions[0]['p'] if predicted_actions else 0.0
-    top_action = predicted_actions[0]['action'] if predicted_actions else None
+    top_p = predicted_actions[0]['p'] if predicted_actions else None
+    top_action = predicted_actions[0]['action'] if predicted_actions else (
+        map_action('propose_time', event_input.event_type) if 'conflict' in flags else None)
+    abstention_reason = None if not uncertain else (
+        'Approved memories conflict.' if 'conflict' in flags else 'No sufficient approved memory applies to this situation.')
     evidence_out = _evidence_items(citations, evidence_by_id)
     top_citations = citations[:50]
     memory_ids = [item['memory_id'] for item in top_citations if _is_id(item['memory_id'])]
@@ -662,20 +668,20 @@ def run_claim_pipeline(
             'meaning': _confidence_meaning(flags)[:1024],
             'calibration_status': 'uncalibrated',
         },
-        'prediction_status': 'predicted',
+        'prediction_status': 'abstained' if uncertain else 'predicted',
         'action_horizon_ms': int(action_horizon_ms),
         'predicted_user_actions': predicted_actions,
         'prediction_confidence': {
             'value': top_p,
-            'meaning': _prediction_meaning(flags, has_citations)[:1024],
-            'calibration_status': 'uncalibrated',
+            'meaning': (f'No prediction was made. {abstention_reason}' if uncertain else _prediction_meaning(flags, has_citations))[:1024],
+            'calibration_status': 'unavailable' if uncertain else 'uncalibrated',
         },
         'device_capabilities': caps_out,
         'advisory': {'suggested_action': top_action, 'authoritative': False},
         'appraisal_id': appraisal_id,
         'retrieval_id': retrieval_id,
         'evidence': evidence_out,
-        'abstention_reason': None,
+        'abstention_reason': abstention_reason,
         'memory': memory_out,
         'retrieved_memories': retrieved_out,
         # Project invariant plus rule-engine diagnostics kept as allowed extras.

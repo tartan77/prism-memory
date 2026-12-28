@@ -1,0 +1,219 @@
+{
+  "schema_version": "1.4.0",
+  "handoff_id": "handoff_demo_1",
+  "subject_ref": "u_demo",
+  "session_id": "session_demo",
+  "correlation_id": "trace_demo",
+  "created_at_unix_ms": 1796121730000,
+  "window_start_unix_ms": 1796121720000,
+  "window_end_unix_ms": 1796121729000,
+  "producer": {
+    "worklet_id": "perception",
+    "service_version": "1.2.0"
+  },
+  "device": {
+    "device_ref": "phone_01",
+    "device_type": "smartphone"
+  },
+  "privacy": {
+    "policy_version": "demo_1",
+    "raw_notification_content_allowed": false,
+    "notification_title_allowed": false,
+    "notification_body_allowed": false,
+    "transcript_allowed": false,
+    "raw_media_allowed": false,
+    "precise_location_allowed": false,
+    "app_inventory_allowed": false,
+    "app_usage_allowed": true,
+    "redact_personal_identifiers": true,
+    "typing_metrics_allowed": false,
+    "audio_perception_allowed": false,
+    "video_perception_allowed": false,
+    "physiological_signals_allowed": false,
+    "calendar_context_allowed": false,
+    "social_context_allowed": true,
+    "contact_relationship_hints_allowed": true,
+    "interaction_history_allowed": true,
+    "coarse_place_history_allowed": false,
+    "personal_behavior_allowed": true,
+    "behavioral_habits_allowed": true,
+    "behavior_preferences_allowed": true
+  },
+  "signal_status": [
+    {
+      "signal_name": "typing_cadence",
+      "availability": "SIGNAL_AVAILABILITY_NOT_COLLECTED",
+      "checked_at_unix_ms": 1796121729000
+    },
+    {
+      "signal_name": "heart_rate",
+      "availability": "SIGNAL_AVAILABILITY_PERMISSION_DENIED",
+      "checked_at_unix_ms": 1796121729000
+    }
+  ],
+  "observations": [
+    {
+      "observation_id": "obs_call_1",
+      "observed_at_unix_ms": 1796121727000,
+      "source": {
+        "kind": "SOURCE_KIND_OPERATING_SYSTEM",
+        "source_id": "telephony",
+        "device_ref": "phone_01"
+      },
+      "inference_trace_id": "trace_demo",
+      "call_event": {
+        "call_ref": "call_demo",
+        "lifecycle": "ringing",
+        "direction": "incoming",
+        "event_at_unix_ms": 1796121727000,
+        "sender": {
+          "contact_ref": "c_demo",
+          "resolution_status": "resolved",
+          "number_verification": "not_verified",
+          "identity_source": "contacts_match"
+        }
+      }
+    }
+  ],
+  "trigger_event": {
+    "event_id": "evt_demo",
+    "event_type": "incoming_call",
+    "observation_id": "obs_call_1",
+    "channel": "phone_call",
+    "occurred_at_unix_ms": 1796121727000,
+    "received_at_unix_ms": 1796121727000,
+    "expires_at_unix_ms": 1796121750000,
+    "repeat_count": 1,
+    "repeat_window_seconds": 0,
+    "sender": {
+      "contact_ref": "c_demo",
+      "resolution_status": "resolved",
+      "number_verification": "not_verified",
+      "identity_source": "contacts_match"
+    }
+  },
+  "social_context": {
+    "context_ref": "social_demo",
+    "observed_at_unix_ms": 1796121729000,
+    "source": {
+      "kind": "SOURCE_KIND_OPERATING_SYSTEM",
+      "source_id": "demo_call_history"
+    },
+    "evidence_observation_ids": [
+      "obs_call_1"
+    ],
+    "relationship_hints": [
+      {
+        "contact_ref": "c_demo",
+        "relationship_label": "friend",
+        "label_source": "user_declared",
+        "source_record_ref": "decl_demo",
+        "recorded_at_unix_ms": 1796121630000,
+        "source": {
+          "kind": "SOURCE_KIND_USER_PROVIDED",
+          "source_id": "demo_contact_label"
+        },
+        "confidence": 0.9,
+        "confidence_metadata": {
+          "meaning": "fixture confidence only",
+          "calibration_status": "uncalibrated"
+        },
+        "intake_profile_ref": "profile_demo",
+        "intake_consent_ref": "intake_consent_demo"
+      }
+    ],
+    "interaction_summaries": [
+      {
+        "summary_ref": "hist_demo",
+        "contact_ref": "c_demo",
+        "channel": "phone_call",
+        "window_start_unix_ms": 1795516930000,
+        "window_end_unix_ms": 1796121728000,
+        "source": {
+          "kind": "SOURCE_KIND_OPERATING_SYSTEM",
+          "source_id": "demo_call_history"
+        },
+        "source_record_ref": "calls_demo",
+        "coverage": "partial",
+        "incoming_count": 5,
+        "outgoing_count": 2,
+        "user_response_count": 3,
+        "response_latency_sample_count": 3,
+        "median_user_response_latency_ms": 45000,
+        "last_interaction_at_unix_ms": 1796035330000,
+        "scope": "contact",
+        "recorded_at_unix_ms": 1796121729000
+      },
+      {
+        "source_record_ref": "stats_src_demo",
+        "recorded_at_unix_ms": 1796121728000,
+        "source": {
+          "kind": "SOURCE_KIND_OPERATING_SYSTEM",
+          "source_id": "demo_aggregate"
+        },
+        "window_start_unix_ms": 1795516930000,
+        "window_end_unix_ms": 1796121726000,
+        "scope": "contact",
+        "contact_ref": "c_demo",
+        "total_interactions": 10,
+        "coverage": "partial",
+        "average_response_latency_ms": 45000,
+        "response_latency_sample_count": 6,
+        "recent_dismiss_rate": 0.25,
+        "dismiss_sample_count": 4,
+        "dismissed_count": 1,
+        "last_interaction_outcome": "deferred",
+        "last_interaction_at_unix_ms": 1796121725000,
+        "summary_ref": "hist_d24e4a6fc4d3515ded8a",
+        "channel": "unknown",
+        "intake_profile_ref": "profile_demo",
+        "intake_consent_ref": "intake_consent_demo"
+      }
+    ]
+  },
+  "personal_behavior": {
+    "profile_ref": "profile_demo",
+    "subject_ref": "u_demo",
+    "profile_updated_at_unix_ms": 1796121729000,
+    "source": {
+      "kind": "SOURCE_KIND_OPERATING_SYSTEM",
+      "source_id": "demo_aggregate"
+    },
+    "consent_ref": "intake_consent_demo",
+    "behavioral_habits": [
+      {
+        "source_record_ref": "habit_src_demo",
+        "recorded_at_unix_ms": 1796121728000,
+        "source": {
+          "kind": "SOURCE_KIND_OPERATING_SYSTEM",
+          "source_id": "demo_aggregate"
+        },
+        "window_start_unix_ms": 1795516930000,
+        "window_end_unix_ms": 1796121726000,
+        "habit_id": "habit_demo",
+        "context_trigger": "incoming call from friend",
+        "typical_response": "defer_call",
+        "observation_count": 10,
+        "contact_ref": "c_demo",
+        "acceptance_sample_count": 5,
+        "accepted_count": 4,
+        "acceptance_rate": 0.8,
+        "acceptance_definition": "user explicitly accepted a suggested response"
+      }
+    ],
+    "user_preferences": {
+      "source_record_ref": "pref_src_demo",
+      "recorded_at_unix_ms": 1796121728000,
+      "source": {
+        "kind": "SOURCE_KIND_USER_PROVIDED",
+        "source_id": "demo_preferences"
+      },
+      "provenance": "user_declared",
+      "preferred_interruption_threshold": 0.3,
+      "allow_repeated_family_override_dnd": false,
+      "quiet_hours_active": false,
+      "quiet_hours_observed_at_unix_ms": 1796121728000,
+      "communication_style": "brief and casual"
+    }
+  }
+}

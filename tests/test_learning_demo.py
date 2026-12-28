@@ -191,6 +191,6 @@ def test_learning_demo_flow_observes_reinforces_corrects_and_resets(learning_cli
     assert c.get("/v1/beliefs", headers=headers()).json()["memories"] == []
     assert c.get("/v1/policies", headers=headers()).json()["policies"] == []
     reset_pred = c.post("/v1/claim", headers=headers(), json=claim_body()).json()
-    assert reset_pred["predicted_user_actions"][0]["action"] == "propose_time"
+    assert reset_pred["prediction_status"] == "abstained" and reset_pred["predicted_user_actions"] == []
     assert reset_pred["authorization"] == "not_determined_by_memory"
     assert reset_pred["retrieved_memories"] == []

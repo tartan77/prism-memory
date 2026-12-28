@@ -1,0 +1,177 @@
+{
+  "subject_ref": "u_c",
+  "consent_scopes": [
+    "retrieval",
+    "appraisal",
+    "prediction",
+    "learning",
+    "training",
+    "style_reference"
+  ],
+  "label": "Persona C: student",
+  "language": "English",
+  "contacts": [
+    {
+      "contact_ref": "c_c_friend",
+      "relationship": "friend",
+      "closeness": "close",
+      "tone": "casual",
+      "preferred_channels": [
+        "phone_call",
+        "message"
+      ],
+      "note": "friend",
+      "stats": {
+        "total_interactions": 25,
+        "last_outcome": "answered",
+        "last_days_ago": 1,
+        "avg_response_latency_ms": 60000,
+        "dismiss_rate": 0.1
+      }
+    },
+    {
+      "contact_ref": "c_c_mother",
+      "relationship": "family",
+      "closeness": "close",
+      "tone": "warm",
+      "preferred_channels": [
+        "phone_call",
+        "message"
+      ],
+      "note": "mother",
+      "stats": {
+        "total_interactions": 14,
+        "last_outcome": "answered",
+        "last_days_ago": 2,
+        "avg_response_latency_ms": 90000,
+        "dismiss_rate": 0.1
+      },
+      "communication_boundaries": [
+        "weekend calls are fine"
+      ]
+    },
+    {
+      "contact_ref": "c_c_colleague",
+      "relationship": "colleague",
+      "closeness": "moderate",
+      "tone": "casual",
+      "preferred_channels": [
+        "phone_call",
+        "message"
+      ],
+      "note": "coworker at a part-time job",
+      "stats": {
+        "total_interactions": 9,
+        "last_outcome": "deferred",
+        "last_days_ago": 4,
+        "avg_response_latency_ms": 240000,
+        "dismiss_rate": 0.3
+      }
+    },
+    {
+      "contact_ref": "c_c_delivery",
+      "relationship": "service_contact",
+      "closeness": "distant",
+      "tone": "direct",
+      "preferred_channels": [
+        "phone_call",
+        "message"
+      ],
+      "note": "delivery person; often brings food and parcels to the hostel",
+      "stats": {
+        "total_interactions": 12,
+        "last_outcome": "answered",
+        "last_days_ago": 3,
+        "avg_response_latency_ms": 45000,
+        "dismiss_rate": 0.1
+      }
+    }
+  ],
+  "patterns": [
+    {
+      "relationship": "friend",
+      "action": "answer_call",
+      "frequency": 0.7,
+      "support_count": 20
+    },
+    {
+      "relationship": "family",
+      "action": "answer_call",
+      "frequency": 0.75,
+      "support_count": 10
+    },
+    {
+      "relationship": "colleague",
+      "action": "defer_call",
+      "frequency": 0.5,
+      "support_count": 8,
+      "availability": "busy"
+    },
+    {
+      "relationship": "service_contact",
+      "action": "answer_call",
+      "frequency": 0.6,
+      "support_count": 12
+    }
+  ],
+  "preferences": [
+    {
+      "key": "interruption_threshold",
+      "description": "How readily to interrupt the user",
+      "priority": "medium",
+      "threshold": 0.5
+    },
+    {
+      "key": "class_hours",
+      "description": "Prefers calls deferred during class hours except family",
+      "priority": "high",
+      "preferred_action": "defer_call",
+      "context": {
+        "event_type": "incoming_call",
+        "availability": "busy"
+      }
+    }
+  ],
+  "places": [
+    {
+      "category": "home",
+      "routine": "evenings and weekends"
+    },
+    {
+      "category": "education",
+      "routine": "weekday classes"
+    },
+    {
+      "category": "transit",
+      "routine": "daily commute"
+    }
+  ],
+  "facts": {
+    "preferred_language": "English",
+    "daytime_routine": "in classes on weekdays"
+  },
+  "episodes": [
+    {
+      "contact_ref": "c_c_friend",
+      "action": "answer_call",
+      "days_ago": 2
+    },
+    {
+      "contact_ref": "c_c_mother",
+      "action": "answer_call",
+      "days_ago": 3
+    },
+    {
+      "contact_ref": "c_c_colleague",
+      "action": "defer_call",
+      "days_ago": 4,
+      "rationale": "in class"
+    },
+    {
+      "contact_ref": "c_c_delivery",
+      "action": "answer_call",
+      "days_ago": 3,
+      "rationale": "expecting a parcel"
+    }
+  ]
+}

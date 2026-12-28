@@ -11,21 +11,26 @@ from scipy.stats import binomtest
 from prism_memory.schema.models import Observation
 from prism_memory.ledger.episodes import episodes
 from prism_memory.beliefs.engine import project
-from prism_memory.retrieval.search import rank
+from prism_memory.retrieval.search import rank, select_multi_memory
 from prism_memory.llm.client import Client,RealLLMUnavailable
 ROOT=Path(__file__).resolve().parents[3]
 ABSTAIN='not enough information'
 
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
-def commit():return subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
+def commit():
+    try:return subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True,stderr=subprocess.DEVNULL).strip()
+    except (OSError,subprocess.CalledProcessError):return 'unversioned-zip'
 def verify(split):
     path=ROOT/'data'/f'{split}.json';manifest=json.loads((ROOT/'data/manifest.json').read_text(encoding='utf-8'))
     if sha(path)!=manifest[split]['sha256']:raise RuntimeError('dataset hash mismatch')
     if split=='test':
         frozen=ROOT/'configs/frozen.yaml'
         if not frozen.exists():raise RuntimeError('freeze configuration before test')
-        tracked=subprocess.run(['git','show','HEAD:configs/frozen.yaml'],cwd=ROOT,capture_output=True,check=True).stdout
-        if tracked.replace(b'\r\n',b'\n')!=frozen.read_bytes().replace(b'\r\n',b'\n'):raise RuntimeError('frozen configuration differs from committed version')
+        try:
+            tracked=subprocess.run(['git','show','HEAD:configs/frozen.yaml'],cwd=ROOT,capture_output=True,check=True).stdout
+        except (OSError,subprocess.CalledProcessError):
+            tracked=None
+        if tracked is not None and tracked.replace(b'\r\n',b'\n')!=frozen.read_bytes().replace(b'\r\n',b'\n'):raise RuntimeError('frozen configuration differs from committed version')
     return path
 
 def render(e):
@@ -41,6 +46,16 @@ def make_docs(eps,mode,cut=None,ctx=None):
             if any((ctx or {}).get(k)!=v for k,v in b['context_scope'].items()):continue
             value=b['value'] if b['value']!='yes' else ('yes' if b['asserted_polarity']==1 else 'no')
             docs.append({'id':b['id'],'group':b['predicate'],'value':value,'text':f"{b['predicate']} {value}; {b['context_scope']}; {b['valid_from']}",'time':b['valid_from'],'context':b['context_scope'],'evidence':b['evidence_ids'],'source':'belief'})
+        # Multi-memory retrieval needs evidence for predicates that do not yet
+        # have an active approved belief.  Append raw episode evidence only as
+        # a retrieval fallback; answer_rule ignores fallback rows unless a
+        # grounded belief is present.
+        covered={d['group'] for d in docs}
+        for ep in eps:
+            for e in ep['evidence']:
+                if e['source_class'] in ('llm_inferred','ambient_speech'):continue
+                if e['predicate'] in covered:continue
+                fb=render(e);fb['fallback']=True;docs.append(fb)
         return docs
     raw=[render(e) for ep in eps for e in ep['evidence'] if e['source_class']!='llm_inferred']
     if mode=='last_write':
@@ -54,7 +69,8 @@ def answer_rule(docs,query):
     groups=sorted({d['group'] for d in docs if d['group'] in query['query']},key=lambda x:query['query'].find(x));chosen={}
     for group in groups:
         candidates=[d for d in docs if d['group']==group and (not query['context'] or all(d['context'].get(k) in (None,v) for k,v in query['context'].items()))]
-        if candidates:chosen[group]=max(candidates,key=lambda d:(d['time'] or '',d['id']))['value']
+        grounded=[d for d in candidates if not d.get('fallback')]
+        if grounded:chosen[group]=max(grounded,key=lambda d:(d['time'] or '',d['id']))['value']
     if query['type']=='bundle':
         names=query['query'].split(': ',1)[1].split(', ');return ' | '.join(chosen.get(x,ABSTAIN) for x in names)
     return str(chosen[groups[0]]) if groups and groups[0] in chosen else ABSTAIN
@@ -82,7 +98,7 @@ def run(split='dev',tier='offline',limit=None):
             ingest[mode].append(elapsed);all_docs=make_docs(eps,mode);storage[mode].append(len(json.dumps(all_docs,default=str).encode()))
             questions=persona['questions'][:limit] if limit is not None else persona['questions']
             for q in questions:
-                t=time.perf_counter();cut=datetime.fromisoformat(q['as_of']) if q['as_of'] else None;docs=make_docs(eps,mode,cut,q['context']);ranked,trace=rank(q['query'],docs,mode,q['context'],model,reranker if mode in ('hybrid','prism') else None);selected=ranked[:5];latency[mode].append((time.perf_counter()-t)*1000)
+                t=time.perf_counter();cut=datetime.fromisoformat(q['as_of']) if q['as_of'] else None;docs=make_docs(eps,mode,cut,q['context']);ranked,trace=rank(q['query'],docs,mode,q['context'],model,reranker if mode in ('hybrid','prism') else None);selected=select_multi_memory(q['query'],ranked,5) if mode=='prism' else ranked[:5];latency[mode].append((time.perf_counter()-t)*1000)
                 public={k:q[k] for k in ('query','context','as_of','options','type')};pred=llm_answer(client,selected,public,cache) if client else answer_rule(selected,public)
                 relevant=set(q['predicates']) if q['type']!='unanswerable' else set();hit=set(d['group'] for d in selected)&relevant;retrieved=set(d['group'] for d in selected);first=next((i for i,d in enumerate(selected,1) if d['group'] in relevant),None)
                 results.append({'system':mode,'persona':persona['user_id'],'question_id':q['id'],'type':q['type'],'expected':q['answer'],'answer':pred,'correct':pred==q['answer'],'returned':len(selected),'relevant_groups':len(relevant),'hits':len(hit),'precision':len(hit)/len(selected) if selected else 0,'fixed_precision':len(hit)/5,'max_fixed_precision':min(len(relevant),5)/5,'recall':len(hit)/len(relevant) if relevant else None,'mrr':1/first if first else 0,'retrieved_ids':[d['id'] for d in selected],'reference_valid':all(bool(d['evidence']) for d in selected)})

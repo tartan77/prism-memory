@@ -109,6 +109,32 @@ def test_export_sft_clean_chronological_split(tmp_path: Path):
     assert set(sample_asst) == {'action', 'reasoning', 'cited_ids', 'authorization'}
 
 
+def test_committed_training_files_are_action_only():
+    data = Path(__file__).resolve().parents[1] / 'data'
+    for name, count in (('sft_persona_train.jsonl', 512), ('sft_persona_val.jsonl', 128)):
+        rows = [json.loads(x) for x in (data / name).read_text(encoding='utf-8').splitlines()]
+        assert len(rows) == count
+        for r in rows:
+            assert 'write a short natural reply' not in r['messages'][0]['content']
+            assert set(json.loads(r['messages'][2]['content'])) == {'action', 'reasoning', 'cited_ids', 'authorization'}
+
+
+def test_training_briefs_do_not_see_validation_outcomes(tmp_path, monkeypatch):
+    """Changing only what happens after the split must not change any brief."""
+    from prism_memory.eval import finetune_export as F
+    def briefs(folder):
+        info = F.export_sft(folder, events_per_persona=40)
+        return [json.loads(x)['messages'][1]['content'] for x in Path(info['train_path']).read_text(encoding='utf-8').splitlines()]
+    before = briefs(tmp_path / 'a')
+    data = generate_personas4(events_per_persona=40)
+    for p in data['personas']:
+        logs = sorted(p['interactions'], key=lambda x: (x['timestamp'], x['event_index']))
+        later = {f"{p['user_id']}-ep-{x['event_index']:03d}" for x in logs[32:]}
+        p['events'] = [e for e in p['events'] if e['recording_id'] not in later]
+    monkeypatch.setattr(F, 'generate_personas4', lambda events_per_persona: data)
+    assert briefs(tmp_path / 'b') == before
+
+
 def test_persona_action_eval_is_held_out_and_action_only():
     data = generate_personas4(events_per_persona=40)
     split = heldout_split(data['personas'][0])
@@ -166,6 +192,48 @@ def test_persona_action_eval_direct_strategy_is_single_call_action_only():
     assert res['metrics']['action_only_scope_rate'] == 1.0
     assert res['metrics']['citation_validity_rate'] == 1.0
     assert res['deterministic_baseline'] is not None
+
+
+def test_persona_action_eval_checkpoint_resumes_completed_rows(tmp_path):
+    data = generate_personas4(events_per_persona=40)
+    cp = tmp_path / 'action_checkpoint.json'
+
+    class CountingLLM:
+        model = 'test-only-counting-stub'
+
+        def __init__(self):
+            self.calls = 0
+
+        def chat(self, messages):
+            self.calls += 1
+            return {'final': {'action': 'reply_now', 'reasoning': 'stub', 'cited_ids': []}}
+
+    first = CountingLLM()
+    res1 = evaluate_persona_actions(
+        first, data, max_interactions_per_persona=2, strategy='direct', write=False,
+        checkpoint_path=cp, max_new_rows=3,
+    )
+    assert first.calls == 3
+    assert res1['complete'] is False and res1['completed_rows'] == 3
+    assert cp.exists()
+
+    second = CountingLLM()
+    res2 = evaluate_persona_actions(
+        second, data, max_interactions_per_persona=2, strategy='direct', write=False,
+        checkpoint_path=cp, max_new_rows=100,
+    )
+    assert second.calls == 5
+    assert res2['complete'] is True and len(res2['rows']) == 8
+    assert cp.exists()
+
+    third = CountingLLM()
+    res3 = evaluate_persona_actions(
+        third, data, max_interactions_per_persona=2, strategy='direct', write=False,
+        checkpoint_path=cp,
+    )
+    assert third.calls == 0
+    assert res3['metrics'] == res2['metrics']
+    assert res3['rows'] == res2['rows']
 
 
 def test_proposed_notify_user_label_is_documented_but_not_enabled():

@@ -1,5 +1,10 @@
-# Explicit blocked runs
-- Official complete Tier A / BGE / neural reranking / Mem0 / A-MEM: NOT RUN. No Ollama/API key and package downloads blocked by DNS. Partial Tier A command exists after installing real model dependencies; external baseline adapters need implementation.
-- LongMemEval reduced, session retrieval and full LongMemEval-S; LoCoMo: NOT RUN. Datasets/official judge and adapters not available; runner refuses these tiers.
-- Ablations, calibration, feedback gain, 10,000-memory latency, full extraction/update/contradiction/inference accuracy, full cross-system reference validity and vector erasure: NOT RUN. No complete claims.
-- Demo video recordings and Windows hardware test: NOT RUN.
+# Explicit blocked / not-run scopes
+
+The current tree has many measured artifacts; this file lists what is **still not run** or only reduced-scope.
+
+- **Full 300-question matched-protocol Mem0/A-MEM/other external baseline comparison: NOT RUN.** Five-item live smokes (`baseline_smoke_mem0.json`, `baseline_smoke_amem.json`), a reduced public LongMemEval run, and a reduced matched PRISM test slice exist, but the full matched test set is CPU-infeasible locally (measured adapter add cost ~52-63 s per first episode; 12 personas x 63 episodes). Run on Colab/GPU or a faster endpoint. Assigned baseline list from Rohit sir is still pending.
+- **Full dense Tier A LLM run (official-style answerer over the full test split): NOT RUN.** A partial dev-slice dense Tier A run exists (`dev-A-09381740db.json`), and a real full-300 retrieval diagnostic with `BAAI/bge-small-en-v1.5` + `cross-encoder/ms-marco-MiniLM-L-6-v2` under the deterministic answer rule is measured (`retrieval_bge_test_full.json`). That diagnostic is not the LLM Tier A benchmark.
+- **Official LongMemEval / LoCoMo / official judge scores: NOT RUN.** Only reduced unofficial local runs exist (`public_bench_longmemeval_reduced.json`, `public_bench_locomo_reduced.json`); full datasets and official judge are unavailable.
+- **Controlled full LLM Persona Memory on/off ablation: NOT RUN.** The 300-question deterministic `no_persona_memory` row is honestly 0.00 pp because the closed-option diagnostic does not consume the auxiliary Persona Memory views; this is reported as a boundary, not a gain. A controlled LLM ablation remains to run (the full 192-row direct action eval alone took 5484.9 s on this CPU).
+- **External Worklet 1 / Worklet 3 services: NOT RUN.** In-repo live contract flows are tested (`tests/test_live_contracts.py`), but official Worklet 1 `.proto`/sample data, real Android capture, and the external Worklet 3 Stakes Gate are not available in this environment.
+- **Human tasks: NOT RUN.** Two-person counterfactual labeling (`data/worklet2/counterfactuals_to_label.csv`), full-paper novelty audit, target-phone latency measurement, and demo video recordings remain human work.

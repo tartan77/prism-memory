@@ -20,6 +20,10 @@ jobs:
         run: |
           python -c "from pathlib import Path; p=Path('dashboard/index.html').read_text(); Path('/tmp/prism-dashboard.js').write_text(p.split('<script>',1)[1].split('</script>',1)[0])"
           node --check /tmp/prism-dashboard.js
+          python -c "from pathlib import Path; p=Path('dashboard/worklet2.html').read_text(); Path('/tmp/prism-worklet2.js').write_text(p.split('<script>',1)[1].split('</script>',1)[0])"
+          node --check /tmp/prism-worklet2.js
+          python -c "from pathlib import Path; p=Path('dashboard/learning_demo.html').read_text(encoding='utf-8'); Path('/tmp/prism-learning.js').write_text(p.split('<script>',1)[1].split('</script>',1)[0], encoding='utf-8')"
+          node --check /tmp/prism-learning.js
       - name: Install browser test dependency
         run: pip install playwright
       - name: Browser end-to-end smoke test

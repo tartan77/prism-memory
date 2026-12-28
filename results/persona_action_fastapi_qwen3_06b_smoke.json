@@ -1,0 +1,153 @@
+{
+  "schema": "prism.persona_action_fastapi_eval.v1",
+  "scope": "bounded held-out rows through FastAPI TestClient (in-process HTTP), action prediction only",
+  "complete_full_192": false,
+  "limit_per_persona": 2,
+  "rows_total": 8,
+  "expected_full_total": 192,
+  "model": "qwen3:0.6b",
+  "split": "chronological_70_30_train_only_store",
+  "hardware": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cpu_count": 12
+  },
+  "metrics": {
+    "action_accuracy": 1,
+    "fallback_rate": 0,
+    "authorization_invariant_rate": 1,
+    "action_only_scope_rate": 1,
+    "http_wall_ms": {
+      "p50": 16933.06,
+      "p95": 19343.76,
+      "mean": 16824.64
+    },
+    "internal_latency_ms": {
+      "p50": 16926.0,
+      "p95": 19319.56
+    }
+  },
+  "comparison_note": "Direct full 192-row artifact is results/persona_action_eval_qwen3_06b_full.json; this smoke verifies the FastAPI route and measures its added latency on a bounded slice.",
+  "created_at": "2026-12-28T09:13:36Z",
+  "rows": [
+    {
+      "id": "2026-12-02T18:26:00+00:00#113",
+      "user_id": "aarav",
+      "relationship": "delivery_person",
+      "expected_action": "decline",
+      "predicted_action": "decline",
+      "correct": true,
+      "mode": "llm_direct",
+      "fallback_reason": null,
+      "model": "qwen3:0.6b",
+      "authorization_ok": true,
+      "action_only": true,
+      "internal_latency_ms": 19404.6,
+      "http_wall_ms": 19438.01
+    },
+    {
+      "id": "2026-12-02T19:37:00+00:00#112",
+      "user_id": "aarav",
+      "relationship": "mom",
+      "expected_action": "reply_now",
+      "predicted_action": "reply_now",
+      "correct": true,
+      "mode": "llm_direct",
+      "fallback_reason": null,
+      "model": "qwen3:0.6b",
+      "authorization_ok": true,
+      "action_only": true,
+      "internal_latency_ms": 14995.9,
+      "http_wall_ms": 15002.78
+    },
+    {
+      "id": "2026-12-02T20:44:00+00:00#113",
+      "user_id": "meera",
+      "relationship": "delivery_person",
+      "expected_action": "reply_now",
+      "predicted_action": "reply_now",
+      "correct": true,
+      "mode": "llm_direct",
+      "fallback_reason": null,
+      "model": "qwen3:0.6b",
+      "authorization_ok": true,
+      "action_only": true,
+      "internal_latency_ms": 16862.89,
+      "http_wall_ms": 16871.24
+    },
+    {
+      "id": "2026-12-02T23:24:00+00:00#111",
+      "user_id": "meera",
+      "relationship": "colleague",
+      "expected_action": "reply_now",
+      "predicted_action": "reply_now",
+      "correct": true,
+      "mode": "llm_direct",
+      "fallback_reason": null,
+      "model": "qwen3:0.6b",
+      "authorization_ok": true,
+      "action_only": true,
+      "internal_latency_ms": 13705.94,
+      "http_wall_ms": 13712.41
+    },
+    {
+      "id": "2026-12-02T14:34:00+00:00#111",
+      "user_id": "kabir",
+      "relationship": "colleague",
+      "expected_action": "wait",
+      "predicted_action": "wait",
+      "correct": true,
+      "mode": "llm_direct",
+      "fallback_reason": null,
+      "model": "qwen3:0.6b",
+      "authorization_ok": true,
+      "action_only": true,
+      "internal_latency_ms": 18750.36,
+      "http_wall_ms": 18757.76
+    },
+    {
+      "id": "2026-12-02T17:26:00+00:00#113",
+      "user_id": "kabir",
+      "relationship": "delivery_person",
+      "expected_action": "reply_now",
+      "predicted_action": "reply_now",
+      "correct": true,
+      "mode": "llm_direct",
+      "fallback_reason": null,
+      "model": "qwen3:0.6b",
+      "authorization_ok": true,
+      "action_only": true,
+      "internal_latency_ms": 14645.93,
+      "http_wall_ms": 14651.31
+    },
+    {
+      "id": "2026-12-02T12:50:00+00:00#113",
+      "user_id": "ananya",
+      "relationship": "delivery_person",
+      "expected_action": "wait",
+      "predicted_action": "wait",
+      "correct": true,
+      "mode": "llm_direct",
+      "fallback_reason": null,
+      "model": "qwen3:0.6b",
+      "authorization_ok": true,
+      "action_only": true,
+      "internal_latency_ms": 19161.63,
+      "http_wall_ms": 19168.73
+    },
+    {
+      "id": "2026-12-02T23:45:00+00:00#112",
+      "user_id": "ananya",
+      "relationship": "mom",
+      "expected_action": "reply_now",
+      "predicted_action": "reply_now",
+      "correct": true,
+      "mode": "llm_direct",
+      "fallback_reason": null,
+      "model": "qwen3:0.6b",
+      "authorization_ok": true,
+      "action_only": true,
+      "internal_latency_ms": 16989.11,
+      "http_wall_ms": 16994.88
+    }
+  ]
+}

@@ -1,0 +1,399 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prism.local/schemas/feedback.schema.json",
+  "title": "PRISM Feedback v1.1",
+  "description": "Correlated outcomes and reviewed learning labels; downstream action is not user preference.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "context_ref": {
+      "$ref": "#/$defs/ContextRef"
+    },
+    "feedback_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "prediction_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "claim_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "in_reply_to_action_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "observed_at_unix_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "received_at_unix_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "actor": {
+      "enum": [
+        "user",
+        "worklet3",
+        "sender",
+        "system",
+        "unknown"
+      ]
+    },
+    "observation": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "actual_user_action": {
+      "anyOf": [
+        {
+          "enum": [
+            "answer_call",
+            "defer_call",
+            "decline_call",
+            "ignore_call",
+            "open_notification",
+            "dismiss_notification",
+            "defer_notification",
+            "reply_message",
+            "defer_message",
+            "ignore_message",
+            "propose_time",
+            "other"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "outcome_labels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "what": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+          },
+          "occurred": {
+            "type": "boolean"
+          },
+          "window_closed_at_unix_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "what",
+          "occurred",
+          "window_closed_at_unix_ms"
+        ]
+      }
+    },
+    "source": {
+      "enum": [
+        "observed",
+        "user_confirmed",
+        "reviewed_annotation",
+        "synthetic"
+      ]
+    },
+    "source_ref": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "pending",
+            "approved",
+            "rejected",
+            "revoked"
+          ]
+        },
+        "review_ref": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reviewer_ref": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reviewed_at_unix_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "review_ref",
+        "reviewer_ref",
+        "reviewed_at_unix_ms"
+      ]
+    },
+    "consent_ref": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "learning_status": {
+      "enum": [
+        "pending",
+        "eligible",
+        "excluded",
+        "revoked"
+      ]
+    },
+    "supersedes_feedback_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "advisory_response": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "response": {
+          "type": "string",
+          "enum": [
+            "accepted",
+            "rejected",
+            "unknown"
+          ]
+        },
+        "suggested_action": {
+          "enum": [
+            "answer_call",
+            "defer_call",
+            "decline_call",
+            "ignore_call",
+            "open_notification",
+            "dismiss_notification",
+            "defer_notification",
+            "reply_message",
+            "defer_message",
+            "ignore_message",
+            "propose_time",
+            "other"
+          ]
+        },
+        "acceptance_definition": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "response",
+        "suggested_action",
+        "acceptance_definition"
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "context_ref",
+    "feedback_id",
+    "prediction_id",
+    "claim_id",
+    "in_reply_to_action_id",
+    "observed_at_unix_ms",
+    "received_at_unix_ms",
+    "actor",
+    "observation",
+    "actual_user_action",
+    "outcome_labels",
+    "source",
+    "source_ref",
+    "review",
+    "consent_ref",
+    "learning_status",
+    "supersedes_feedback_id"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "actor": {
+            "not": {
+              "const": "user"
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "actual_user_action": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "learning_status": {
+            "const": "eligible"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "review": {
+            "properties": {
+              "status": {
+                "const": "approved"
+              },
+              "review_ref": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+              },
+              "reviewer_ref": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+              },
+              "reviewed_at_unix_ms": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            }
+          },
+          "consent_ref": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+          }
+        },
+        "anyOf": [
+          {
+            "properties": {
+              "actual_user_action": {
+                "enum": [
+                  "answer_call",
+                  "defer_call",
+                  "decline_call",
+                  "ignore_call",
+                  "open_notification",
+                  "dismiss_notification",
+                  "defer_notification",
+                  "reply_message",
+                  "defer_message",
+                  "ignore_message",
+                  "propose_time",
+                  "other"
+                ]
+              }
+            }
+          },
+          {
+            "properties": {
+              "outcome_labels": {
+                "minItems": 1
+              }
+            }
+          },
+          {
+            "required": [
+              "advisory_response"
+            ],
+            "properties": {
+              "advisory_response": {
+                "properties": {
+                  "response": {
+                    "enum": [
+                      "accepted",
+                      "rejected"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "advisory_response"
+        ]
+      },
+      "then": {
+        "properties": {
+          "schema_version": {
+            "const": "1.1.0"
+          },
+          "actor": {
+            "const": "user"
+          },
+          "source": {
+            "enum": [
+              "user_confirmed",
+              "synthetic"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "ContextRef": {
+      "$ref": "https://prism.local/schemas/retrieved_memory.schema.json#/$defs/ContextRef"
+    }
+  }
+}

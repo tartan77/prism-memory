@@ -40,7 +40,7 @@ from prism_memory.beliefs.engine import project
 from prism_memory.beliefs.math import compare, confidence as calc_confidence
 from prism_memory.eval.runner import ABSTAIN, answer_rule, make_docs, render, sha
 from prism_memory.ledger.episodes import canonical, episodes
-from prism_memory.retrieval.search import bm25, fuse, lexical_vector, rank, terms
+from prism_memory.retrieval.search import bm25, fuse, lexical_vector, rank, select_multi_memory, terms
 from prism_memory.schema.models import Claim, Observation
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -164,6 +164,19 @@ def _make_prism_variant_docs(
                 if e['predicate'] in seen_groups:
                     continue
                 docs.append(render(e))
+    if variant != 'with_raw_episode_fallback':
+        # Retrieval-only evidence fallback for predicates that have no belief
+        # yet, so multi-memory questions retrieve one item per requested
+        # predicate.  answer_rule ignores fallback rows.
+        for ep in eps:
+            for e in ep['evidence']:
+                if e['source_class'] in ('llm_inferred', 'ambient_speech'):
+                    continue
+                if e['predicate'] in seen_groups:
+                    continue
+                fb = render(e)
+                fb['fallback'] = True
+                docs.append(fb)
     return docs
 
 
@@ -191,7 +204,7 @@ def _score_variant(data: dict[str, Any], variant: str) -> tuple[dict[str, Any], 
             else:
                 docs = _make_prism_variant_docs(eps, variant, cut, q['context'])
                 ranked, _ = rank(q['query'], docs, 'prism', q['context'])
-            selected = ranked[:5]
+            selected = select_multi_memory(q['query'], ranked, 5) if variant != 'no_hypothesis_test_last_write' else ranked[:5]
             latencies.append((time.perf_counter() - t0) * 1000.0)
             public = {k: q[k] for k in ('query', 'context', 'as_of', 'options', 'type')}
             pred = answer_rule(selected, public)
@@ -416,16 +429,27 @@ def _reference_validity_audit(data: dict[str, Any]) -> dict[str, Any]:
             beliefs = project(eps, cut)[0]
             b_map = {b['id']: b for b in beliefs}
             docs = _make_prism_variant_docs(eps, 'prism_full', cut, q['context'])
-            selected = rank(q['query'], docs, 'prism', q['context'])[0][:5]
+            ranked, _ = rank(q['query'], docs, 'prism', q['context'])
+            selected = select_multi_memory(q['query'], ranked, 5)
             total_queries += 1
             q_ok = True
             for d in selected:
                 total_refs += 1
-                b = b_map.get(d['id'])
-                if not b or not d['evidence']:
-                    q_ok = False
-                    continue
-                if all(eid in ev_map and all(src in raw_events for src in ev_map[eid]['source_event_ids']) for eid in d['evidence']):
+                if d.get('fallback') or d.get('source') != 'belief':
+                    # Retrieval-only raw-evidence fallback rows are not beliefs,
+                    # but their episode evidence ids and source events must still
+                    # resolve in the ledger for the returned citation to be valid.
+                    ok = bool(d['evidence']) and all(
+                        eid in ev_map and all(src in raw_events for src in ev_map[eid]['source_event_ids'])
+                        for eid in d['evidence']
+                    )
+                else:
+                    b = b_map.get(d['id'])
+                    ok = bool(b and d['evidence']) and all(
+                        eid in ev_map and all(src in raw_events for src in ev_map[eid]['source_event_ids'])
+                        for eid in d['evidence']
+                    )
+                if ok:
                     valid_refs += 1
                 else:
                     q_ok = False
@@ -676,6 +700,7 @@ def run_extended(split: str = 'test', include_10k_latency: bool = True) -> tuple
         'no_routing',
         'with_superseded_and_candidates',
         'with_raw_episode_fallback',
+        'no_persona_memory',
     ]
     ablations: dict[str, Any] = {}
     variant_rows: dict[str, list[dict[str, Any]]] = {}
@@ -684,6 +709,16 @@ def run_extended(split: str = 'test', include_10k_latency: bool = True) -> tuple
         ablations[v] = summary
         variant_rows[v] = rows
 
+    # Persona Memory auxiliary views (3-tier summary, rollups, entity graph,
+    # grounded brief, surprise tracker) are consumed by the agent/API paths;
+    # the deterministic closed-option diagnostic reads approved beliefs and
+    # evidence directly. This row makes that boundary explicit instead of
+    # claiming an unmeasured gain.
+    ablations['no_persona_memory']['persona_memory_extensions_enabled'] = False
+    ablations['no_persona_memory']['interpretation'] = (
+        'Persona Memory auxiliary views disabled; closed-option retrieval/answering '
+        'does not consume them, so an unchanged score is the expected result.'
+    )
     ref_rows = variant_rows['prism_full']
     for v in variants:
         if v == 'prism_full':

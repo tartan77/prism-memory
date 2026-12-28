@@ -1,0 +1,170 @@
+{
+  "subject_ref": "u_a",
+  "consent_scopes": [
+    "retrieval",
+    "appraisal",
+    "prediction",
+    "learning",
+    "training",
+    "style_reference"
+  ],
+  "label": "Persona A: responsive, casual",
+  "language": "English",
+  "contacts": [
+    {
+      "contact_ref": "c_91be44",
+      "relationship": "friend",
+      "closeness": "close",
+      "tone": "casual",
+      "preferred_channels": [
+        "phone_call",
+        "message"
+      ],
+      "note": "close friend; Team 1's sample caller",
+      "stats": {
+        "total_interactions": 14,
+        "last_outcome": "answered",
+        "last_days_ago": 2,
+        "avg_response_latency_ms": 45000,
+        "dismiss_rate": 0.1
+      }
+    },
+    {
+      "contact_ref": "c_a_mother",
+      "relationship": "family",
+      "closeness": "close",
+      "tone": "warm",
+      "preferred_channels": [
+        "phone_call",
+        "message"
+      ],
+      "note": "mother",
+      "stats": {
+        "total_interactions": 22,
+        "last_outcome": "answered",
+        "last_days_ago": 1,
+        "avg_response_latency_ms": 30000,
+        "dismiss_rate": 0.05
+      },
+      "communication_boundaries": [
+        "no calls after 11pm unless urgent"
+      ]
+    },
+    {
+      "contact_ref": "c_a_colleague",
+      "relationship": "colleague",
+      "closeness": "moderate",
+      "tone": "neutral",
+      "preferred_channels": [
+        "phone_call",
+        "message"
+      ],
+      "note": "works on the same team",
+      "stats": {
+        "total_interactions": 9,
+        "last_outcome": "deferred",
+        "last_days_ago": 3,
+        "avg_response_latency_ms": 600000,
+        "dismiss_rate": 0.3
+      }
+    },
+    {
+      "contact_ref": "c_a_delivery",
+      "relationship": "service_contact",
+      "closeness": "distant",
+      "tone": "direct",
+      "preferred_channels": [
+        "phone_call",
+        "message"
+      ],
+      "note": "delivery person",
+      "stats": {
+        "total_interactions": 3,
+        "last_outcome": "ignored",
+        "last_days_ago": 12
+      }
+    }
+  ],
+  "patterns": [
+    {
+      "relationship": "friend",
+      "action": "answer_call",
+      "frequency": 0.8,
+      "support_count": 10
+    },
+    {
+      "relationship": "family",
+      "action": "answer_call",
+      "frequency": 0.9,
+      "support_count": 12
+    },
+    {
+      "relationship": "colleague",
+      "action": "defer_call",
+      "frequency": 0.6,
+      "support_count": 8,
+      "availability": "busy"
+    },
+    {
+      "relationship": "service_contact",
+      "action": "ignore_call",
+      "frequency": 0.7,
+      "support_count": 6
+    }
+  ],
+  "preferences": [
+    {
+      "key": "interruption_threshold",
+      "description": "How readily to interrupt the user",
+      "priority": "medium",
+      "threshold": 0.4
+    },
+    {
+      "key": "colleague_evenings",
+      "description": "Prefers colleague calls deferred in the evening",
+      "priority": "high",
+      "preferred_action": "defer_call",
+      "context": {
+        "relationship": "colleague",
+        "event_type": "incoming_call"
+      }
+    }
+  ],
+  "places": [
+    {
+      "category": "home",
+      "routine": "evenings and nights"
+    },
+    {
+      "category": "workplace",
+      "routine": "weekday daytime"
+    }
+  ],
+  "facts": {
+    "preferred_language": "English",
+    "daytime_routine": "mostly at the workplace on weekdays"
+  },
+  "episodes": [
+    {
+      "contact_ref": "c_a_mother",
+      "action": "answer_call",
+      "days_ago": 4
+    },
+    {
+      "contact_ref": "c_91be44",
+      "action": "answer_call",
+      "days_ago": 6
+    },
+    {
+      "contact_ref": "c_a_colleague",
+      "action": "defer_call",
+      "days_ago": 5,
+      "rationale": "in a meeting"
+    },
+    {
+      "contact_ref": "c_a_delivery",
+      "action": "ignore_call",
+      "days_ago": 11
+    }
+  ]
+}

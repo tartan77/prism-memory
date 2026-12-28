@@ -121,12 +121,19 @@ def _direct_payload(store: Store, principal: Principal, user_id: str, situation:
         for b in approved
         if _relevant(b)
     ]
+    # Stable-per-persona fields first and non-action memories before
+    # relationship-action memories so prefix caches can reuse them across rows.
+    # This changes only JSON/list ordering, not the provided content or citation set.
+    ordered_memories = sorted(
+        memories,
+        key=lambda m: (str(m.get('statement') or '').startswith('call_action_'), str(m.get('id') or '')),
+    )
     payload = {
         'user_id': user_id,
-        'incoming': {k: v for k, v in situation.items() if k != 'context'},
         'policies': [p.get('text') for p in pols if p.get('text')],
+        'memories': ordered_memories,
+        'incoming': {k: v for k, v in situation.items() if k != 'context'},
         'action_evidence': action_evidence_summary(store, principal, user_id, situation),
-        'memories': memories,
     }
     return payload, {m['id'] for m in memories}
 
@@ -241,9 +248,16 @@ def _evaluate_model(
     *,
     max_interactions_per_persona: int | None = None,
     strategy: str = 'agent',
+    rows: list[dict[str, Any]] | None = None,
+    baseline_rows: list[dict[str, Any]] | None = None,
+    completed: set[tuple[str, str]] | None = None,
+    on_row=None,
+    max_new_rows: int | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    rows: list[dict[str, Any]] = []
-    baseline_rows: list[dict[str, Any]] = []
+    rows = rows if rows is not None else []
+    baseline_rows = baseline_rows if baseline_rows is not None else []
+    completed = completed if completed is not None else set()
+    new_rows = 0
     for persona in data['personas']:
         pid = persona['user_id']
         split = heldout_split(persona)
@@ -256,6 +270,11 @@ def _evaluate_model(
             valid_ids = _approved_ids(store, principal)
             for row in test_rows:
                 expected = row['action']
+                row_key = (pid, f"{row.get('timestamp', '')}#{row.get('event_index')}")
+                if row_key in completed:
+                    continue
+                if max_new_rows is not None and new_rows >= max_new_rows:
+                    return rows, baseline_rows
                 situation = _situation(row)
                 if client is None:
                     res = run_persona_agent(None, store, principal, pid, situation)
@@ -267,6 +286,10 @@ def _evaluate_model(
                     rows.append(_row(res, row, expected, valid_ids, pid))
                     base = run_persona_agent(None, store, principal, pid, situation)
                     baseline_rows.append(_row(base, row, expected, valid_ids, pid))
+                completed.add(row_key)
+                new_rows += 1
+                if on_row is not None:
+                    on_row(rows, baseline_rows)
         finally:
             store.close()
     return rows, baseline_rows
@@ -310,37 +333,99 @@ def evaluate_persona_actions(
     strategy: str = 'agent',
     out_path: Path | None = None,
     write: bool = True,
+    checkpoint_path: Path | None = None,
+    max_new_rows: int | None = None,
 ) -> dict[str, Any]:
-    """Evaluate action prediction on a leakage-free chronological 70/30 split."""
+    """Evaluate action prediction on a leakage-free chronological 70/30 split.
+
+    Optional checkpoint_path persists completed rows so a long local-model run can
+    resume after interruption; completed rows are loaded and skipped by key.
+    Optional max_new_rows bounds one call for chunked execution; the final artifact
+    is written only once all rows are complete.
+    """
     if strategy not in ('agent', 'direct'):
         raise ValueError('strategy must be agent or direct')
+    if max_new_rows is not None and max_new_rows < 1:
+        raise ValueError('max_new_rows must be a positive integer')
     dataset = data or generate_personas4()
     model_label = getattr(client, 'model', None) if client is not None else None
+    data_bytes = json.dumps(dataset, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+    dataset_sha256 = hashlib.sha256(data_bytes).hexdigest()
+    effective_strategy = strategy if client is not None else 'deterministic_memory_fallback'
+    expected_total = 0
+    for persona in dataset['personas']:
+        n = len(heldout_split(persona)['test_interactions'])
+        if max_interactions_per_persona is not None:
+            n = min(n, max(0, max_interactions_per_persona))
+        expected_total += n
+
+    rows: list[dict[str, Any]] = []
+    baseline_rows: list[dict[str, Any]] = []
+    completed: set[tuple[str, str]] = set()
+    prior_wall = 0.0
+    if checkpoint_path is not None and checkpoint_path.exists():
+        ckpt = json.loads(checkpoint_path.read_text(encoding='utf-8'))
+        if (
+            ckpt.get('dataset_sha256') != dataset_sha256
+            or ckpt.get('model') != (model_label or 'deterministic_memory_fallback')
+            or ckpt.get('strategy') != effective_strategy
+            or ckpt.get('max_interactions_per_persona') != max_interactions_per_persona
+        ):
+            raise ValueError('checkpoint does not match dataset/model/strategy/limit')
+        rows = list(ckpt.get('rows') or [])
+        baseline_rows = list(ckpt.get('baseline_rows') or [])
+        completed = {(str(r.get('user_id')), str(r.get('id'))) for r in rows}
+        prior_wall = float(ckpt.get('wall_s') or 0.0)
+
     started = time.perf_counter()
+
+    def _save_checkpoint(current_rows: list[dict[str, Any]], current_baseline: list[dict[str, Any]]) -> None:
+        if checkpoint_path is None:
+            return
+        checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = checkpoint_path.with_name(checkpoint_path.name + '.tmp')
+        ckpt_payload = {
+            'dataset_sha256': dataset_sha256,
+            'model': model_label or 'deterministic_memory_fallback',
+            'strategy': effective_strategy,
+            'max_interactions_per_persona': max_interactions_per_persona,
+            'rows': current_rows,
+            'baseline_rows': current_baseline,
+            'wall_s': round(prior_wall + time.perf_counter() - started, 3),
+        }
+        tmp.write_text(json.dumps(ckpt_payload, indent=2), encoding='utf-8')
+        tmp.replace(checkpoint_path)
+
     rows, baseline_rows = _evaluate_model(
-        client, dataset, max_interactions_per_persona=max_interactions_per_persona, strategy=strategy
+        client, dataset, max_interactions_per_persona=max_interactions_per_persona,
+        strategy=strategy, rows=rows, baseline_rows=baseline_rows,
+        completed=completed, on_row=_save_checkpoint if checkpoint_path is not None else None,
+        max_new_rows=max_new_rows,
     )
+    complete = len(rows) == expected_total
     primary = _score_rows(rows)
     baseline = _score_rows(baseline_rows) if client is not None else primary
 
-    data_bytes = json.dumps(dataset, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
     result: dict[str, Any] = {
         'schema': 'prism.persona_action_eval.v1',
         'scope': 'action_prediction_only_no_reply_text',
         'dataset': dataset.get('dataset'),
-        'dataset_sha256': hashlib.sha256(data_bytes).hexdigest(),
+        'dataset_sha256': dataset_sha256,
         'split': 'chronological_70_30_train_only_store',
         'max_interactions_per_persona': max_interactions_per_persona,
         'llm_used': client is not None,
-        'strategy': strategy if client is not None else 'deterministic_memory_fallback',
+        'strategy': effective_strategy,
         'model': model_label or 'deterministic_memory_fallback',
         'created_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
         'hardware': {'platform': platform.platform(), 'cpu_count': os.cpu_count()},
         'relationships': list(RELATIONSHIPS),
         'actions': list(ACTIONS),
+        'complete': complete,
+        'completed_rows': len(rows),
+        'expected_rows': expected_total,
         'metrics': primary,
         'deterministic_baseline': baseline if client is not None else None,
-        'wall_s': round(time.perf_counter() - started, 3),
+        'wall_s': round(prior_wall + time.perf_counter() - started, 3),
     }
     if client is not None:
         result['delta_vs_deterministic_pp'] = round(
@@ -350,12 +435,14 @@ def evaluate_persona_actions(
         result['delta_vs_deterministic_pp'] = None
     result['rows'] = rows
 
-    if write:
+    if write and complete:
         if out_path is None:
             safe = re.sub(r'[^A-Za-z0-9_.-]+', '_', model_label or 'deterministic_memory_fallback')
             out_path = ROOT / 'results' / f'persona_action_eval_{safe}.json'
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(json.dumps(result, indent=2), encoding='utf-8')
+        if checkpoint_path is not None and checkpoint_path.exists():
+            checkpoint_path.unlink()
         result['out_path'] = str(out_path)
     return result
 

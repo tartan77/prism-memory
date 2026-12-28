@@ -1,0 +1,174 @@
+{
+  "subject_ref": "u_d",
+  "consent_scopes": [
+    "retrieval",
+    "appraisal",
+    "prediction",
+    "learning",
+    "training",
+    "style_reference"
+  ],
+  "label": "Persona D: family-first",
+  "language": "English",
+  "contacts": [
+    {
+      "contact_ref": "c_d_friend",
+      "relationship": "friend",
+      "closeness": "close",
+      "tone": "warm",
+      "preferred_channels": [
+        "phone_call",
+        "message"
+      ],
+      "note": "friend",
+      "stats": {
+        "total_interactions": 10,
+        "last_outcome": "answered",
+        "last_days_ago": 3,
+        "avg_response_latency_ms": 90000,
+        "dismiss_rate": 0.15
+      }
+    },
+    {
+      "contact_ref": "c_d_mother",
+      "relationship": "family",
+      "closeness": "close",
+      "tone": "warm",
+      "preferred_channels": [
+        "phone_call",
+        "message"
+      ],
+      "note": "mother",
+      "stats": {
+        "total_interactions": 40,
+        "last_outcome": "answered",
+        "last_days_ago": 1,
+        "avg_response_latency_ms": 20000,
+        "dismiss_rate": 0.0
+      },
+      "communication_boundaries": [
+        "always answer"
+      ]
+    },
+    {
+      "contact_ref": "c_d_colleague",
+      "relationship": "colleague",
+      "closeness": "moderate",
+      "tone": "neutral",
+      "preferred_channels": [
+        "phone_call",
+        "message"
+      ],
+      "note": "works in the same office",
+      "stats": {
+        "total_interactions": 8,
+        "last_outcome": "deferred",
+        "last_days_ago": 5,
+        "avg_response_latency_ms": 420000,
+        "dismiss_rate": 0.3
+      }
+    },
+    {
+      "contact_ref": "c_d_delivery",
+      "relationship": "service_contact",
+      "closeness": "distant",
+      "tone": "direct",
+      "preferred_channels": [
+        "phone_call",
+        "message"
+      ],
+      "note": "delivery person",
+      "stats": {
+        "total_interactions": 4,
+        "last_outcome": "ignored",
+        "last_days_ago": 10
+      }
+    }
+  ],
+  "patterns": [
+    {
+      "relationship": "friend",
+      "action": "answer_call",
+      "frequency": 0.75,
+      "support_count": 10
+    },
+    {
+      "relationship": "family",
+      "action": "answer_call",
+      "frequency": 0.95,
+      "support_count": 40
+    },
+    {
+      "relationship": "colleague",
+      "action": "defer_call",
+      "frequency": 0.6,
+      "support_count": 8,
+      "availability": "busy"
+    },
+    {
+      "relationship": "service_contact",
+      "action": "ignore_call",
+      "frequency": 0.6,
+      "support_count": 6
+    }
+  ],
+  "preferences": [
+    {
+      "key": "interruption_threshold",
+      "description": "How readily to interrupt the user",
+      "priority": "medium",
+      "threshold": 0.3
+    },
+    {
+      "key": "family_override",
+      "description": "Family calls may interrupt do-not-disturb",
+      "priority": "high",
+      "preferred_action": "answer_call",
+      "context": {
+        "relationship": "family",
+        "event_type": "incoming_call"
+      }
+    }
+  ],
+  "places": [
+    {
+      "category": "home",
+      "routine": "most evenings and weekends"
+    },
+    {
+      "category": "workplace",
+      "routine": "weekday daytime"
+    },
+    {
+      "category": "public",
+      "routine": "weekend errands"
+    }
+  ],
+  "facts": {
+    "preferred_language": "English",
+    "daytime_routine": "at the workplace until late afternoon"
+  },
+  "episodes": [
+    {
+      "contact_ref": "c_d_mother",
+      "action": "answer_call",
+      "days_ago": 1
+    },
+    {
+      "contact_ref": "c_d_friend",
+      "action": "answer_call",
+      "days_ago": 3
+    },
+    {
+      "contact_ref": "c_d_colleague",
+      "action": "defer_call",
+      "days_ago": 6,
+      "rationale": "dinner time"
+    },
+    {
+      "contact_ref": "c_d_delivery",
+      "action": "ignore_call",
+      "days_ago": 9
+    }
+  ]
+}
