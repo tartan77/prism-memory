@@ -73,12 +73,20 @@ def generate() -> Path:
         for vname, vm in ed['ablations'].items():
             dc = vm['vs_prism_full_current']
             da = vm['vs_prism_full_all']
+            if vm.get('grounded_retrieval_only', True) is False:
+                p5 = r5 = f1 = 'n/a*'
+                mrr = 'n/a*'
+            else:
+                p5, r5 = f'{vm["precision_at_5"]:.2%}', f'{vm["recall_at_5"]:.2%}'
+                f1, mrr = f'{vm["f1"]:.2%}', f'{vm["mrr"]:.3f}'
             out.append(
                 f'| `{vname}` | {vm["current_accuracy"]:.2%} | {dc["delta_pp"]:+.2f} | '
                 f'[{dc["ci95_pp"][0]:+.2f}, {dc["ci95_pp"][1]:+.2f}] | {dc["mcnemar_p"]:.4f} | '
-                f'{vm["accuracy"]:.2%} | {da["delta_pp"]:+.2f} | {vm["precision_at_5"]:.2%} | '
-                f'{vm["recall_at_5"]:.2%} | {vm["f1"]:.2%} | {vm["mrr"]:.3f} |'
+                f'{vm["accuracy"]:.2%} | {da["delta_pp"]:+.2f} | {p5} | '
+                f'{r5} | {f1} | {mrr} |'
             )
+        if any(v.get('grounded_retrieval_only', True) is False for v in ed['ablations'].values()):
+            out.extend(['', '`n/a*`: retrieval metrics are excluded when raw-evidence fallback rows are allowed to answer; raw fallback has no grounded belief id.'])
         if 'no_persona_memory' in ed['ablations']:
             note = ed['ablations']['no_persona_memory'].get('interpretation')
             if note:
@@ -422,6 +430,59 @@ def generate() -> Path:
             f"| Internal latency p50 / p95 (ms) | {fm.get('internal_latency_ms', {}).get('p50', 0.0):.1f} / {fm.get('internal_latency_ms', {}).get('p95', 0.0):.1f} |",
             '',
             f"Comparison note: {fd.get('comparison_note', '')}",
+            '',
+        ])
+
+    # 3h. Dev-only rule-hard paraphrased free-text challenge
+    pc_path = ROOT / 'results' / 'paraphrase_challenge_dev_qwen3_06b.json'
+    if pc_path.exists():
+        pc = json.loads(pc_path.read_text(encoding='utf-8'))
+        pcm = pc.get('metrics') or {}
+        out.extend([
+            f'## Rule-hard paraphrase challenge, dev-only (`results/{pc_path.name}`)',
+            f"Scope: {pc.get('scope')}; split: `{pc.get('split')}`; dataset: `{pc.get('dataset_path')}` "
+            f"(sha256 `{str(pc.get('dataset_sha256', ''))[:16]}...`); complete: `{pc.get('complete')}`; "
+            f"answerer: `{(pc.get('models') or {}).get('answerer')}`; embedder: `{(pc.get('models') or {}).get('embedder')}`; "
+            f"reranker: `{(pc.get('models') or {}).get('reranker')}`; elapsed: {pc.get('elapsed_s', 0.0):.1f} s.",
+            '',
+            '| System | Questions | Accuracy | Delta vs rules_lexical (pp) | Answer in options | Abstain | Mean grounded docs | Total p50 ms | Total p95 ms | Retrieval p50 ms | LLM p50 ms | Fallback rate | Evidence valid |',
+            '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
+        ])
+        for name, sm in pcm.items():
+            if not sm.get('questions'):
+                continue
+            delta = sm.get('delta_vs_rules_lexical_pp')
+            delta_txt = 'n/a' if delta is None else f'{delta:+.2f}'
+            fb = sm.get('fallback_rate')
+            fb_txt = 'n/a' if fb is None else f'{fb:.2%}'
+            ev = sm.get('evidence_valid_rate')
+            ev_txt = 'n/a' if ev is None else f'{ev:.2%}'
+            latency = sm.get('latency_ms') or {}
+            retrieval = sm.get('retrieval_ms') or {}
+            total_p50 = (
+                float(latency.get('p50', 0.0)) + float(retrieval.get('p50', 0.0))
+                if latency.get('p50') is not None and retrieval.get('p50') is not None else None
+            )
+            total_p95 = (
+                float(latency.get('p95', 0.0)) + float(retrieval.get('p95', 0.0))
+                if latency.get('p95') is not None and retrieval.get('p95') is not None else None
+            )
+            total_p50_txt = f'{total_p50:.1f}' if total_p50 is not None else 'n/a'
+            total_p95_txt = f'{total_p95:.1f}' if total_p95 is not None else 'n/a'
+            ret_p50_txt = f"{float(retrieval['p50']):.1f}" if retrieval.get('p50') is not None else 'n/a'
+            llm_p50_txt = f"{float(latency['p50']):.1f}" if latency.get('p50') is not None else 'n/a'
+            out.append(
+                f"| `{name}` | {sm.get('questions', 0)} | {sm.get('accuracy', 0.0):.2%} | "
+                f"{delta_txt} | {sm.get('answer_in_options_rate', 0.0):.2%} | "
+                f"{sm.get('abstain_rate', 0.0):.2%} | {sm.get('mean_grounded_returned', 0.0):.2f} | "
+                f"{total_p50_txt} | {total_p95_txt} | {ret_p50_txt} | {llm_p50_txt} | "
+                f"{fb_txt} | {ev_txt} |"
+            )
+        out.extend([
+            '',
+            'Dev-only paraphrase challenge: visible query text omits dataset predicate identifiers, while persona '
+            'events, natural-language answers/options and timestamps are preserved from dev. It is not the frozen '
+            'test protocol and no test-split data is used.',
             '',
         ])
 

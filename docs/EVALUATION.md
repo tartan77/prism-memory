@@ -2,45 +2,25 @@
 
 Generated directly from real JSON files in `results/` via `prism report`. No vendor scores, paper scores, or mock LLM numbers are included.
 
-## dev-offline-6a95b4789a
-File: `results/dev-offline-6a95b4789a.json`; commit `ef3a36eefe3459c92eaf4c676bc172dd72d2cce1`; dataset SHA-256 `0007d6970bb3b02d1905136fb66117c428d3ef42cbc9c626fef730b4ec762eaf`; config SHA-256 `b53f4e7dc7380fc29b3e79482a710b6821644817936593cca99eef5cefaa9d82`.
+## test-offline-75495095f7
+File: `results/test-offline-75495095f7.json`; commit `f4a212c331120b7ca32716dd3ffe9a5cd03702f8`; dataset SHA-256 `318075b2a607d9ed49ebc36705144139fdc13831cc9cbdad7c8dcdfc4acab641`; config SHA-256 `5da094afb01a1ef1b45504cce13c3e393b4eaa5b906f09a237d88a2a345e9669`.
 Answerer: deterministic shared closed-option rule; no LLM. Embedder: TF-IDF lexical fallback.
 
 | System | Current accuracy | All accuracy | P@5 | Fixed P@5 | Max fixed P@5 | Recall@5 | F1 | MRR | Mean returned | p95 ms (small corpus) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| bm25 | 58.33% | 38.67% | 30.00% | 20.00% | 50.00% | 70.00% | 42.00% | 1.000 | 4.32 | 4.81 |
-| hybrid | 66.67% | 42.67% | 35.00% | 25.00% | 50.00% | 75.00% | 47.73% | 1.000 | 4.32 | 23.89 |
-| last_write | 70.83% | 42.67% | 83.89% | 50.00% | 50.00% | 100.00% | 91.24% | 0.979 | 2.84 | 5.02 |
-| prism | 83.33% | 57.33% | 70.83% | 19.72% | 50.00% | 48.61% | 57.66% | 0.736 | 1.00 | 33.70 |
-
-Comparison: meets the numeric 0.2 threshold, not statistically established **within this offline protocol**. Best comparator: `last_write`. Absolute gain +12.50 pp; relative gain +17.65%; persona-cluster bootstrap 95% CI [+0.00, +25.00] pp; paired exact McNemar p=0.50781. Current-state denominator: 24, all-question denominator: 75.
-
-| PRISM goal (frozen v0.1-offline) | Measured | Status |
-|---|---:|---|
-| P@5 ≥ 90% | 70.83% | MISSED |
-| Recall@5 ≥ 85% | 48.61% | MISSED |
-| F1 ≥ 85% | 57.66% | MISSED |
-| MRR ≥ 85% | 73.61% | MISSED |
-
-## test-offline-9ca0dd3e4a
-File: `results/test-offline-9ca0dd3e4a.json`; commit `unversioned-zip`; dataset SHA-256 `318075b2a607d9ed49ebc36705144139fdc13831cc9cbdad7c8dcdfc4acab641`; config SHA-256 `b53f4e7dc7380fc29b3e79482a710b6821644817936593cca99eef5cefaa9d82`.
-Answerer: deterministic shared closed-option rule; no LLM. Embedder: TF-IDF lexical fallback.
-
-| System | Current accuracy | All accuracy | P@5 | Fixed P@5 | Max fixed P@5 | Recall@5 | F1 | MRR | Mean returned | p95 ms (small corpus) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| bm25 | 69.79% | 41.00% | 30.00% | 20.00% | 50.00% | 70.00% | 42.00% | 1.000 | 4.32 | 2.03 |
-| hybrid | 70.83% | 41.67% | 36.25% | 26.25% | 50.00% | 76.25% | 49.14% | 1.000 | 4.32 | 7.37 |
-| last_write | 67.71% | 37.67% | 83.98% | 50.00% | 50.00% | 100.00% | 91.29% | 0.977 | 2.84 | 1.44 |
-| prism | 90.62% | 66.67% | 100.00% | 50.00% | 50.00% | 100.00% | 100.00% | 1.000 | 2.40 | 11.97 |
+| bm25 | 69.79% | 41.00% | 30.00% | 20.00% | 50.00% | 70.00% | 42.00% | 1.000 | 4.32 | 3.65 |
+| hybrid | 70.83% | 41.67% | 36.25% | 26.25% | 50.00% | 76.25% | 49.14% | 1.000 | 4.32 | 12.93 |
+| last_write | 67.71% | 37.67% | 83.98% | 50.00% | 50.00% | 100.00% | 91.29% | 0.977 | 2.84 | 2.91 |
+| prism | 90.62% | 66.67% | 73.96% | 25.42% | 50.00% | 54.58% | 62.81% | 0.740 | 1.22 | 23.82 |
 
 Comparison: improves **within this offline protocol**. Best comparator: `hybrid`. Absolute gain +19.79 pp; relative gain +27.94%; persona-cluster bootstrap 95% CI [+16.67, +22.92] pp; paired exact McNemar p=0.00055. Current-state denominator: 96, all-question denominator: 300.
 
 | PRISM goal (frozen v0.1-offline) | Measured | Status |
 |---|---:|---|
-| P@5 ≥ 90% | 100.00% | MET |
-| Recall@5 ≥ 85% | 100.00% | MET |
-| F1 ≥ 85% | 100.00% | MET |
-| MRR ≥ 85% | 100.00% | MET |
+| P@5 ≥ 90% | 73.96% | MISSED |
+| Recall@5 ≥ 85% | 54.58% | MISSED |
+| F1 ≥ 85% | 62.81% | MISSED |
+| MRR ≥ 85% | 73.96% | MISSED |
 
 ## test-offline-ce798b8733
 File: `results/test-offline-ce798b8733.json`; commit `138c892d2f0a8a4e1ff72036f27a0e9f2835f589`; dataset SHA-256 `318075b2a607d9ed49ebc36705144139fdc13831cc9cbdad7c8dcdfc4acab641`; config SHA-256 `b53f4e7dc7380fc29b3e79482a710b6821644817936593cca99eef5cefaa9d82`.
@@ -62,22 +42,24 @@ Comparison: improves **within this offline protocol**. Best comparator: `hybrid`
 | F1 ≥ 85% | 61.87% | MISSED |
 | MRR ≥ 85% | 73.61% | MISSED |
 
-## Extended quantification & ablations (`extended-eval-test-bc6273322f`)
-File: `results/extended-eval-test-bc6273322f.json`; split: `test`; dataset SHA-256 `318075b2a607d9ed49ebc36705144139fdc13831cc9cbdad7c8dcdfc4acab641`; config SHA-256 `b53f4e7dc7380fc29b3e79482a710b6821644817936593cca99eef5cefaa9d82`.
+## Extended quantification & ablations (`extended-eval-test-9511c701bb`)
+File: `results/extended-eval-test-9511c701bb.json`; split: `test`; dataset SHA-256 `318075b2a607d9ed49ebc36705144139fdc13831cc9cbdad7c8dcdfc4acab641`; config SHA-256 `5da094afb01a1ef1b45504cce13c3e393b4eaa5b906f09a237d88a2a345e9669`.
 Hardware: Windows-11-10.0.26300-SP0 (12 CPUs); Python 3.12.4.
 
 ### Component-by-component ablation study (test set, 300 Qs / 96 current-state)
 | Variant | Current acc | Δ Current (pp) | 95% CI (pp) | McNemar p | All acc | Δ All (pp) | P@5 | Recall@5 | F1 | MRR |
 |---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|
-| `prism_full` | 90.62% | +0.00 | [+0.00, +0.00] | 1.0000 | 66.67% | +0.00 | 100.00% | 100.00% | 100.00% | 1.000 |
-| `no_episode_grouping` | 88.54% | -2.08 | [-8.33, +4.17] | 0.7266 | 70.00% | +3.33 | 100.00% | 100.00% | 100.00% | 1.000 |
-| `no_quality_missingness` | 87.50% | -3.12 | [-7.29, +1.04] | 0.3750 | 65.33% | -1.33 | 100.00% | 100.00% | 100.00% | 1.000 |
+| `prism_full` | 90.62% | +0.00 | [+0.00, +0.00] | 1.0000 | 66.67% | +0.00 | 73.96% | 54.58% | 62.81% | 0.740 |
+| `no_episode_grouping` | 88.54% | -2.08 | [-8.33, +4.17] | 0.7266 | 70.00% | +3.33 | 73.61% | 56.74% | 64.08% | 0.736 |
+| `no_quality_missingness` | 87.50% | -3.12 | [-7.29, +1.04] | 0.3750 | 65.33% | -1.33 | 74.65% | 54.65% | 63.11% | 0.747 |
 | `no_hypothesis_test_last_write` | 67.71% | -22.92 | [-28.12, -17.71] | 0.0001 | 37.67% | -29.00 | 83.98% | 100.00% | 91.29% | 0.977 |
-| `no_decay` | 90.62% | +0.00 | [+0.00, +0.00] | 1.0000 | 66.67% | +0.00 | 100.00% | 100.00% | 100.00% | 1.000 |
-| `no_routing` | 90.62% | +0.00 | [+0.00, +0.00] | 1.0000 | 66.67% | +0.00 | 100.00% | 100.00% | 100.00% | 1.000 |
-| `with_superseded_and_candidates` | 90.62% | +0.00 | [-3.12, +3.12] | 1.0000 | 69.00% | +2.33 | 100.00% | 100.00% | 100.00% | 1.000 |
-| `with_raw_episode_fallback` | 71.88% | -18.75 | [-21.88, -15.62] | 0.0009 | 43.00% | -23.67 | 100.00% | 100.00% | 100.00% | 1.000 |
-| `no_persona_memory` | 90.62% | +0.00 | [+0.00, +0.00] | 1.0000 | 66.67% | +0.00 | 100.00% | 100.00% | 100.00% | 1.000 |
+| `no_decay` | 90.62% | +0.00 | [+0.00, +0.00] | 1.0000 | 66.67% | +0.00 | 73.96% | 54.58% | 62.81% | 0.740 |
+| `no_routing` | 90.62% | +0.00 | [+0.00, +0.00] | 1.0000 | 66.67% | +0.00 | 73.96% | 54.58% | 62.81% | 0.740 |
+| `with_superseded_and_candidates` | 90.62% | +0.00 | [-3.12, +3.12] | 1.0000 | 69.00% | +2.33 | 75.35% | 57.22% | 65.05% | 0.753 |
+| `with_raw_episode_fallback` | 71.88% | -18.75 | [-21.88, -15.62] | 0.0009 | 43.00% | -23.67 | n/a* | n/a* | n/a* | n/a* |
+| `no_persona_memory` | 90.62% | +0.00 | [+0.00, +0.00] | 1.0000 | 66.67% | +0.00 | 73.96% | 54.58% | 62.81% | 0.740 |
+
+`n/a*`: retrieval metrics are excluded when raw-evidence fallback rows are allowed to answer; raw fallback has no grounded belief id.
 
 Persona Memory ablation note: Persona Memory auxiliary views disabled; closed-option retrieval/answering does not consume them, so an unchanged score is the expected result.
 
@@ -113,8 +95,8 @@ Pairs: 18 dev / 72 test (test positive base rate 95.83%).
 |---|---:|---:|---|
 | Memory-reference validity (full chain) | 100.00% | 100.00% (720/720) | MET |
 | Feedback gain (current-state, oracle correction) | > 0.00 pp | +8.33 pp (90.62% → 98.96%) | MET |
-| Warm indexed retrieval p95 at 10,000 memories (200 queries) | ≤ 500 ms | 9.64 ms (p50 8.58 ms, p99 10.89 ms; index build 481.03 ms) | MET |
-| Uncached per-query rebuild `rank()` p50 at 10,000 memories (5 queries) | report | 696.17 ms | DIAGNOSTIC |
+| Warm indexed retrieval p95 at 10,000 memories (200 queries) | ≤ 500 ms | 7.23 ms (p50 6.38 ms, p99 7.62 ms; index build 334.09 ms) | MET |
+| Uncached per-query rebuild `rank()` p50 at 10,000 memories (5 queries) | report | 535.59 ms | DIAGNOSTIC |
 | Raw windows per 100 episodes | report | 311.4 | MEASURED |
 | PRISM active beliefs per 100 episodes | report | 57.8 | MEASURED |
 | Storage per 100 episodes (raw → PRISM beliefs) | report | 226,445 B → 27,987 B (8.1x smaller) | MEASURED |
@@ -216,15 +198,15 @@ Scope: reduced matched-protocol local comparison; same persona histories/questio
 Reduced matched-protocol local comparison; it is not the full 300-question test split unless all 12 personas x 25 questions were run.
 
 ## Retrieval diagnostic: lexical vs real BGE-small + MiniLM reranker (`results/retrieval_bge_test_full.json`)
-Scope: retrieval/answer diagnostic on frozen offline protocol with shared deterministic answer rule; not LLM Tier A; split: `test`; limit/persona: `None`; complete full 300: `True`; embedder: `BAAI/bge-small-en-v1.5`; reranker: `cross-encoder/ms-marco-MiniLM-L-6-v2`; model load: 29.4 s; elapsed: 110.7 s.
+Scope: retrieval/answer diagnostic on frozen offline protocol with shared deterministic answer rule; not LLM Tier A; split: `test`; limit/persona: `None`; complete full 300: `True`; embedder: `BAAI/bge-small-en-v1.5`; reranker: `cross-encoder/ms-marco-MiniLM-L-6-v2`; model load: 8.9 s; elapsed: 94.4 s.
 
 | System | Questions | Accuracy | Current acc | P@5 | Recall@5 | F1 | MRR | p50 ms | p95 ms | Reranker used |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `bm25_lexical` | 300 | 41.00% | 69.79% | 30.00% | 70.00% | 42.00% | 1.000 | 1.5 | 3.6 | 0% |
-| `hybrid_lexical` | 300 | 41.67% | 70.83% | 36.25% | 76.25% | 49.14% | 1.000 | 6.3 | 12.2 | 0% |
-| `prism_lexical` | 300 | 66.67% | 90.62% | 100.00% | 100.00% | 100.00% | 1.000 | 8.5 | 17.9 | 0% |
-| `dense_bge` | 300 | 38.00% | 64.58% | 20.00% | 70.00% | 31.11% | 1.000 | 0.7 | 154.3 | 0% |
-| `prism_bge_rerank` | 300 | 66.67% | 90.62% | 100.00% | 100.00% | 100.00% | 1.000 | 263.6 | 332.7 | 100% |
+| `bm25_lexical` | 300 | 41.00% | 69.79% | 30.00% | 70.00% | 42.00% | 1.000 | 1.6 | 2.3 | 0% |
+| `hybrid_lexical` | 300 | 41.67% | 70.83% | 36.25% | 76.25% | 49.14% | 1.000 | 7.4 | 8.6 | 0% |
+| `prism_lexical` | 300 | 66.67% | 90.62% | 73.96% | 54.58% | 62.81% | 0.740 | 7.1 | 11.6 | 0% |
+| `dense_bge` | 300 | 38.00% | 64.58% | 20.00% | 70.00% | 31.11% | 1.000 | 0.7 | 25.6 | 0% |
+| `prism_bge_rerank` | 300 | 66.67% | 90.62% | 73.96% | 54.58% | 62.81% | 0.740 | 277.7 | 367.4 | 100% |
 
 This is a retrieval/answer diagnostic under the shared deterministic closed-option rule, using real `BAAI/bge-small-en-v1.5` embeddings and `cross-encoder/ms-marco-MiniLM-L-6-v2` reranking; it is not the LLM Tier A benchmark and not an official score.
 
@@ -241,6 +223,20 @@ Scope: bounded held-out rows through FastAPI TestClient (in-process HTTP), actio
 | Internal latency p50 / p95 (ms) | 16926.0 / 19319.6 |
 
 Comparison note: Direct full 192-row artifact is results/persona_action_eval_qwen3_06b_full.json; this smoke verifies the FastAPI route and measures its added latency on a bounded slice.
+
+## Rule-hard paraphrase challenge, dev-only (`results/paraphrase_challenge_dev_qwen3_06b.json`)
+Scope: reduced dev-only paraphrase challenge on free-text queries; same persona events and closed-option answers as dev; not the frozen test protocol; split: `dev`; dataset: `data\paraphrase_dev.json` (sha256 `ce828093d34e499f...`); complete: `True`; answerer: `qwen3:0.6b`; embedder: `BAAI/bge-small-en-v1.5`; reranker: `cross-encoder/ms-marco-MiniLM-L-6-v2`; elapsed: 1018.0 s.
+
+| System | Questions | Accuracy | Delta vs rules_lexical (pp) | Answer in options | Abstain | Mean grounded docs | Total p50 ms | Total p95 ms | Retrieval p50 ms | LLM p50 ms | Fallback rate | Evidence valid |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `rules_lexical` | 75 | 22.67% | +0.00 | 64.00% | 100.00% | 0.92 | 12.2 | 29.8 | 12.2 | 0.0 | n/a | n/a |
+| `rules_bge` | 75 | 22.67% | +0.00 | 64.00% | 100.00% | 0.63 | 761.6 | 1901.6 | 761.6 | 0.0 | n/a | n/a |
+| `rag_lexical_llm` | 75 | 17.33% | -5.33 | 69.33% | 0.00% | 0.92 | 4163.9 | 4591.6 | 12.2 | 4151.7 | n/a | n/a |
+| `rag_bge_llm` | 75 | 20.00% | -2.67 | 68.00% | 0.00% | 0.63 | 4674.6 | 6170.7 | 761.6 | 3913.0 | n/a | n/a |
+| `small_model_no_rag` | 75 | 9.33% | -13.33 | 66.67% | 0.00% | 0.00 | 2954.5 | 3480.8 | 12.2 | 2942.4 | n/a | n/a |
+| `langgraph_bge_agent` | 75 | 21.33% | -1.33 | 64.00% | 90.67% | 0.63 | 6725.5 | 9302.8 | 761.6 | 5963.9 | 90.67% | 100.00% |
+
+Dev-only paraphrase challenge: visible query text omits dataset predicate identifiers, while persona events, natural-language answers/options and timestamps are preserved from dev. It is not the frozen test protocol and no test-split data is used.
 
 ## Inference API latency (`results/serve_latency.json`)
 Scope: in-process FastAPI TestClient, no network, no LLM; measures framework + logic only (1000 requests/case; target p95 ≤ 3000 ms).

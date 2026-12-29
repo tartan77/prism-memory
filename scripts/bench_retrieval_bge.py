@@ -67,21 +67,26 @@ def run(split: str = "test", limit: int | None = None, out: Path | None = None,
                 latency[system].append((time.perf_counter() - t0) * 1000.0)
                 public = {k: q[k] for k in ("query", "context", "as_of", "options", "type")}
                 pred = answer_rule(selected, public)
+                # Retrieval metrics score approved memories only. Raw-evidence
+                # fallback rows are retrieval-only context and must not inflate
+                # precision/recall as if they were approved memories.
+                grounded = [d for d in selected if not d.get("fallback")]
                 relevant = set(q["predicates"]) if q["type"] != "unanswerable" else set()
-                hit = {d["group"] for d in selected} & relevant
-                first = next((i for i, d in enumerate(selected, 1) if d["group"] in relevant), None)
+                hit = {d["group"] for d in grounded} & relevant
+                first = next((i for i, d in enumerate(grounded, 1) if d["group"] in relevant), None)
                 results.append({
                     "system": system, "mode": mode, "persona": persona["user_id"],
                     "question_id": q["id"], "type": q["type"], "expected": q["answer"],
-                    "answer": pred, "correct": pred == q["answer"], "returned": len(selected),
+                    "answer": pred, "correct": pred == q["answer"], "returned": len(grounded),
+                    "raw_fallback_returned": len(selected) - len(grounded),
                     "relevant_groups": len(relevant), "hits": len(hit),
-                    "precision": len(hit) / len(selected) if selected else 0.0,
+                    "precision": len(hit) / len(grounded) if grounded else 0.0,
                     "fixed_precision": len(hit) / 5.0,
                     "max_fixed_precision": min(len(relevant), 5) / 5.0,
                     "recall": len(hit) / len(relevant) if relevant else None,
                     "mrr": 1.0 / first if first else 0.0,
-                    "retrieved_ids": [d["id"] for d in selected],
-                    "reference_valid": all(bool(d["evidence"]) for d in selected),
+                    "retrieved_ids": [d["id"] for d in grounded],
+                    "reference_valid": all(bool(d["evidence"]) for d in grounded),
                     "reranker_used": bool(trace.get("reranker")),
                     "backend": trace.get("backend"),
                 })
@@ -105,6 +110,8 @@ def run(split: str = "test", limit: int | None = None, out: Path | None = None,
             "f1": round(2 * p * rec / (p + rec) if (p + rec) else 0.0, 6),
             "mrr": round(statistics.mean(x["mrr"] for x in rel), 6),
             "mean_returned": round(statistics.mean(x["returned"] for x in rows), 4),
+            "raw_fallback_returned_mean": round(statistics.mean(x.get("raw_fallback_returned", 0) for x in rows), 4),
+            "grounded_retrieval_only": True,
             "reference_nonempty": round(statistics.mean(x["reference_valid"] for x in rows), 6),
             "query_p50_ms": round(float(np.percentile(lat, 50)), 3),
             "query_p95_ms": round(float(np.percentile(lat, 95)), 3),

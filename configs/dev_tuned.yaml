@@ -1,0 +1,23 @@
+version: dev-tuned-2026-12-29-rejected
+status: rejected_reverted
+scope: post-freeze dev-only tuning; configs/frozen.yaml and frozen results are untouched
+comparison_threshold: 0.8
+conditional_threshold: 0.8
+promotion_threshold: 0.55
+contested_confidence_range: [0.45, 0.55]
+promotion_episodes: 3
+promotion_days: 2
+dev_split: data/dev.json
+dev_grid_summary:
+  archived_baseline: {bundle: 0.0, current: 0.8333, past: 0.9333, context: 1.0, all: 0.5733}
+  margin_0.55_changed_0.80: {bundle: 0.3333, current: 0.9167, past: 0.8000, context: 1.0, all: 0.6933}
+  margin_0.55_changed_0.50_aggressive: {bundle: 1.0, current: 1.0, past: 0.8, context: 1.0, all: 0.96}
+selection_note: >-
+  NOT SHIPPED. This file records a dev-only tuning attempt that was rejected
+  and reverted. The aggressive changed=0.50 variant regressed to 51.33% all /
+  8.33% bundle on fresh seed 2073. The conservative margin-0.55 variant reached
+  62.33% all / 33.33% bundle on fresh seed 2074 (baseline 61.00% / 25.00%) but
+  regressed on the original test split to 55.00% all / 83.33% current /
+  16.67% bundle (baseline 66.67% all / 90.62% current / 33.33% bundle). The
+  belief engine was reverted to the original behaviour; see
+  results/tuning/README.md for full evidence.

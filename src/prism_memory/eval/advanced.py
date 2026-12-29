@@ -208,9 +208,12 @@ def _score_variant(data: dict[str, Any], variant: str) -> tuple[dict[str, Any], 
             latencies.append((time.perf_counter() - t0) * 1000.0)
             public = {k: q[k] for k in ('query', 'context', 'as_of', 'options', 'type')}
             pred = answer_rule(selected, public)
+            # Score approved memories only; retrieval-only raw-evidence fallback
+            # rows are not approved memory and must not inflate P@5/Recall@5.
+            grounded = [d for d in selected if not d.get('fallback')]
             relevant = set(q['predicates']) if q['type'] != 'unanswerable' else set()
-            hit = {d['group'] for d in selected} & relevant
-            first = next((i for i, d in enumerate(selected, 1) if d['group'] in relevant), None)
+            hit = {d['group'] for d in grounded} & relevant
+            first = next((i for i, d in enumerate(grounded, 1) if d['group'] in relevant), None)
             rows.append({
                 'persona': persona['user_id'],
                 'question_id': q['id'],
@@ -218,13 +221,14 @@ def _score_variant(data: dict[str, Any], variant: str) -> tuple[dict[str, Any], 
                 'expected': q['answer'],
                 'answer': pred,
                 'correct': pred == q['answer'],
-                'returned': len(selected),
+                'returned': len(grounded),
+                'raw_fallback_returned': len(selected) - len(grounded),
                 'relevant_groups': len(relevant),
-                'precision': len(hit) / len(selected) if selected else 0.0,
+                'precision': len(hit) / len(grounded) if grounded else 0.0,
                 'fixed_precision': len(hit) / 5.0,
                 'recall': len(hit) / len(relevant) if relevant else None,
                 'mrr': 1.0 / first if first else 0.0,
-                'retrieved_ids': [d['id'] for d in selected],
+                'retrieved_ids': [d['id'] for d in grounded],
             })
 
     current = [r for r in rows if r['type'] == 'current']
@@ -249,6 +253,8 @@ def _score_variant(data: dict[str, Any], variant: str) -> tuple[dict[str, Any], 
         'f1': round(2 * p * rec / (p + rec) if (p + rec) else 0.0, 6),
         'mrr': round(statistics.mean(r['mrr'] for r in rel), 6),
         'mean_returned': round(statistics.mean(r['returned'] for r in rows), 4),
+        'raw_fallback_returned_mean': round(statistics.mean(r.get('raw_fallback_returned', 0) for r in rows), 4),
+        'grounded_retrieval_only': variant != 'with_raw_episode_fallback',
         'query_p95_ms': round(float(np.percentile(latencies, 95)), 3),
         'by_type': by_type,
     }

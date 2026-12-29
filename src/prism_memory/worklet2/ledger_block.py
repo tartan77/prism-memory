@@ -25,6 +25,24 @@ def _norm(value: Any) -> str:
     return text.strip("_")
 
 
+def _aliases(value: Any) -> set[str]:
+    norm = _norm(value)
+    if not norm:
+        return set()
+    out = {norm}
+    for prefix in ("contact_", "c_"):
+        if norm.startswith(prefix) and len(norm) > len(prefix):
+            out.add(norm[len(prefix):])
+    return out
+
+
+def _summary_aliases(summary: dict[str, Any]) -> set[str]:
+    out: set[str] = set()
+    for key in ("contact", "counterpart", "person"):
+        out |= _aliases(summary.get(key))
+    return out
+
+
 def build_contact_memory_context(store, subject, relationship, contact_ref, scopes, sensitivities, at_ms):
     """Return relationship level, anomaly protection and correction flags.
 
@@ -73,13 +91,28 @@ def build_contact_memory_context(store, subject, relationship, contact_ref, scop
 
     out["available"] = True
     out["schema_version"] = block.get("schema_version", out["schema_version"])
-    candidates = {_norm(rel)} if _norm(rel) else set()
+    relationship_candidates = _aliases(rel)
+    contact_candidates: set[str] = set()
     if contact_ref:
-        candidates.add(_norm(contact_ref))
-    summary = next(
-        (s for s in block.get("relationship_levels", []) if _norm(s.get("relationship")) in candidates),
-        None,
-    )
+        contact_candidates |= _aliases(contact_ref)
+    if isinstance(relationship, dict):
+        for key in ("name", "contact_ref", "counterpart"):
+            if relationship.get(key):
+                contact_candidates |= _aliases(relationship[key])
+    summaries = block.get("relationship_levels", []) or []
+    person_matches = [s for s in summaries if _summary_aliases(s) & contact_candidates]
+    if person_matches:
+        summary = person_matches[0]
+    else:
+        generic = [
+            s for s in summaries
+            if _norm(s.get("relationship")) in relationship_candidates
+            and (
+                not s.get("contact")
+                or _norm(s.get("contact")) == _norm(s.get("relationship"))
+            )
+        ]
+        summary = generic[0] if len(generic) == 1 else None
     if summary:
         level = summary.get("level", base["level"])
         out["relationship_level"] = {
@@ -103,8 +136,11 @@ def build_contact_memory_context(store, subject, relationship, contact_ref, scop
             k: summary.get(k)
             for k in (
                 "relationship",
+                "relationship_label",
+                "contact",
                 "level",
                 "effective_level",
+                "effective_relationship",
                 "anomaly",
                 "anomaly_kind",
                 "anomaly_tier",

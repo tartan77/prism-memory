@@ -1,4 +1,9 @@
 """Multi-memory retrieval and grounded-answer fallback checks."""
+import subprocess
+
+import pytest
+
+from prism_memory.eval import runner
 from prism_memory.eval.runner import ABSTAIN, answer_rule
 from prism_memory.retrieval.search import requested_groups, select_multi_memory
 
@@ -52,3 +57,28 @@ def test_bundle_answer_uses_belief_and_abstains_for_uncovered_fact():
         'type': 'bundle',
     }
     assert answer_rule(select_multi_memory(query['query'], docs, k=5), query) == 'no | ' + ABSTAIN
+
+
+def test_bundle_rule_abstains_when_paraphrase_omits_predicate_list():
+    docs = [_doc('b1', 'declines_calls_in_meetings', 'no')]
+    query = {
+        'query': 'In order, report whether the user currently turns down calls; drinks tea.',
+        'context': {},
+        'type': 'bundle',
+    }
+    assert answer_rule(select_multi_memory(query['query'], docs, k=5), query) == ABSTAIN
+
+
+def test_frozen_config_check_fails_closed_when_git_cannot_verify(monkeypatch):
+    def fail(*args, **kwargs):
+        raise subprocess.CalledProcessError(1, ['git', 'show'])
+
+    monkeypatch.setattr(runner.subprocess, 'run', fail)
+    with pytest.raises(RuntimeError, match='could not be verified'):
+        runner.verify('test')
+
+
+def test_frozen_config_check_fails_closed_on_empty_git_output(monkeypatch):
+    monkeypatch.setattr(runner.subprocess, 'run', lambda *a, **k: subprocess.CompletedProcess(a[0], 0, b'', b''))
+    with pytest.raises(RuntimeError, match='could not be verified'):
+        runner.verify('test')
