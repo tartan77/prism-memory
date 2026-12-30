@@ -86,6 +86,17 @@ Open `http://127.0.0.1:8000/learning-demo` and paste the printed owner token. Th
 
 `prism demo` and `/demo` remain available; the optional Streamlit client is separate and still untested. Neither learning UI changes Worklet 1/3 integration or the demo-video recordings.
 
+### Four-user synthetic demo (Aarav, Meera, Kabir, Ananya)
+
+A standalone local demo built from `data/personas_4_rich.json` shows all four users, their L1–L4 contacts, action prediction (`reply_now`, `wait`, `decline`, `propose_time`), feedback entry, persistence, and a visible learning curve:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m prism_memory.worklet2.mentor_demo
+```
+
+Open `http://127.0.0.1:8765` (or double-click `RUN_DEMO.bat` on Windows). Everything is synthetic; see [MENTOR_DEMO.md](MENTOR_DEMO.md) for the show order and honesty notes. The repo data covers L1–L3, and the demo clearly labels its extra L4 spam/scam examples. It predicts actions only, never drafts reply text, and keeps `authorization: not_determined_by_memory`.
+
 ## Reproduce measured diagnostics
 
 ```powershell

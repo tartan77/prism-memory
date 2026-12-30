@@ -9,10 +9,14 @@ Surfaces extra attributes on read without persisting or rewriting anything:
 
 Relationship levels
 -------------------
-L1 inner circle    mom / dad / parents / family / close friend -> strong affection
-L2 extended circle friend / friend-of-friend / colleague       -> a little affection
-L3 stranger/service stranger / unknown / delivery / service    -> no affection, verify first
-L4 spam/hostile    spam / promo / marketing / scam             -> never kept as a relationship
+L1 inner circle    mom / dad / close friend                         -> strong affection
+L2 extended circle friend / school friend / colleague / relative    -> a little affection
+L3 unknown/service family doctor / delivery partner / unknown        -> no affection, verify first
+L4 spam/hostile    spam / scam                                      -> never kept as a relationship
+
+Only this fixed label vocabulary is recognized (whole labels, ignoring case,
+spaces and hyphens). ``delivery_person`` is mapped to ``delivery_partner`` and
+any other value becomes the L3 ``unknown`` label.
 
 Anomaly protection
 ------------------
@@ -65,9 +69,9 @@ LEVEL_DEFS: dict[str, dict[str, Any]] = {
         'explicit_change_required': True,
         'long_term_memory_policy': 'keep_long_term; change_only_by_explicit_user; anomalies_short_term_only',
         'handling': (
-            'Extended circle (friend / friend-of-friend / colleague): normal handling with a little '
-            'affection; transient conflicts or missed calls stay short-term anomalies and never '
-            'change the relationship level.'
+            'Extended circle (friend / school friend / colleague / relative): normal handling with '
+            'a little affection; transient conflicts or missed calls stay short-term anomalies and '
+            'never change the relationship level.'
         ),
     },
     'L3': {
@@ -78,8 +82,9 @@ LEVEL_DEFS: dict[str, dict[str, Any]] = {
         'explicit_change_required': True,
         'long_term_memory_policy': 'short_term_only; verify_before_trust; promote_only_by_explicit_user',
         'handling': (
-            'Stranger/service: verify before trusting; keep only short-term episodic evidence; '
-            'promote to a real relationship only when the user explicitly says so.'
+            'Unknown/service (family doctor / delivery partner / unknown): verify before trusting; '
+            'keep only short-term episodic evidence; promote to a real relationship only when the '
+            'user explicitly says so.'
         ),
     },
     'L4': {
@@ -96,32 +101,24 @@ LEVEL_DEFS: dict[str, dict[str, Any]] = {
     },
 }
 
-# Labels are matched as whole normalized labels, never single words inside a
-# compound label (so "delivery partner" and "ex-wife" are not L1).
-_L1_WORDS = {
-    'mom', 'mother', 'mum', 'maa', 'amma', 'dad', 'father', 'papa', 'appa',
-    'parent', 'parents', 'family', 'family_member', 'family_members',
-    'grandma', 'grandpa', 'grandmother', 'grandfather', 'aunt', 'uncle',
-    'sibling', 'brother', 'sister', 'spouse', 'wife', 'husband', 'partner',
-    'child', 'son', 'daughter', 'guardian',
-    'close_friend', 'close_friends', 'best_friend', 'best_friends', 'bestie',
-    'boyfriend', 'girlfriend', 'fiance', 'fiancee', 'inner_circle',
+# One fixed relationship label vocabulary, matched as whole normalized labels
+# only (never single words inside a compound label). Anything else is `unknown`.
+RELATIONSHIP_LABELS = {
+    'mom': 'L1',
+    'dad': 'L1',
+    'close_friend': 'L1',
+    'friend': 'L2',
+    'school_friend': 'L2',
+    'colleague': 'L2',
+    'relative': 'L2',
+    'family_doctor': 'L3',
+    'delivery_partner': 'L3',
+    'unknown': 'L3',
+    'spam': 'L4',
+    'scam': 'L4',
 }
-_L4_WORDS = {
-    'spam', 'spammer', 'promo', 'promotion', 'promotions', 'marketing', 'marketer',
-    'advertisement', 'telemarketer', 'telemarketing', 'scam', 'scammer', 'fraud',
-    'phishing', 'prank', 'blocked', 'harasser', 'harassment', 'hostile', 'unsolicited',
-}
-_L2_WORDS = {
-    'friend', 'friends', 'friend_of_friend', 'friends_of_friends', 'fof', 'colleague',
-    'colleagues', 'coworker', 'coworkers', 'co_worker', 'classmate', 'classmates',
-    'teammate', 'teammates', 'acquaintance', 'neighbour', 'neighbor', 'mentor',
-    'batchmate', 'extended_circle', 'manager', 'boss', 'roommate', 'roommates',
-}
-_L3_WORDS = {
-    'stranger', 'strangers', 'unknown', 'service', 'delivery_person', 'delivery',
-    'courier', 'vendor', 'support', 'other', 'guest', 'visitor', 'unknown_number',
-    'new_contact', 'contact', 'stranger_or_service',
+_LABEL_ALIASES = {
+    'delivery_person': 'delivery_partner',
 }
 
 _CONFLICT_KEYWORDS = (
@@ -132,7 +129,7 @@ _CONFLICT_KEYWORDS = (
 )
 _NEG_RELATION_VALUES = {
     'not_friend', 'no_longer_friend', 'unfriend', 'unfriended', 'removed', 'ended',
-    'blocked', 'stranger', 'former_friend', 'ex_friend', 'ex', 'false', 'no', 'none',
+    'blocked', 'former_friend', 'ex_friend', 'ex', 'false', 'no', 'none',
 }
 _CHANGE_PREDICATE_KEYS = (
     'relationship_status', 'friend_status', 'relation_status', 'contact_status',
@@ -150,20 +147,19 @@ def _norm(value: Any) -> str:
 
 
 def relationship_level(relationship: Any) -> dict[str, Any]:
-    """Classify a whole relationship label into L1-L4 with handling metadata."""
-    raw = relationship if relationship is None else str(relationship)
+    """Classify a whole relationship label into L1-L4 with handling metadata.
+
+    Only the fixed vocabulary in ``RELATIONSHIP_LABELS`` is recognized; matching
+    ignores case, spaces and hyphens because the label is normalized first.
+    ``delivery_person`` is aliased to ``delivery_partner``. Every other value
+    becomes the L3 ``unknown`` label.
+    """
     key = _norm(relationship)
-    if not key:
-        level = 'L3'
-    elif key in _L1_WORDS:
-        level = 'L1'
-    elif key in _L4_WORDS:
-        level = 'L4'
-    elif key in _L2_WORDS:
-        level = 'L2'
-    else:
-        level = 'L3'
-    return {'relationship': raw, 'level': level, **LEVEL_DEFS[level]}
+    key = _LABEL_ALIASES.get(key, key)
+    if key not in RELATIONSHIP_LABELS:
+        key = 'unknown'
+    level = RELATIONSHIP_LABELS[key]
+    return {'relationship': key, 'level': level, **LEVEL_DEFS[level]}
 
 
 def _parse_dt(value: Any) -> datetime | None:
@@ -363,8 +359,9 @@ def _build_relationship_summaries(
             (priority, _parse_dt(ev.get('observed_at')) or datetime.min.replace(tzinfo=timezone.utc), idx, label)
             for ev, label, priority, idx in entries if label
         ]
-        base_label = max(label_candidates)[3] if label_candidates else person
-        info = relationship_level(base_label)
+        raw_base_label = max(label_candidates)[3] if label_candidates else person
+        info = relationship_level(raw_base_label)
+        base_label = info['relationship']
         level = info['level']
 
         status_entries = [
@@ -389,13 +386,14 @@ def _build_relationship_summaries(
                 or _is_negative_relationship_value(value)
             )
             if is_negative:
-                value_level = relationship_level(value)['level'] if value else 'L3'
-                effective_level = 'L4' if value and value_level == 'L4' else 'L3'
-                effective_label = value or 'removed'
+                value_info = relationship_level(value or 'unknown')
+                effective_label = value_info['relationship']
+                effective_level = 'L4' if value and value_info['level'] == 'L4' else 'L3'
             else:
                 candidate = value if value and value not in _NON_LABEL_VALUES else base_label
-                effective_label = candidate or base_label
-                effective_level = relationship_level(effective_label)['level']
+                candidate_info = relationship_level(candidate or base_label)
+                effective_label = candidate_info['relationship']
+                effective_level = candidate_info['level']
             relationship_memory_changed = effective_level != level
             if relationship_memory_changed:
                 changed_evidence_ids_for_person = [latest_ev['id']]
@@ -595,12 +593,13 @@ def build_memory_block(
             rel_summary = matched[0]
         else:
             rel_summary = summary_by_person.get(primary_rel) if primary_rel else None
+        level_info = relationship_level(primary_rel) if primary_rel else None
+        canonical_rel = level_info['relationship'] if level_info else None
         is_anomaly = any(eid in anomaly_evidence_ids for eid in (b.get('evidence_ids') or []))
         working = b.get('memory_type') == 'working'
         expires_at = None
         if working and anchor is not None:
             expires_at = _iso(anchor.replace(microsecond=0) + timedelta(seconds=WORKING_TTL_SECONDS))
-        level_info = relationship_level(primary_rel) if primary_rel else None
         conflicts_with = sorted({
             x.get('memory_id') for x in (b.get('exceptions') or [])
             if isinstance(x, dict) and x.get('memory_id')
@@ -625,7 +624,7 @@ def build_memory_block(
             'expires_at': expires_at,
             'conflicts_with': conflicts_with,
             'supersedes': sorted({eid for e in evs if e.get('supersede') for eid in (e.get('source_event_ids') or [])}),
-            'relationship': primary_rel,
+            'relationship': canonical_rel,
             'relationship_contact': (
                 rel_summary['contact'] if rel_summary else (sorted(belief_persons)[0] if len(belief_persons) == 1 else None)
             ),

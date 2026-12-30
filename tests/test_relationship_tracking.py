@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from prism_memory.memory_block import build_memory_block, relationship_level
+from prism_memory.memory_block import build_memory_block
 from prism_memory.schema.models import Claim, Observation
 from prism_memory.storage.store import Store
 from prism_memory.worklet2.persona_store import DAY, PersonaStore
@@ -109,23 +109,6 @@ def _top(prediction):
     return actions[0]["action"] if actions else None
 
 
-@pytest.mark.parametrize("label", [
-    "delivery partner", "delivery_partner", "business partner", "family doctor",
-    "ex boyfriend", "ex-boyfriend", "ex-wife", "ex_wife",
-])
-def test_compound_labels_with_whole_words_are_not_l1(label):
-    assert relationship_level(label)["level"] != "L1"
-
-
-@pytest.mark.parametrize("label,level", [
-    ("Amma", "L1"), ("Appa", "L1"), ("grandma", "L1"), ("grandpa", "L1"),
-    ("aunt", "L1"), ("uncle", "L1"),
-    ("manager", "L2"), ("boss", "L2"), ("roommate", "L2"),
-])
-def test_family_aliases_and_extended_circle_labels(label, level):
-    assert relationship_level(label)["level"] == level
-
-
 def test_named_contact_with_relationship_is_one_entry(tmp_path):
     store = Store(tmp_path / "one-entry.sqlite")
     try:
@@ -180,8 +163,8 @@ def test_latest_explicit_statement_wins_both_directions(tmp_path):
                            source="user_correction")
         _seed_relationship(store, "sam-3", "Sam", "friend", "friend", at_ms=NOW - 1 * DAY,
                            source="user_correction")
-        _seed_relationship(store, "bob-1", "Bob", "stranger", "stranger", at_ms=NOW - 3 * DAY)
-        _seed_relationship(store, "bob-2", "Bob", "close_friend", "close_friend", at_ms=NOW - 1 * DAY,
+        _seed_relationship(store, "bob-1", "Bob", "unknown", "unknown", at_ms=NOW - 3 * DAY)
+        _seed_relationship(store, "bob-2", "Bob", "close friend", "close friend", at_ms=NOW - 1 * DAY,
                            source="user_correction")
         block = build_memory_block(store, "u1", ["general"], ["general"], owner=True)
         sam = _person(block, "sam")
@@ -190,24 +173,6 @@ def test_latest_explicit_statement_wins_both_directions(tmp_path):
         assert sam["relationship_memory_changed"] is False
         assert sam["anomaly"] is False
         assert bob["effective_level"] == "L1"
-    finally:
-        store.close()
-
-
-@pytest.mark.parametrize("label", ["complex_but_close", "flex_time_friend"])
-def test_ex_substring_labels_do_not_count_as_removal(tmp_path, label):
-    store = Store(tmp_path / f"{label}.sqlite")
-    try:
-        store.ingest(_obs(
-            "seed",
-            [_claim("relationship_status", label)],
-            {"relationship": label, "counterpart": "Sam"},
-        ), "seed")
-        block = build_memory_block(store, "u1", ["general"], ["general"], owner=True)
-        summary = _person(block, "sam")
-        assert summary["relationship_memory_changed"] is False
-        assert summary["explicit_change_evidence_ids"] == []
-        assert summary["effective_level"] == summary["level"]
     finally:
         store.close()
 
@@ -270,13 +235,13 @@ def test_worklet2_per_person_correction_and_toggle_predictions():
         engine.store.store.close()
 
 
-def test_worklet2_stranger_to_close_friend_uses_latest_statement():
+def test_worklet2_unknown_to_close_friend_uses_latest_statement():
     engine = _engine()
     try:
         ledger = engine.store.store
         _pattern(ledger, "call_action_friend", "reply_now", at_ms=NOW - 15 * DAY)
-        _seed_relationship(ledger, "bob-stranger", "Bob", "stranger", "stranger", at_ms=NOW - 10 * DAY)
-        _seed_relationship(ledger, "bob-close", "Bob", "close_friend", "close_friend", at_ms=NOW - 5 * DAY,
+        _seed_relationship(ledger, "bob-unknown", "Bob", "unknown", "unknown", at_ms=NOW - 10 * DAY)
+        _seed_relationship(ledger, "bob-close", "Bob", "close friend", "close friend", at_ms=NOW - 5 * DAY,
                            source="user_correction")
         decision = _run(engine, NOW, "c_bob", "friend", "bob-close-check")
         assert decision["memory_block"]["effective_level"] == "L1"
@@ -286,7 +251,7 @@ def test_worklet2_stranger_to_close_friend_uses_latest_statement():
 
 
 @pytest.mark.parametrize("relationship,level,counterpart,hint,pattern", [
-    ("family", "L1", "Mom", "family", "call_action_family"),
+    ("close_friend", "L1", "Sam", "friend", "call_action_friend"),
     ("friend", "L2", "Sam", "friend", "call_action_friend"),
 ])
 def test_worklet2_declined_call_is_anomaly_and_does_not_change_prediction(
@@ -317,11 +282,35 @@ def test_worklet2_declined_call_is_anomaly_and_does_not_change_prediction(
         engine.store.store.close()
 
 
+@pytest.mark.parametrize("relationship,label,level", [
+    ("mom", "mom", "L1"),
+    ("dad", "dad", "L1"),
+    ("close friend", "close_friend", "L1"),
+    ("delivery_person", "delivery_partner", "L3"),
+    ("business partner", "unknown", "L3"),
+])
+def test_summaries_expose_fixed_canonical_labels(tmp_path, relationship, label, level):
+    store = Store(tmp_path / "canonical.sqlite")
+    try:
+        _seed_relationship(store, "sam-1", "Sam", relationship, relationship, at_ms=NOW - DAY)
+        block = build_memory_block(store, "u1", ["general"], ["general"], owner=True)
+        summary = _person(block, "sam")
+        assert summary["relationship"] == label
+        assert summary["relationship_label"] == label
+        assert summary["level"] == level
+    finally:
+        store.close()
+
+
 @pytest.mark.parametrize("label,expected", [
-    ("delivery partner", None), ("business partner", None), ("family doctor", None),
-    ("ex boyfriend", None), ("ex-wife", None),
-    ("Amma", "L1"), ("Appa", "L1"), ("grandma", "L1"), ("grandpa", "L1"), ("aunt", "L1"), ("uncle", "L1"),
-    ("manager", "L2"), ("boss", "L2"), ("roommate", "L2"),
+    ("mom", "L1"), ("dad", "L1"), ("close friend", "L1"), ("close_friend", "L1"),
+    ("Close-Friend", "L1"),
+    ("friend", "L2"), ("school_friend", "L2"), ("school friend", "L2"),
+    ("colleague", "L2"), ("relative", "L2"),
+    ("family_doctor", "L3"), ("family doctor", "L3"), ("delivery_partner", "L3"),
+    ("delivery partner", "L3"), ("delivery_person", "L3"), ("unknown", "L3"),
+    ("spam", "L4"), ("scam", "L4"),
+    ("business partner", "L3"),
 ])
 def test_worklet2_static_label_levels_and_prediction_unchanged(label, expected):
     engine = _engine()
@@ -334,32 +323,8 @@ def test_worklet2_static_label_levels_and_prediction_unchanged(label, expected):
             ms=NOW - 5 * DAY,
         ), "static-label")
         decision = _run(engine, NOW, "c_sam", "friend", "static-" + label.replace(" ", "_"))
-        level = decision["memory_block"]["relationship_level"]["level"]
-        if expected is None:
-            assert level != "L1"
-        else:
-            assert level == expected
+        assert decision["memory_block"]["relationship_level"]["level"] == expected
         assert decision["memory_block"]["relationship_memory_changed"] is False
         assert decision["prediction"]["action_status"] == "abstained"
-    finally:
-        engine.store.store.close()
-
-
-@pytest.mark.parametrize("label", ["complex_but_close", "flex_time_friend"])
-def test_worklet2_ex_substring_labels_do_not_block_prediction(label):
-    engine = _engine()
-    try:
-        ledger = engine.store.store
-        _pattern(ledger, "call_action_friend", "reply_now", at_ms=NOW - 15 * DAY)
-        store_obs = _obs(
-            "label-seed",
-            [_claim("relationship_status", label)],
-            {"relationship": label, "counterpart": "Sam"},
-            ms=NOW - 5 * DAY,
-        )
-        ledger.ingest(store_obs, "label-seed")
-        decision = _run(engine, NOW, "c_sam", "friend", "label-" + label)
-        assert decision["memory_block"]["relationship_memory_changed"] is False
-        assert _top(decision["prediction"]) == "answer_call"
     finally:
         engine.store.store.close()

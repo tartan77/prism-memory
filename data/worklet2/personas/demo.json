@@ -22,6 +22,6 @@
     ["c_arjun", "free", "answer_call", 5], ["c_arjun", "meeting", "ignore_call", 3], ["c_arjun", "busy", "defer_call", 3],
     ["c_neha", "free", "answer_call", 3], ["c_neha", "meeting", "decline_call", 2], ["c_neha", "busy", "defer_call", 3],
     ["c_ravi", "free", "answer_call", 2], ["c_ravi", "busy", "ignore_call", 2],
-    ["stranger", "free", "ignore_call", 4], ["stranger", "meeting", "ignore_call", 3], ["spam", "free", "decline_call", 4], ["spam", "meeting", "decline_call", 2]
+    ["unknown", "free", "ignore_call", 4], ["unknown", "meeting", "ignore_call", 3], ["spam", "free", "decline_call", 4], ["spam", "meeting", "decline_call", 2]
   ]
 }
