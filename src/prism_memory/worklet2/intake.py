@@ -47,6 +47,15 @@ class Situation:
     verification: str = "unknown"
     call_ref: str | None = None
     lifecycle: str | None = None
+    call_started_ms: int | None = None
+    call_answered_ms: int | None = None
+    call_ended_ms: int | None = None
+    call_duration_ms: int | None = None
+    earlier_calls_24h: int | None = None
+    earlier_missed_24h: int | None = None
+    calls_back_ref: str | None = None
+    time_to_response_ms: int | None = None
+    detection_source: str | None = None
     suspected_spam: bool = False
     promotion: bool = False
     sensitivity: dict = field(default_factory=lambda: {"assessment_status": "not_checked"})
@@ -249,8 +258,27 @@ def situation(doc):
     call = obs.get("call_event")
     if call:
         s.call_ref, s.lifecycle = call["call_ref"], call["lifecycle"]
+        s.call_started_ms = call.get("started_at_unix_ms", call.get("event_at_unix_ms"))
+        s.call_answered_ms = call.get("answered_at_unix_ms")
+        s.call_ended_ms = call.get("ended_at_unix_ms")
+        s.call_duration_ms = call.get("duration_ms")
+        s.earlier_calls_24h = call.get("earlier_calls_24h")
+        s.earlier_missed_24h = call.get("earlier_missed_24h")
+        s.calls_back_ref = call.get("calls_back_ref")
+        s.time_to_response_ms = call.get("time_to_response_ms")
+        s.detection_source = call.get("detection_source")
         add("call_event.lifecycle", s.lifecycle)
         add("call_event.direction", call["direction"])
+        for path, value in (("call_event.started_at_unix_ms", s.call_started_ms),
+                            ("call_event.answered_at_unix_ms", s.call_answered_ms),
+                            ("call_event.ended_at_unix_ms", s.call_ended_ms),
+                            ("call_event.duration_ms", s.call_duration_ms),
+                            ("call_event.earlier_calls_24h", s.earlier_calls_24h),
+                            ("call_event.earlier_missed_24h", s.earlier_missed_24h),
+                            ("call_event.calls_back_ref", s.calls_back_ref),
+                            ("call_event.time_to_response_ms", s.time_to_response_ms),
+                            ("call_event.detection_source", s.detection_source)):
+            add(path, value, call.get("event_at_unix_ms", s.occurred_ms))
     s.suspected_spam = t.get("event_subtype") in ("suspected_spam", "spam")
     add("trigger_event.event_subtype", t.get("event_subtype"))
     note = obs.get("notification")

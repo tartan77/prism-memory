@@ -1,0 +1,356 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prism.perception/schemas/prism_semantic_interpretation.schema.json",
+  "title": "PRISM Semantic Interpretation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "source",
+    "time_window",
+    "activity_understanding",
+    "emotional_understanding",
+    "behavioural_understanding",
+    "contextual_interpretation",
+    "baseline_comparison",
+    "evidence",
+    "uncertainty",
+    "memory_candidates",
+    "overall_confidence"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "source": {
+      "const": "android_perception"
+    },
+    "time_window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "end",
+        "duration_seconds"
+      ],
+      "properties": {
+        "start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "end": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "duration_seconds": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "activity_understanding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "primary_activity",
+        "secondary_activities",
+        "activity_category",
+        "confidence",
+        "reasoning"
+      ],
+      "properties": {
+        "primary_activity": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "secondary_activities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "activity_category": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidence"
+        },
+        "reasoning": {
+          "type": "string"
+        }
+      }
+    },
+    "emotional_understanding": {
+      "description": "Emotion is not inferred from current phone or wearable signals; populate only after explicit emotional self-report is available.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "possible_emotion",
+        "other_possible_emotions",
+        "confidence",
+        "intensity",
+        "reasoning"
+      ],
+      "properties": {
+        "possible_emotion": {
+          "const": null
+        },
+        "other_possible_emotions": {
+          "type": "array",
+          "maxItems": 0
+        },
+        "confidence": {
+          "const": 0
+        },
+        "intensity": {
+          "const": "unknown"
+        },
+        "reasoning": {
+          "type": "string"
+        }
+      }
+    },
+    "behavioural_understanding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "observed_behaviour",
+        "behavioural_pattern",
+        "confidence"
+      ],
+      "properties": {
+        "observed_behaviour": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "behavioural_pattern": {
+          "type": "string"
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidence"
+        }
+      }
+    },
+    "contextual_interpretation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "current_context",
+        "possible_trigger",
+        "alternative_explanations"
+      ],
+      "properties": {
+        "current_context": {
+          "type": "string"
+        },
+        "possible_trigger": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "alternative_explanations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "baseline_comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "available",
+        "deviations",
+        "behavioural_change"
+      ],
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "deviations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "signal",
+              "change",
+              "significance"
+            ],
+            "properties": {
+              "signal": {
+                "type": "string"
+              },
+              "change": {
+                "type": "string"
+              },
+              "significance": {
+                "enum": [
+                  "low",
+                  "moderate",
+                  "high",
+                  "unknown"
+                ]
+              }
+            }
+          }
+        },
+        "behavioural_change": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "available": {
+                "const": false
+              }
+            },
+            "required": [
+              "available"
+            ]
+          },
+          "then": {
+            "properties": {
+              "deviations": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "signal",
+          "observation",
+          "source_module",
+          "supports"
+        ],
+        "properties": {
+          "signal": {
+            "type": "string"
+          },
+          "observation": {
+            "type": "string"
+          },
+          "source_module": {
+            "type": "string"
+          },
+          "supports": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "uncertainty": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "missing_information",
+        "missing_signals"
+      ],
+      "properties": {
+        "level": {
+          "enum": [
+            "unknown",
+            "low",
+            "moderate",
+            "high"
+          ]
+        },
+        "missing_information": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "missing_signals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "signal",
+              "source_module",
+              "status",
+              "reason"
+            ],
+            "properties": {
+              "signal": {
+                "type": "string",
+                "minLength": 1
+              },
+              "source_module": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "const": "missing"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "memory_candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "observation",
+          "type",
+          "confidence",
+          "requires_confirmation"
+        ],
+        "properties": {
+          "observation": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "confidence": {
+            "$ref": "#/$defs/confidence"
+          },
+          "requires_confirmation": {
+            "const": true
+          }
+        }
+      }
+    },
+    "overall_confidence": {
+      "$ref": "#/$defs/confidence"
+    }
+  },
+  "$defs": {
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    }
+  }
+}

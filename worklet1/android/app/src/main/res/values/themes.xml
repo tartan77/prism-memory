@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="prism_window">#F4F4F6</color>
+    <color name="prism_icon_bg">#0381FE</color>
+    <style name="Theme.Prism" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/prism_window</item>
+        <item name="android:colorAccent">#0072DE</item>
+    </style>
+</resources>

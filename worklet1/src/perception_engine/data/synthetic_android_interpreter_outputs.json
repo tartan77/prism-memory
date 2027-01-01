@@ -1,0 +1,47 @@
+{
+  "window_start": "2026-12-15T10:00:00+05:30",
+  "window_end": "2026-12-15T10:00:30+05:30",
+  "interpreter_outputs": {
+    "movement": {
+      "activity": "stationary",
+      "movement_detected": false,
+      "step_count": 0,
+      "confidence": 0.91,
+      "availability": "available"
+    },
+    "device_usage": {
+      "screen_state": "on",
+      "screen_interactions": 38,
+      "app_switches": 14,
+      "foreground_duration_seconds": 27,
+      "availability": "available"
+    },
+    "communication": {
+      "notification_count": 12,
+      "call_active": false,
+      "communication_events": 12,
+      "availability": "available"
+    },
+    "physiology": {
+      "heart_rate_bpm": 96,
+      "hrv_ms": 31,
+      "availability": "available",
+      "measurement_note": "Synthetic values for pipeline testing only"
+    },
+    "sleep_rest": {
+      "status": "not_assessed",
+      "availability": "temporarily_missing"
+    },
+    "mobility": {
+      "location_available": false,
+      "significant_motion": false,
+      "availability": "temporarily_missing"
+    },
+    "environment": {
+      "light_lux": 320,
+      "ambient_temperature_c": 25.5,
+      "noise_level": null,
+      "availability": "available"
+    }
+  }
+}

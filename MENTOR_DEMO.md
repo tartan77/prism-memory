@@ -42,3 +42,4 @@ Press **Reset demo data** first. Pick the user at the top.
 - A call-back/message after a missed or declined call is a deferral, not ignoring; "not seen" never trains a habit. Short vs long answered calls and call-back speed are recorded detail/hints, not new predicted actions.
 - Worklet 3 is not integrated here: the demo stops at an advisory response with `authorization: not_determined_by_memory`.
 - Full rule explanation for the mentor: [docs/RULE_BASED_APPROACH.md](docs/RULE_BASED_APPROACH.md).
+- The separate joined Worklet 1 → 2 → 3 demo is `RUN_INTEGRATION.bat` (terminal) and the read-only integration dashboard via `python -m uvicorn prism_memory.integration.api:app --port 8030`; its phone events are synthetic and the Worklet 3 endpoint is optional with a clearly labelled stand-in. See [docs/INTEGRATION_W1_W2_W3.md](docs/INTEGRATION_W1_W2_W3.md).

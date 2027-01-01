@@ -1,0 +1,430 @@
+{
+  "session_id": "demo-session",
+  "window_start": "2026-12-30T10:00:30Z",
+  "window_end": "2026-12-30T10:01:00Z",
+  "reasoning_status": "not_completed",
+  "summary": "Walking, screen on, using social apps.",
+  "inferences": [
+    {
+      "label": "activity",
+      "confidence": 0.85,
+      "description": "Walking, screen on, using social apps."
+    }
+  ],
+  "uncertainties": [
+    "activity_summary missing: No valid event for this signal arrived in the window.",
+    "device_orientation missing: No valid event for this signal arrived in the window.",
+    "gyroscope missing: No valid event for this signal arrived in the window.",
+    "significant_motion missing: No valid event for this signal arrived in the window.",
+    "step_count missing: No valid event for this signal arrived in the window.",
+    "step_detector missing: No valid event for this signal arrived in the window.",
+    "steps missing: No valid event for this signal arrived in the window.",
+    "wearable_accelerometer missing: No valid event for this signal arrived in the window.",
+    "wearable_gyroscope missing: No valid event for this signal arrived in the window.",
+    "app_switches missing: No valid event for this signal arrived in the window.",
+    "screen_interaction missing: No valid event for this signal arrived in the window.",
+    "call_event missing: No valid event for this signal arrived in the window.",
+    "call_state missing: No valid event for this signal arrived in the window.",
+    "communication_app_event missing: No valid event for this signal arrived in the window.",
+    "notification_event missing: No valid event for this signal arrived in the window.",
+    "bvp missing: No valid event for this signal arrived in the window.",
+    "ecg missing: No valid event for this signal arrived in the window.",
+    "eda missing: No valid event for this signal arrived in the window.",
+    "emg missing: No valid event for this signal arrived in the window.",
+    "heart_rate missing: No valid event for this signal arrived in the window.",
+    "hrv missing: No valid event for this signal arrived in the window.",
+    "oxygen_saturation missing: No valid event for this signal arrived in the window.",
+    "respiration_rate missing: No valid event for this signal arrived in the window.",
+    "skin_temperature missing: No valid event for this signal arrived in the window.",
+    "spo2 missing: No valid event for this signal arrived in the window.",
+    "temperature missing: No valid event for this signal arrived in the window.",
+    "heart_rate missing: No valid event for this signal arrived in the window.",
+    "sleep_record missing: No valid event for this signal arrived in the window.",
+    "sleep_state missing: No valid event for this signal arrived in the window.",
+    "sleep_summary missing: No valid event for this signal arrived in the window.",
+    "step_count missing: No valid event for this signal arrived in the window.",
+    "wearable_sleep missing: No valid event for this signal arrived in the window.",
+    "location missing: No valid event for this signal arrived in the window.",
+    "location_context missing: No valid event for this signal arrived in the window.",
+    "network_connectivity missing: No valid event for this signal arrived in the window.",
+    "significant_motion missing: No valid event for this signal arrived in the window.",
+    "ambient_temperature missing: No valid event for this signal arrived in the window.",
+    "humidity missing: No valid event for this signal arrived in the window.",
+    "light missing: No valid event for this signal arrived in the window.",
+    "noise missing: No valid event for this signal arrived in the window.",
+    "room_occupancy missing: No valid event for this signal arrived in the window."
+  ],
+  "factors": {
+    "movement": {
+      "state": "walking",
+      "status": "observed",
+      "confidence": 0.85
+    },
+    "device_usage": {
+      "state": "screen_active",
+      "status": "observed",
+      "confidence": 0.7
+    },
+    "communication": {
+      "state": "unknown",
+      "status": "unavailable",
+      "confidence": null
+    },
+    "physiology": {
+      "state": "unknown",
+      "status": "unavailable",
+      "confidence": null
+    },
+    "sleep_rest": {
+      "state": "unknown",
+      "status": "observed",
+      "confidence": null
+    },
+    "mobility": {
+      "state": "unknown",
+      "status": "unavailable",
+      "confidence": null
+    },
+    "environment": {
+      "state": "unknown",
+      "status": "unavailable",
+      "confidence": null
+    }
+  },
+  "suggestions": [
+    {
+      "kind": "look_up",
+      "text": "You are walking with the screen on. Look up while you walk.",
+      "confidence": 0.7
+    }
+  ],
+  "processed_at": "2026-12-30T10:01:05Z",
+  "pending_windows": 0,
+  "semantic": {
+    "schema_version": "1.0",
+    "source": "android_perception",
+    "time_window": {
+      "start": "2026-12-30T10:00:30Z",
+      "end": "2026-12-30T10:01:00Z",
+      "duration_seconds": 30
+    },
+    "activity_understanding": {
+      "primary_activity": "Walking, screen on, using social apps.",
+      "secondary_activities": [
+        "screen on",
+        "using social apps"
+      ],
+      "activity_category": "walking",
+      "confidence": 0.85,
+      "reasoning": "Stated by the rule-based interpreters."
+    },
+    "emotional_understanding": {
+      "possible_emotion": null,
+      "other_possible_emotions": [],
+      "confidence": 0,
+      "intensity": "unknown",
+      "reasoning": "Emotion is not inferred from the available sensor signals."
+    },
+    "behavioural_understanding": {
+      "observed_behaviour": [],
+      "behavioural_pattern": "No semantic pattern was produced.",
+      "confidence": 0
+    },
+    "contextual_interpretation": {
+      "current_context": "Walking, screen on, using social apps.",
+      "possible_trigger": null,
+      "alternative_explanations": []
+    },
+    "baseline_comparison": {
+      "available": false,
+      "deviations": [],
+      "behavioural_change": "Comparable baseline unavailable."
+    },
+    "evidence": [
+      {
+        "signal": "accelerometer",
+        "observation": "{'samples': 600}",
+        "source_module": "movement_interpreter",
+        "supports": []
+      },
+      {
+        "signal": "activity_recognition",
+        "observation": "{'latest': 'walking', 'steps': 38}",
+        "source_module": "movement_interpreter",
+        "supports": []
+      },
+      {
+        "signal": "screen_state",
+        "observation": "{'latest': True}",
+        "source_module": "device_usage_interpreter",
+        "supports": []
+      },
+      {
+        "signal": "foreground_app_usage",
+        "observation": "{'seconds_by_category': {'social': 22.0}}",
+        "source_module": "device_usage_interpreter",
+        "supports": []
+      },
+      {
+        "signal": "screen_state",
+        "observation": "{'latest': True}",
+        "source_module": "sleep_rest_interpreter",
+        "supports": []
+      }
+    ],
+    "uncertainty": {
+      "level": "moderate",
+      "missing_information": [],
+      "missing_signals": [
+        {
+          "signal": "activity_summary",
+          "source_module": "movement",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "device_orientation",
+          "source_module": "movement",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "gyroscope",
+          "source_module": "movement",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "significant_motion",
+          "source_module": "movement",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "step_count",
+          "source_module": "movement",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "step_detector",
+          "source_module": "movement",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "steps",
+          "source_module": "movement",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "wearable_accelerometer",
+          "source_module": "movement",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "wearable_gyroscope",
+          "source_module": "movement",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "app_switches",
+          "source_module": "device_usage",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "screen_interaction",
+          "source_module": "device_usage",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "call_event",
+          "source_module": "communication",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "call_state",
+          "source_module": "communication",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "communication_app_event",
+          "source_module": "communication",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "notification_event",
+          "source_module": "communication",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "bvp",
+          "source_module": "physiology",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "ecg",
+          "source_module": "physiology",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "eda",
+          "source_module": "physiology",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "emg",
+          "source_module": "physiology",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "heart_rate",
+          "source_module": "physiology",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "hrv",
+          "source_module": "physiology",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "oxygen_saturation",
+          "source_module": "physiology",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "respiration_rate",
+          "source_module": "physiology",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "skin_temperature",
+          "source_module": "physiology",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "spo2",
+          "source_module": "physiology",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "temperature",
+          "source_module": "physiology",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "heart_rate",
+          "source_module": "sleep_rest",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "sleep_record",
+          "source_module": "sleep_rest",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "sleep_state",
+          "source_module": "sleep_rest",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "sleep_summary",
+          "source_module": "sleep_rest",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "step_count",
+          "source_module": "sleep_rest",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "wearable_sleep",
+          "source_module": "sleep_rest",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "location",
+          "source_module": "mobility",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "location_context",
+          "source_module": "mobility",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "network_connectivity",
+          "source_module": "mobility",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "significant_motion",
+          "source_module": "mobility",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "ambient_temperature",
+          "source_module": "environment",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "humidity",
+          "source_module": "environment",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "light",
+          "source_module": "environment",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "noise",
+          "source_module": "environment",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        },
+        {
+          "signal": "room_occupancy",
+          "source_module": "environment",
+          "status": "missing",
+          "reason": "No valid event for this signal arrived in the window."
+        }
+      ]
+    },
+    "memory_candidates": [],
+    "overall_confidence": 0.85
+  }
+}

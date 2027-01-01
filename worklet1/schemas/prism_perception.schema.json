@@ -1,0 +1,1335 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prism.perception/schemas/prism_perception.schema.json",
+  "title": "PRISM Perception Unified Schema",
+  "description": "Official consolidated PRISM Perception schema unifying device telemetry, asynchronous trigger events, sensor batches, feature windows, temporal context, cognitive indicators, and the 5W1H perceptual state synthesis.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "system",
+    "metadata",
+    "device_registry",
+    "trigger_event",
+    "event_stream",
+    "live_context",
+    "sensor_batches",
+    "feature_windows",
+    "temporal_context",
+    "context_model",
+    "cognitive_state",
+    "perception",
+    "processing_state",
+    "data_provenance",
+    "storage_management"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "enum": [
+        "2.0",
+        "2.0.0"
+      ],
+      "description": "Semantic schema version identifier for the unified PRISM perception contract"
+    },
+    "system": {
+      "type": "string",
+      "const": "PRISM",
+      "description": "System identifier"
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Session and host metadata for the perception evaluation",
+      "required": [
+        "user_id",
+        "timestamp",
+        "platform",
+        "schema_version"
+      ],
+      "properties": {
+        "user_id": {
+          "type": "string",
+          "description": "Anonymized user identifier (e.g. u072142, S2, 1600)"
+        },
+        "session_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Unique interaction session or evaluation window identifier"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO-8601 UTC timestamp of perception evaluation"
+        },
+        "timezone": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Local timezone identifier (e.g. UTC, Asia/Kolkata, America/Los_Angeles)"
+        },
+        "platform": {
+          "type": "string",
+          "enum": [
+            "android",
+            "ios",
+            "wearos",
+            "tizen",
+            "multimodal_rig",
+            "other"
+          ],
+          "description": "Originating operating platform"
+        },
+        "schema_version": {
+          "type": "string",
+          "enum": [
+            "2.0",
+            "2.0.0"
+          ],
+          "description": "Internal metadata schema version matching root"
+        }
+      },
+      "additionalProperties": false
+    },
+    "device_registry": {
+      "type": "object",
+      "description": "Active hardware devices and platform descriptors contributing telemetry",
+      "required": [
+        "devices"
+      ],
+      "properties": {
+        "devices": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "device_id",
+              "device_type"
+            ],
+            "properties": {
+              "device_id": {
+                "type": "string",
+                "description": "Unique device identifier"
+              },
+              "device_type": {
+                "type": "string",
+                "enum": [
+                  "smartphone",
+                  "smartwatch",
+                  "fitness_band",
+                  "chest_strap",
+                  "ambient_sensor",
+                  "other"
+                ],
+                "description": "Hardware device classification"
+              },
+              "manufacturer": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "model": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "os_version": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "capabilities": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Active sensor and system capabilities on device"
+              },
+              "permission_status": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Status of telemetry permissions (e.g. PACKAGE_USAGE_STATS: granted)"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "trigger_event": {
+      "type": "object",
+      "description": "Specific catalyst event that initiated this perception cycle (requested by Tanvi/team)",
+      "required": [
+        "event_id",
+        "event_type",
+        "event_timestamp",
+        "received_timestamp",
+        "sender"
+      ],
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "description": "Unique identifier of the triggering occurrence"
+        },
+        "event_type": {
+          "type": "string",
+          "enum": [
+            "notification_arrival",
+            "app_switch",
+            "screen_state_change",
+            "call_event",
+            "scheduled_window",
+            "sensor_anomaly",
+            "manual_query",
+            "other"
+          ],
+          "description": "Categorical trigger mechanism"
+        },
+        "event_subtype": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Fine-grained subtype (e.g. messaging, incoming_call, lockscreen_glance)"
+        },
+        "channel": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Communication or OS broadcast channel (e.g. push, telephony, system)"
+        },
+        "source_device_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Device that originated the trigger event"
+        },
+        "sender": {
+          "type": "object",
+          "description": "Sender identifier for external communications. Team A retains contact_id; relationship is owned exclusively by Team B memory.",
+          "required": [
+            "contact_id"
+          ],
+          "properties": {
+            "contact_id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Anonymized sender identifier or phone/package handle"
+            }
+          },
+          "additionalProperties": false
+        },
+        "event_timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Original generation timestamp of the triggering event (RFC 3339 UTC)"
+        },
+        "received_timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when perception subsystem ingested the event (RFC 3339 UTC)"
+        },
+        "event_metadata": {
+          "type": "object",
+          "description": "Raw trigger metadata and package parameters",
+          "additionalProperties": true
+        },
+        "event_priority": {
+          "type": [
+            "integer",
+            "string",
+            "null"
+          ],
+          "description": "Priority score or classification (e.g. 0, 1, 2, high, default)"
+        }
+      },
+      "additionalProperties": false
+    },
+    "event_stream": {
+      "type": "object",
+      "description": "Recent discrete events observed across active devices",
+      "required": [
+        "batch_id",
+        "events",
+        "event_count"
+      ],
+      "properties": {
+        "batch_id": {
+          "type": "string"
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "event_id",
+              "event_type",
+              "timestamp"
+            ],
+            "properties": {
+              "event_id": {
+                "type": "string"
+              },
+              "event_type": {
+                "type": "string"
+              },
+              "source": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "device_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "timestamp": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "payload": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "batch_timestamp": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "event_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "live_context": {
+      "type": "object",
+      "description": "Instantaneous physical, digital, and environmental observations",
+      "required": [
+        "active_application",
+        "screen_state",
+        "location_context",
+        "environment_context"
+      ],
+      "properties": {
+        "active_application": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Foreground package name"
+        },
+        "previous_application": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "screen_state": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "ON",
+            "OFF",
+            "UNLOCKED",
+            "LOCKED",
+            "UNKNOWN",
+            null
+          ],
+          "description": "Display power and lock state"
+        },
+        "foreground_activity": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "interaction_state": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "e.g. active_touch, listening, idle"
+        },
+        "network_state": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "e.g. wifi, cellular_4g, disconnected"
+        },
+        "location_context": {
+          "type": "object",
+          "properties": {
+            "latitude": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "longitude": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "accuracy": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "location_source": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "semantic_location": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Coarse category: HOME, WORK, TRANSIT, OUTDOORS"
+            }
+          },
+          "additionalProperties": false
+        },
+        "environment_context": {
+          "type": "object",
+          "properties": {
+            "ambient_light": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Lux"
+            },
+            "noise_level": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "dB"
+            },
+            "movement_state": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "e.g. STATIONARY, MOVING, WALKING"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "sensor_batches": {
+      "type": "object",
+      "description": "High-frequency raw continuous sensor buffers",
+      "required": [
+        "collection_timestamp",
+        "sensors",
+        "batch_metadata"
+      ],
+      "properties": {
+        "collection_timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "collection_interval_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "source_device_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sensors": {
+          "type": "object",
+          "required": [
+            "accelerometer",
+            "gyroscope",
+            "heart_rate",
+            "battery",
+            "network"
+          ],
+          "properties": {
+            "accelerometer": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "gyroscope": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "heart_rate": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "screen_activity": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "battery": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "network": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "location": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "ambient_light": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "batch_metadata": {
+          "type": "object",
+          "required": [
+            "sample_count"
+          ],
+          "properties": {
+            "sample_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sampling_rate": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Hz"
+            },
+            "missing_samples": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "compression": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "feature_windows": {
+      "type": "object",
+      "description": "Statistical and behavioral features aggregated over temporal windows",
+      "required": [
+        "window_id",
+        "window_start",
+        "window_end",
+        "aggregation_interval_ms"
+      ],
+      "properties": {
+        "window_id": {
+          "type": "string"
+        },
+        "window_start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "window_end": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "aggregation_interval_ms": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "application_features": {
+          "type": "object",
+          "properties": {
+            "app_switch_count": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "unique_apps": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "foreground_duration": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number"
+              }
+            },
+            "social_app_usage": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "productivity_app_usage": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "notification_features": {
+          "type": "object",
+          "properties": {
+            "total_notifications": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "notification_frequency": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "notification_categories": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer"
+              }
+            },
+            "interaction_rate": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "interaction_features": {
+          "type": "object",
+          "description": "Touch and typing features. Typing speed/cadence/errors are null/unsupported in mentor datasets.",
+          "properties": {
+            "typing_cadence": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "typing_speed": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "typing_errors": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "screen_interaction_count": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "unlock_frequency": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "mobility_features": {
+          "type": "object",
+          "properties": {
+            "movement_intensity": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "travel_state": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "location_transition_count": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "physiological_features": {
+          "type": "object",
+          "properties": {
+            "heart_rate_mean": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "heart_rate_variability": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "activity_level": {
+              "type": [
+                "string",
+                "number",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "temporal_context": {
+      "type": "object",
+      "description": "Circadian and calendar temporal grounding",
+      "required": [
+        "local_time",
+        "day_of_week",
+        "time_of_day",
+        "is_weekend"
+      ],
+      "properties": {
+        "local_time": {
+          "type": "string"
+        },
+        "day_of_week": {
+          "type": "string",
+          "enum": [
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+            "Sunday"
+          ]
+        },
+        "time_of_day": {
+          "type": "string",
+          "enum": [
+            "morning",
+            "afternoon",
+            "evening",
+            "night"
+          ]
+        },
+        "is_weekend": {
+          "type": "boolean"
+        },
+        "session_duration": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Seconds"
+        },
+        "activity_duration": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Seconds"
+        },
+        "previous_activity": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "context_model": {
+      "type": "object",
+      "description": "5W1H perceptual state synthesis and model confidence",
+      "required": [
+        "context_id",
+        "five_w_one_h",
+        "context_confidence",
+        "confidence_metadata",
+        "inference_timestamp"
+      ],
+      "properties": {
+        "context_id": {
+          "type": "string"
+        },
+        "five_w_one_h": {
+          "type": "object",
+          "description": "Classic 5W1H situational representation",
+          "required": [
+            "who",
+            "what",
+            "when",
+            "where",
+            "why",
+            "how"
+          ],
+          "properties": {
+            "who": {
+              "type": [
+                "string",
+                "object",
+                "null"
+              ]
+            },
+            "what": {
+              "type": [
+                "string",
+                "object",
+                "null"
+              ]
+            },
+            "when": {
+              "type": [
+                "string",
+                "object",
+                "null"
+              ]
+            },
+            "where": {
+              "type": [
+                "string",
+                "object",
+                "null"
+              ]
+            },
+            "why": {
+              "type": [
+                "string",
+                "object",
+                "null"
+              ]
+            },
+            "how": {
+              "type": [
+                "string",
+                "object",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "context_category": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "context_subcategory": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "context_description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "context_confidence": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "description": "Normalized model confidence score for the inferred context in [0.0, 1.0]. Non-null; not an automatic calibrated probability."
+        },
+        "confidence_metadata": {
+          "type": "object",
+          "description": "Explicit declaration of confidence score semantics and calibration status",
+          "required": [
+            "score_range",
+            "meaning",
+            "calibration_status"
+          ],
+          "properties": {
+            "score_range": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "default": [
+                0.0,
+                1.0
+              ]
+            },
+            "meaning": {
+              "type": "string",
+              "const": "Normalized model confidence score for the inferred context. It is not a calibrated probability.",
+              "description": "Honest epistemological definition of confidence score"
+            },
+            "calibration_status": {
+              "type": "string",
+              "enum": [
+                "uncalibrated",
+                "calibrated",
+                "heuristically_scaled"
+              ],
+              "default": "uncalibrated"
+            },
+            "calibration_method": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "calibration_dataset": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "calibration_version": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "last_evaluated": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          },
+          "additionalProperties": false
+        },
+        "inference_timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "model_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "cognitive_state": {
+      "type": "object",
+      "description": "Inferred cognitive load, attention state, and emotional indicators",
+      "required": [
+        "attention_state",
+        "activity_state",
+        "emotional_indicators",
+        "cognitive_load"
+      ],
+      "properties": {
+        "attention_state": {
+          "type": "object",
+          "properties": {
+            "focus_level": {
+              "type": [
+                "string",
+                "number",
+                "null"
+              ]
+            },
+            "distraction_level": {
+              "type": [
+                "string",
+                "number",
+                "null"
+              ]
+            },
+            "task_engagement": {
+              "type": [
+                "string",
+                "number",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "activity_state": {
+          "type": "object",
+          "properties": {
+            "current_activity": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "activity_intensity": {
+              "type": [
+                "string",
+                "number",
+                "null"
+              ]
+            },
+            "activity_transition": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "emotional_indicators": {
+          "type": "object",
+          "properties": {
+            "estimated_mood": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "stress_indicator": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "BASELINE",
+                "LOW_STRESS",
+                "ELEVATED_STRESS",
+                "HIGH_STRESS",
+                "UNKNOWN",
+                null
+              ]
+            },
+            "energy_level": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "confidence": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.0,
+              "maximum": 1.0
+            }
+          },
+          "additionalProperties": false
+        },
+        "cognitive_load": {
+          "type": "object",
+          "properties": {
+            "estimated_load": {
+              "type": [
+                "string",
+                "number",
+                "null"
+              ]
+            },
+            "mental_effort": {
+              "type": [
+                "string",
+                "number",
+                "null"
+              ]
+            },
+            "overload_indicator": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "perception": {
+      "type": "object",
+      "description": "Higher-level perceptual indicators, observed patterns, and anomalies",
+      "required": [
+        "observed_signals",
+        "detected_patterns",
+        "contextual_indicators",
+        "anomalies"
+      ],
+      "properties": {
+        "observed_signals": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detected_patterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "contextual_indicators": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "anomalies": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "inference_summary": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "processing_state": {
+      "type": "object",
+      "description": "Execution pipeline and latency metrics",
+      "required": [
+        "pipeline_status",
+        "pending_batches",
+        "inference_required",
+        "update_required"
+      ],
+      "properties": {
+        "pipeline_status": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "IDLE",
+            "PROCESSING",
+            "COMPLETED",
+            "DEGRADED",
+            "ERROR",
+            null
+          ]
+        },
+        "last_processed_event": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "last_processed_timestamp": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "pending_batches": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "processing_latency_ms": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0.0
+        },
+        "inference_required": {
+          "type": "boolean"
+        },
+        "update_required": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "data_provenance": {
+      "type": "object",
+      "description": "Source dataset lineage, permission validity, and data quality indicators",
+      "required": [
+        "sources",
+        "data_quality",
+        "missing_data"
+      ],
+      "properties": {
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Contributing mentor datasets (e.g. MPUD, ExtraSensory, WISDM)"
+        },
+        "source_timestamps": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "permission_validity": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "data_quality": {
+          "type": "object",
+          "properties": {
+            "confidence_score": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0
+            },
+            "missingness_ratio": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0
+            },
+            "signal_quality_flag": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "missing_data": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Explicit list of unavailable or unobserved channels"
+        },
+        "derived_features": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "inference_trace_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "storage_management": {
+      "type": "object",
+      "description": "Edge buffering, retention, and cleanup policy parameters",
+      "required": [
+        "aggregation_enabled",
+        "change_detection_enabled",
+        "duplicate_event_filtering"
+      ],
+      "properties": {
+        "retention_policy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "aggregation_enabled": {
+          "type": "boolean"
+        },
+        "change_detection_enabled": {
+          "type": "boolean"
+        },
+        "duplicate_event_filtering": {
+          "type": "boolean"
+        },
+        "raw_data_retention": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "feature_retention": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "last_cleanup_timestamp": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

@@ -31,7 +31,9 @@ CREATE TABLE IF NOT EXISTS w2_records(subject_ref TEXT, memory_id TEXT, record_t
 CREATE INDEX IF NOT EXISTS w2_records_contact ON w2_records(subject_ref, record_type, contact_ref, at_ms);
 CREATE INDEX IF NOT EXISTS w2_records_circle ON w2_records(subject_ref, record_type, circle, engagement, at_ms);
 CREATE TABLE IF NOT EXISTS w2_calls(subject_ref TEXT, call_ref TEXT, event_id TEXT, contact_ref TEXT, direction TEXT,
-  lifecycle TEXT, started_ms INTEGER, updated_ms INTEGER, confidence REAL, response TEXT, PRIMARY KEY(subject_ref, call_ref));
+  lifecycle TEXT, started_ms INTEGER, updated_ms INTEGER, confidence REAL, response TEXT,
+  duration_ms INTEGER, answered_ms INTEGER, ended_ms INTEGER, earlier_calls_24h INTEGER, earlier_missed_24h INTEGER,
+  time_to_response_ms INTEGER, detection_source TEXT, PRIMARY KEY(subject_ref, call_ref));
 CREATE INDEX IF NOT EXISTS w2_calls_contact ON w2_calls(subject_ref, contact_ref, started_ms);
 CREATE TABLE IF NOT EXISTS w2_decisions(subject_ref TEXT, event_id TEXT, payload_hash TEXT, call_ref TEXT, contact_ref TEXT,
   created_ms INTEGER, prediction_id TEXT, claim_id TEXT, memory_ids TEXT, scenario TEXT, trace TEXT,
@@ -53,6 +55,9 @@ CREATE TABLE IF NOT EXISTS w2_erased(subject_ref TEXT, ref_hash TEXT, PRIMARY KE
 CREATE TABLE IF NOT EXISTS w2_held(subject_ref TEXT, feedback_id TEXT, event_id TEXT, contact_ref TEXT, circle INTEGER,
   engagement TEXT, action TEXT, at_ms INTEGER, expires_ms INTEGER, document TEXT, PRIMARY KEY(subject_ref, feedback_id));
 CREATE INDEX IF NOT EXISTS w2_held_context ON w2_held(subject_ref, contact_ref, action, expires_ms);
+CREATE TABLE IF NOT EXISTS w2_asks(subject_ref TEXT, contact_ref TEXT, action TEXT, asked_ms INTEGER, answer TEXT,
+  answered_ms INTEGER, PRIMARY KEY(subject_ref, contact_ref, action));
+CREATE TABLE IF NOT EXISTS w2_unusual(subject_ref TEXT, contact_ref TEXT, action TEXT, at_ms INTEGER);
 """ 
 
 
@@ -83,6 +88,12 @@ class PersonaStore:
         self.store, self.lock, self.db = store, store.lock, store.db
         with self.lock:
             self.db.executescript(DDL)
+            existing = {r[1] for r in self.db.execute("PRAGMA table_info(w2_calls)")}
+            for name, kind in (("duration_ms", "INTEGER"), ("answered_ms", "INTEGER"), ("ended_ms", "INTEGER"),
+                               ("earlier_calls_24h", "INTEGER"), ("earlier_missed_24h", "INTEGER"),
+                               ("time_to_response_ms", "INTEGER"), ("detection_source", "TEXT")):
+                if name not in existing:
+                    self.db.execute(f"ALTER TABLE w2_calls ADD COLUMN {name} {kind}")
             self.db.commit()
         # A saved decision may quote a ledger memory; erasing that memory must remove the decision too.
         store.on_erase.append(lambda user, memory_ids: self._drop_traces(user, set(memory_ids)))
@@ -186,15 +197,26 @@ class PersonaStore:
         return contracts.check("persona_memory", doc)
 
     # -------------------------------------------------------------- short-term memory
-    def note_call(self, subject, call_ref, *, event_id, contact, direction, lifecycle, at_ms, confidence=None):
+    def note_call(self, subject, call_ref, *, event_id, contact, direction, lifecycle, at_ms, confidence=None,
+                  started_ms=None, duration_ms=None, answered_ms=None, ended_ms=None,
+                  earlier_calls_24h=None, earlier_missed_24h=None, time_to_response_ms=None, detection_source=None):
         with self.lock, self.db:
             old = self.db.execute("SELECT * FROM w2_calls WHERE subject_ref=? AND call_ref=?", (subject, call_ref)).fetchone()
             if old and old["updated_ms"] > at_ms:
                 return                                         # late, out-of-order status
             final = old["lifecycle"] if old and lifecycle == "ended" and old["lifecycle"] in ("declined", "missed") else lifecycle
-            self.db.execute("INSERT OR REPLACE INTO w2_calls VALUES(?,?,?,?,?,?,?,?,?,?)", (
+            def pick(value, key):
+                return value if value is not None else (old[key] if old else None)
+            self.db.execute(
+                "INSERT OR REPLACE INTO w2_calls(subject_ref, call_ref, event_id, contact_ref, direction, lifecycle, "
+                "started_ms, updated_ms, confidence, response, duration_ms, answered_ms, ended_ms, earlier_calls_24h, "
+                "earlier_missed_24h, time_to_response_ms, detection_source) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
                 subject, call_ref, (old["event_id"] if old else None) or event_id, contact or (old["contact_ref"] if old else None),
-                direction, final, old["started_ms"] if old else at_ms, at_ms, confidence, old["response"] if old else None))
+                direction, final, (old["started_ms"] if old else None) or started_ms or at_ms, at_ms, confidence,
+                old["response"] if old else None, pick(duration_ms, "duration_ms"), pick(answered_ms, "answered_ms"),
+                pick(ended_ms, "ended_ms"), pick(earlier_calls_24h, "earlier_calls_24h"),
+                pick(earlier_missed_24h, "earlier_missed_24h"), pick(time_to_response_ms, "time_to_response_ms"),
+                pick(detection_source, "detection_source")))
             self.db.execute("DELETE FROM w2_calls WHERE subject_ref=? AND started_ms<?", (subject, at_ms - SHORT_TERM_MS))
 
     def call(self, subject, *, call_ref=None, event_id=None):
@@ -221,6 +243,20 @@ class PersonaStore:
     def set_name(self, subject, contact, name, address_as=None):
         with self.lock, self.db:
             self.db.execute("INSERT OR REPLACE INTO w2_names VALUES(?,?,?,?,?)", (subject, contact, name, norm_name(name), address_as))
+
+    def ask_row(self, subject, contact_ref, action):
+        with self.lock:
+            return self.db.execute("SELECT * FROM w2_asks WHERE subject_ref=? AND contact_ref=? AND action=?",
+                                   (subject, contact_ref, action)).fetchone()
+
+    def save_ask(self, subject, contact_ref, action, asked_ms, answer=None, answered_ms=None):
+        with self.lock, self.db:
+            old = self.db.execute("SELECT * FROM w2_asks WHERE subject_ref=? AND contact_ref=? AND action=?",
+                                  (subject, contact_ref, action)).fetchone()
+            self.db.execute("INSERT OR REPLACE INTO w2_asks VALUES(?,?,?,?,?,?)", (
+                subject, contact_ref, action, old["asked_ms"] if old else asked_ms,
+                answer if answer is not None else (old["answer"] if old else None),
+                answered_ms if answer is not None else (old["answered_ms"] if old else None)))
 
     def address_as(self, subject, contact):
         with self.lock:
@@ -321,7 +357,7 @@ class PersonaStore:
             ids |= facts
             circle_patterns = {r["memory_id"] for r in self.rows(subject, "record_type='behavior_pattern' AND source_ref LIKE ?", (LEARNED + "%",))}
             counts = {"traces": self._drop_traces(subject, ids | circle_patterns, contact)}
-            for table in ("w2_records", "w2_calls", "w2_outcomes", "w2_names", "w2_replies", "w2_held"):
+            for table in ("w2_records", "w2_calls", "w2_outcomes", "w2_names", "w2_replies", "w2_held", "w2_asks", "w2_unusual"):
                 counts[table.removeprefix("w2_")] = self.db.execute(
                     f"DELETE FROM {table} WHERE subject_ref=? AND contact_ref=?", (subject, contact)).rowcount
             for mid in facts:

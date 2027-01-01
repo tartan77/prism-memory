@@ -4365,6 +4365,48 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "started_at_unix_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "answered_at_unix_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "earlier_calls_24h": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "earlier_missed_24h": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "calls_back_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "time_to_response_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "detection_source": {
+          "type": "string",
+          "enum": [
+            "notification",
+            "call_log",
+            "unknown"
+          ]
         }
       },
       "required": [
@@ -4678,6 +4720,40 @@
         },
         "reviewed": {
           "type": "boolean"
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "time_to_response_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "earlier_calls_24h": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "earlier_missed_24h": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "detail": {
+          "type": "string",
+          "enum": [
+            "answered_short",
+            "answered_long",
+            "called_back_fast",
+            "called_back_slow",
+            "messaged_caller",
+            "no_action",
+            "notification_opened",
+            "notification_dismissed",
+            "notification_snoozed"
+          ]
         }
       },
       "required": [

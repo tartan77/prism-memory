@@ -23,16 +23,23 @@ def _say(text, evidence=(), memories=(), status="inferred"):
 
 
 def urgency_of(s, top, attempts):
-    """Urgency is read from behaviour (repeat calls, a time-sensitive flag), never from imagined content."""
+    """Urgency is read from behaviour (repeat calls, a time-sensitive flag), never from imagined content.
+
+    Worklet 1's earlier_calls_24h / earlier_missed_24h raise urgency when someone keeps trying.
+    A fast call-back is a priority hint only; it never decides the action label by itself.
+    """
     repeat = s.cite("trigger_event.repeat_count", "short_term_memory.attempts_in_3_minutes")
     sensitive = s.cite("notification.context.appears_time_sensitive")
+    daily = s.cite("call_event.earlier_calls_24h", "call_event.earlier_missed_24h")
+    earlier, missed = s.earlier_calls_24h or 0, s.earlier_missed_24h or 0
     if top.circle == 4:
         return "low", s.cite("notification.category", "notification.context.intents", "trigger_event.event_subtype",
                              "notification.context.sensitivity_flags.scam_indicators")
-    if attempts >= 3 and top.circle in (1, 2):
-        return "high", repeat
-    if attempts >= 2 or any(e["value"] is True for e in s.evidence if e["field_path"] == "notification.context.appears_time_sensitive"):
-        return "medium", repeat if attempts >= 2 else sensitive
+    if top.circle in (1, 2) and (attempts >= 3 or earlier >= 3 or missed >= 2):
+        return "high", repeat + daily
+    if attempts >= 2 or earlier >= 2 or missed >= 1 or (s.time_to_response_ms is not None and s.time_to_response_ms <= 5 * 60_000) \
+            or any(e["value"] is True for e in s.evidence if e["field_path"] == "notification.context.appears_time_sensitive"):
+        return "medium", repeat + daily if attempts >= 2 or earlier >= 2 or missed >= 1 else sensitive
     return "unknown", []
 
 

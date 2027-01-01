@@ -90,6 +90,17 @@ Open `http://127.0.0.1:8000/learning-demo` and paste the printed owner token. Th
 
 A local page on the Worklet 2 pipeline: L1–L4 contacts, temporary and permanent memory, call or message events, prediction, feedback, persistence and a learning curve. Run `python -m prism_memory.worklet2.mentor_demo` with `PYTHONPATH=src`, or double-click `RUN_DEMO.bat`. All data is synthetic; see [MENTOR_DEMO.md](MENTOR_DEMO.md). Predictions are advice only (`authorization: not_determined_by_memory`).
 
+### Joined Worklet 1 → 2 → 3 integration
+
+The combined tree adds the real Worklet 1 hub under `worklet1/`, the W1→W2 bridge, a joined ask flow, a Worklet 3 HTTP adapter with stand-in fallback, and an integration dashboard:
+
+- `RUN_INTEGRATION.bat` (or `PYTHONPATH=src python -m prism_memory.integration.run_demo`) runs synthetic phone events through the real Worklet 1 hub and 30 s windows, the bridge, Worklet 2 and the configured Worklet 3 adapter. It shows Day 0 history import, Do Not Disturb/ringer context, call detail, and a strong habit changing with a "Has something changed?" prompt.
+- `PYTHONPATH=src python -m uvicorn prism_memory.integration.api:app --port 8030` serves a read-only dashboard showing W1 signals → W1 interpretation → handoff → W2 claim/prediction → W3 action/offer, missing/stale indicators and JSON export. Replay mode is synthetic; live mode reads an existing hub SQLite database.
+- `python -m pytest tests/test_integration.py` runs the integration tests (no `zeroconf` needed).
+- Set `PRISM_W3_URL` (and optionally `PRISM_W3_TOKEN`) to post to a real Worklet 3 endpoint; timeouts or invalid responses fall back to the stand-in. Memory never authorizes an action.
+
+Worklet 1 Android changes (Do Not Disturb/ringer signals, immediate upload on ringing) are in the tree but were not built or run on a phone here. Full details and remaining gaps: [docs/INTEGRATION_W1_W2_W3.md](docs/INTEGRATION_W1_W2_W3.md).
+
 ## Reproduce measured diagnostics
 
 ```powershell

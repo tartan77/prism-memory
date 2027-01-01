@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.1.0",
+  "handoff_id": "h_8f23",
+  "created_at_unix_ms": 1765181100000,
+  "observations": [
+    {
+      "observation_id": "obs_003",
+      "observed_at_unix_ms": 1765180830000,
+      "call_event": {
+        "call_ref": "call_7a3c",
+        "detection_source": "CALL_DETECTION_SOURCE_NOTIFICATION",
+        "direction": "CALL_DIRECTION_INCOMING",
+        "status": "CALL_STATUS_MISSED",
+        "status_confidence": 0.8,
+        "caller_ref": "c_91be44",
+        "caller_is_contact": true,
+        "started_at_unix_ms": 1765180800000,
+        "ended_at_unix_ms": 1765180830000,
+        "duration_ms": 0
+      },
+      "prediction_trigger": {
+        "should_predict": false,
+        "reason": "PREDICTION_TRIGGER_REASON_STATUS_UPDATE"
+      }
+    },
+    {
+      "observation_id": "obs_004",
+      "observed_at_unix_ms": 1765181100000,
+      "call_response": {
+        "related_call_ref": "call_7a3c",
+        "response_type": "CALL_RESPONSE_TYPE_CALLED_BACK",
+        "responded_at_unix_ms": 1765181100000,
+        "time_to_response_ms": 270000,
+        "response_ref": "call_9b12"
+      }
+    }
+  ]
+}

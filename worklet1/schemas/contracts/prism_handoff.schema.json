@@ -1,0 +1,3250 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prism.local/schemas/prism_handoff.schema.json",
+  "title": "PRISM Perception Handoff v1.0",
+  "description": "JSON representation of the PRISM Worklet-to-Worklet handoff contract. Timestamps are Unix epoch milliseconds. Confidence and normalized values are in [0,1]. Send one observation payload variant per observation.",
+  "$ref": "#/$defs/PerceptionHandoff",
+  "$defs": {
+    "PerceptionHandoff": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "type": "string"
+        },
+        "handoff_id": {
+          "type": "string"
+        },
+        "subject_ref": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "created_at_unix_ms": {
+          "type": "integer"
+        },
+        "window_start_unix_ms": {
+          "type": "integer"
+        },
+        "window_end_unix_ms": {
+          "type": "integer"
+        },
+        "producer": {
+          "$ref": "#/$defs/ProducerInfo"
+        },
+        "device": {
+          "$ref": "#/$defs/DeviceInfo"
+        },
+        "privacy": {
+          "$ref": "#/$defs/PrivacyPolicy"
+        },
+        "signal_status": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SignalStatus"
+          }
+        },
+        "observations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Observation"
+          }
+        },
+        "batch_quality": {
+          "$ref": "#/$defs/DataQuality"
+        },
+        "processing_trace": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProcessingStep"
+          }
+        },
+        "correlation_id": {
+          "type": "string"
+        }
+      }
+    },
+    "ProducerInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "worklet_id": {
+          "type": "string"
+        },
+        "service_name": {
+          "type": "string"
+        },
+        "service_version": {
+          "type": "string"
+        },
+        "build_id": {
+          "type": "string"
+        }
+      }
+    },
+    "DeviceInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "device_ref": {
+          "type": "string"
+        },
+        "manufacturer": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "device_type": {
+          "type": "string"
+        },
+        "os_name": {
+          "type": "string"
+        },
+        "os_version": {
+          "type": "string"
+        },
+        "app_version": {
+          "type": "string"
+        },
+        "timezone": {
+          "type": "string"
+        },
+        "locale": {
+          "type": "string"
+        },
+        "screen": {
+          "$ref": "#/$defs/ScreenDimensions"
+        },
+        "available_sensor_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ScreenDimensions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width_px": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "height_px": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "density_dpi": {
+          "type": "number"
+        },
+        "refresh_rate_hz": {
+          "type": "number"
+        }
+      }
+    },
+    "PrivacyPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "raw_notification_content_allowed": {
+          "type": "boolean"
+        },
+        "notification_title_allowed": {
+          "type": "boolean"
+        },
+        "notification_body_allowed": {
+          "type": "boolean"
+        },
+        "precise_location_allowed": {
+          "type": "boolean"
+        },
+        "app_inventory_allowed": {
+          "type": "boolean"
+        },
+        "app_usage_allowed": {
+          "type": "boolean"
+        },
+        "redact_personal_identifiers": {
+          "type": "boolean"
+        },
+        "policy_version": {
+          "type": "string"
+        },
+        "applied_redactions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "SignalStatus": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "signal_name": {
+          "type": "string"
+        },
+        "availability": {
+          "type": "string",
+          "enum": [
+            "SIGNAL_AVAILABILITY_UNSPECIFIED",
+            "SIGNAL_AVAILABILITY_AVAILABLE",
+            "SIGNAL_AVAILABILITY_PERMISSION_DENIED",
+            "SIGNAL_AVAILABILITY_DISABLED",
+            "SIGNAL_AVAILABILITY_UNSUPPORTED",
+            "SIGNAL_AVAILABILITY_TEMPORARILY_UNAVAILABLE",
+            "SIGNAL_AVAILABILITY_ERROR",
+            "SIGNAL_AVAILABILITY_NOT_COLLECTED"
+          ]
+        },
+        "source_name": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "checked_at_unix_ms": {
+          "type": "integer"
+        },
+        "permissions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PermissionState"
+          }
+        }
+      }
+    },
+    "PermissionState": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "permission_name": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "PERMISSION_GRANT_STATUS_UNSPECIFIED",
+            "PERMISSION_GRANT_STATUS_GRANTED",
+            "PERMISSION_GRANT_STATUS_DENIED",
+            "PERMISSION_GRANT_STATUS_RESTRICTED",
+            "PERMISSION_GRANT_STATUS_NOT_APPLICABLE"
+          ]
+        },
+        "runtime_permission": {
+          "type": "boolean"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "last_changed_at_unix_ms": {
+          "type": "integer"
+        }
+      }
+    },
+    "ProcessingStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "step_name": {
+          "type": "string"
+        },
+        "component": {
+          "type": "string"
+        },
+        "model_name": {
+          "type": "string"
+        },
+        "model_version": {
+          "type": "string"
+        },
+        "started_at_unix_ms": {
+          "type": "integer"
+        },
+        "completed_at_unix_ms": {
+          "type": "integer"
+        },
+        "succeeded": {
+          "type": "boolean"
+        },
+        "error_code": {
+          "type": "string"
+        }
+      }
+    },
+    "DataSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "SOURCE_KIND_UNSPECIFIED",
+            "SOURCE_KIND_DEVICE_SENSOR",
+            "SOURCE_KIND_OPERATING_SYSTEM",
+            "SOURCE_KIND_APPLICATION",
+            "SOURCE_KIND_CAMERA",
+            "SOURCE_KIND_MICROPHONE",
+            "SOURCE_KIND_WEARABLE",
+            "SOURCE_KIND_DERIVED_MODEL",
+            "SOURCE_KIND_USER_PROVIDED"
+          ]
+        },
+        "source_id": {
+          "type": "string"
+        },
+        "source_name": {
+          "type": "string"
+        },
+        "hardware_name": {
+          "type": "string"
+        },
+        "app_package": {
+          "type": "string"
+        },
+        "collection_method": {
+          "type": "string"
+        }
+      }
+    },
+    "DataQuality": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "signal_quality": {
+          "type": "number"
+        },
+        "completeness": {
+          "type": "number"
+        },
+        "noise_level": {
+          "type": "number"
+        },
+        "is_valid": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string"
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "dropped_sample_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "ModelMetadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "model_name": {
+          "type": "string"
+        },
+        "model_version": {
+          "type": "string"
+        },
+        "model_artifact_id": {
+          "type": "string"
+        },
+        "inference_engine": {
+          "type": "string"
+        },
+        "inference_latency_ms": {
+          "type": "number"
+        }
+      }
+    },
+    "Observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "observation_id": {
+          "type": "string"
+        },
+        "observed_at_unix_ms": {
+          "type": "integer"
+        },
+        "window_start_unix_ms": {
+          "type": "integer"
+        },
+        "window_end_unix_ms": {
+          "type": "integer"
+        },
+        "source": {
+          "$ref": "#/$defs/DataSource"
+        },
+        "confidence": {
+          "type": "number"
+        },
+        "quality": {
+          "$ref": "#/$defs/DataQuality"
+        },
+        "inference_trace_id": {
+          "type": "string"
+        },
+        "prediction_trigger": {
+          "$ref": "#/$defs/PredictionTrigger"
+        },
+        "app_inventory": {
+          "$ref": "#/$defs/AppInventorySnapshot"
+        },
+        "app_lifecycle": {
+          "$ref": "#/$defs/AppLifecycleEvent"
+        },
+        "app_usage_summary": {
+          "$ref": "#/$defs/AppUsageSummary"
+        },
+        "app_switch": {
+          "$ref": "#/$defs/AppSwitchEvent"
+        },
+        "notification": {
+          "$ref": "#/$defs/NotificationEvent"
+        },
+        "notification_digest": {
+          "$ref": "#/$defs/NotificationDigest"
+        },
+        "screen_event": {
+          "$ref": "#/$defs/ScreenEvent"
+        },
+        "interaction_metrics": {
+          "$ref": "#/$defs/InteractionMetrics"
+        },
+        "device_telemetry": {
+          "$ref": "#/$defs/DeviceTelemetry"
+        },
+        "sensor_batch": {
+          "$ref": "#/$defs/SensorBatch"
+        },
+        "fused_context": {
+          "$ref": "#/$defs/FusedContext"
+        },
+        "inferred_state": {
+          "$ref": "#/$defs/InferredState"
+        },
+        "call_event": {
+          "$ref": "#/$defs/CallEvent"
+        },
+        "call_response": {
+          "$ref": "#/$defs/CallResponse"
+        }
+      },
+      "description": "Include exactly one payload member directly on this object, as in the Protobuf JSON mapping.",
+      "oneOf": [
+        {
+          "required": [
+            "app_inventory"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "app_lifecycle"
+                ]
+              },
+              {
+                "required": [
+                  "app_usage_summary"
+                ]
+              },
+              {
+                "required": [
+                  "app_switch"
+                ]
+              },
+              {
+                "required": [
+                  "notification"
+                ]
+              },
+              {
+                "required": [
+                  "notification_digest"
+                ]
+              },
+              {
+                "required": [
+                  "screen_event"
+                ]
+              },
+              {
+                "required": [
+                  "interaction_metrics"
+                ]
+              },
+              {
+                "required": [
+                  "device_telemetry"
+                ]
+              },
+              {
+                "required": [
+                  "sensor_batch"
+                ]
+              },
+              {
+                "required": []
+              },
+              {
+                "required": []
+              },
+              {
+                "required": [
+                  "fused_context"
+                ]
+              },
+              {
+                "required": [
+                  "inferred_state"
+                ]
+              },
+              {
+                "required": [
+                  "call_event"
+                ]
+              },
+              {
+                "required": [
+                  "call_response"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "app_lifecycle"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "app_inventory"
+                ]
+              },
+              {
+                "required": [
+                  "app_usage_summary"
+                ]
+              },
+              {
+                "required": [
+                  "app_switch"
+                ]
+              },
+              {
+                "required": [
+                  "notification"
+                ]
+              },
+              {
+                "required": [
+                  "notification_digest"
+                ]
+              },
+              {
+                "required": [
+                  "screen_event"
+                ]
+              },
+              {
+                "required": [
+                  "interaction_metrics"
+                ]
+              },
+              {
+                "required": [
+                  "device_telemetry"
+                ]
+              },
+              {
+                "required": [
+                  "sensor_batch"
+                ]
+              },
+              {
+                "required": []
+              },
+              {
+                "required": []
+              },
+              {
+                "required": [
+                  "fused_context"
+                ]
+              },
+              {
+                "required": [
+                  "inferred_state"
+                ]
+              },
+              {
+                "required": [
+                  "call_event"
+                ]
+              },
+              {
+                "required": [
+                  "call_response"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "app_usage_summary"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "app_inventory"
+                ]
+              },
+              {
+                "required": [
+                  "app_lifecycle"
+                ]
+              },
+              {
+                "required": [
+                  "app_switch"
+                ]
+              },
+              {
+                "required": [
+                  "notification"
+                ]
+              },
+              {
+                "required": [
+                  "notification_digest"
+                ]
+              },
+              {
+                "required": [
+                  "screen_event"
+                ]
+              },
+              {
+                "required": [
+                  "interaction_metrics"
+                ]
+              },
+              {
+                "required": [
+                  "device_telemetry"
+                ]
+              },
+              {
+                "required": [
+                  "sensor_batch"
+                ]
+              },
+              {
+                "required": []
+              },
+              {
+                "required": []
+              },
+              {
+                "required": [
+                  "fused_context"
+                ]
+              },
+              {
+                "required": [
+                  "inferred_state"
+                ]
+              },
+              {
+                "required": [
+                  "call_event"
+                ]
+              },
+              {
+                "required": [
+                  "call_response"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "app_switch"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "app_inventory"
+                ]
+              },
+              {
+                "required": [
+                  "app_lifecycle"
+                ]
+              },
+              {
+                "required": [
+                  "app_usage_summary"
+                ]
+              },
+              {
+                "required": [
+                  "notification"
+                ]
+              },
+              {
+                "required": [
+                  "notification_digest"
+                ]
+              },
+              {
+                "required": [
+                  "screen_event"
+                ]
+              },
+              {
+                "required": [
+                  "interaction_metrics"
+                ]
+              },
+              {
+                "required": [
+                  "device_telemetry"
+                ]
+              },
+              {
+                "required": [
+                  "sensor_batch"
+                ]
+              },
+              {
+                "required": []
+              },
+              {
+                "required": []
+              },
+              {
+                "required": [
+                  "fused_context"
+                ]
+              },
+              {
+                "required": [
+                  "inferred_state"
+                ]
+              },
+              {
+                "required": [
+                  "call_event"
+                ]
+              },
+              {
+                "required": [
+                  "call_response"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "notification"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "app_inventory"
+                ]
+              },
+              {
+                "required": [
+                  "app_lifecycle"
+                ]
+              },
+              {
+                "required": [
+                  "app_usage_summary"
+                ]
+              },
+              {
+                "required": [
+                  "app_switch"
+                ]
+              },
+              {
+                "required": [
+                  "notification_digest"
+                ]
+              },
+              {
+                "required": [
+                  "screen_event"
+                ]
+              },
+              {
+                "required": [
+                  "interaction_metrics"
+                ]
+              },
+              {
+                "required": [
+                  "device_telemetry"
+                ]
+              },
+              {
+                "required": [
+                  "sensor_batch"
+                ]
+              },
+              {
+                "required": []
+              },
+              {
+                "required": []
+              },
+              {
+                "required": [
+                  "fused_context"
+                ]
+              },
+              {
+                "required": [
+                  "inferred_state"
+                ]
+              },
+              {
+                "required": [
+                  "call_event"
+                ]
+              },
+              {
+                "required": [
+                  "call_response"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "notification_digest"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "app_inventory"
+                ]
+              },
+              {
+                "required": [
+                  "app_lifecycle"
+                ]
+              },
+              {
+                "required": [
+                  "app_usage_summary"
+                ]
+              },
+              {
+                "required": [
+                  "app_switch"
+                ]
+              },
+              {
+                "required": [
+                  "notification"
+                ]
+              },
+              {
+                "required": [
+                  "screen_event"
+                ]
+              },
+              {
+                "required": [
+                  "interaction_metrics"
+                ]
+              },
+              {
+                "required": [
+                  "device_telemetry"
+                ]
+              },
+              {
+                "required": [
+                  "sensor_batch"
+                ]
+              },
+              {
+                "required": []
+              },
+              {
+                "required": []
+              },
+              {
+                "required": [
+                  "fused_context"
+                ]
+              },
+              {
+                "required": [
+                  "inferred_state"
+                ]
+              },
+              {
+                "required": [
+                  "call_event"
+                ]
+              },
+              {
+                "required": [
+                  "call_response"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "screen_event"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "app_inventory"
+                ]
+              },
+              {
+                "required": [
+                  "app_lifecycle"
+                ]
+              },
+              {
+                "required": [
+                  "app_usage_summary"
+                ]
+              },
+              {
+                "required": [
+                  "app_switch"
+                ]
+              },
+              {
+                "required": [
+                  "notification"
+                ]
+              },
+              {
+                "required": [
+                  "notification_digest"
+                ]
+              },
+              {
+                "required": [
+                  "interaction_metrics"
+                ]
+              },
+              {
+                "required": [
+                  "device_telemetry"
+                ]
+              },
+              {
+                "required": [
+                  "sensor_batch"
+                ]
+              },
+              {
+                "required": []
+              },
+              {
+                "required": []
+              },
+              {
+                "required": [
+                  "fused_context"
+                ]
+              },
+              {
+                "required": [
+                  "inferred_state"
+                ]
+              },
+              {
+                "required": [
+                  "call_event"
+                ]
+              },
+              {
+                "required": [
+                  "call_response"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "interaction_metrics"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "app_inventory"
+                ]
+              },
+              {
+                "required": [
+                  "app_lifecycle"
+                ]
+              },
+              {
+                "required": [
+                  "app_usage_summary"
+                ]
+              },
+              {
+                "required": [
+                  "app_switch"
+                ]
+              },
+              {
+                "required": [
+                  "notification"
+                ]
+              },
+              {
+                "required": [
+                  "notification_digest"
+                ]
+              },
+              {
+                "required": [
+                  "screen_event"
+                ]
+              },
+              {
+                "required": [
+                  "device_telemetry"
+                ]
+              },
+              {
+                "required": [
+                  "sensor_batch"
+                ]
+              },
+              {
+                "required": []
+              },
+              {
+                "required": []
+              },
+              {
+                "required": [
+                  "fused_context"
+                ]
+              },
+              {
+                "required": [
+                  "inferred_state"
+                ]
+              },
+              {
+                "required": [
+                  "call_event"
+                ]
+              },
+              {
+                "required": [
+                  "call_response"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "device_telemetry"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "app_inventory"
+                ]
+              },
+              {
+                "required": [
+                  "app_lifecycle"
+                ]
+              },
+              {
+                "required": [
+                  "app_usage_summary"
+                ]
+              },
+              {
+                "required": [
+                  "app_switch"
+                ]
+              },
+              {
+                "required": [
+                  "notification"
+                ]
+              },
+              {
+                "required": [
+                  "notification_digest"
+                ]
+              },
+              {
+                "required": [
+                  "screen_event"
+                ]
+              },
+              {
+                "required": [
+                  "interaction_metrics"
+                ]
+              },
+              {
+                "required": [
+                  "sensor_batch"
+                ]
+              },
+              {
+                "required": []
+              },
+              {
+                "required": []
+              },
+              {
+                "required": [
+                  "fused_context"
+                ]
+              },
+              {
+                "required": [
+                  "inferred_state"
+                ]
+              },
+              {
+                "required": [
+                  "call_event"
+                ]
+              },
+              {
+                "required": [
+                  "call_response"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "sensor_batch"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "app_inventory"
+                ]
+              },
+              {
+                "required": [
+                  "app_lifecycle"
+                ]
+              },
+              {
+                "required": [
+                  "app_usage_summary"
+                ]
+              },
+              {
+                "required": [
+                  "app_switch"
+                ]
+              },
+              {
+                "required": [
+                  "notification"
+                ]
+              },
+              {
+                "required": [
+                  "notification_digest"
+                ]
+              },
+              {
+                "required": [
+                  "screen_event"
+                ]
+              },
+              {
+                "required": [
+                  "interaction_metrics"
+                ]
+              },
+              {
+                "required": [
+                  "device_telemetry"
+                ]
+              },
+              {
+                "required": []
+              },
+              {
+                "required": []
+              },
+              {
+                "required": [
+                  "fused_context"
+                ]
+              },
+              {
+                "required": [
+                  "inferred_state"
+                ]
+              },
+              {
+                "required": [
+                  "call_event"
+                ]
+              },
+              {
+                "required": [
+                  "call_response"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "app_inventory"
+                ]
+              },
+              {
+                "required": [
+                  "app_lifecycle"
+                ]
+              },
+              {
+                "required": [
+                  "app_usage_summary"
+                ]
+              },
+              {
+                "required": [
+                  "app_switch"
+                ]
+              },
+              {
+                "required": [
+                  "notification"
+                ]
+              },
+              {
+                "required": [
+                  "notification_digest"
+                ]
+              },
+              {
+                "required": [
+                  "screen_event"
+                ]
+              },
+              {
+                "required": [
+                  "interaction_metrics"
+                ]
+              },
+              {
+                "required": [
+                  "device_telemetry"
+                ]
+              },
+              {
+                "required": [
+                  "sensor_batch"
+                ]
+              },
+              {
+                "required": []
+              },
+              {
+                "required": [
+                  "fused_context"
+                ]
+              },
+              {
+                "required": [
+                  "inferred_state"
+                ]
+              },
+              {
+                "required": [
+                  "call_event"
+                ]
+              },
+              {
+                "required": [
+                  "call_response"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "app_inventory"
+                ]
+              },
+              {
+                "required": [
+                  "app_lifecycle"
+                ]
+              },
+              {
+                "required": [
+                  "app_usage_summary"
+                ]
+              },
+              {
+                "required": [
+                  "app_switch"
+                ]
+              },
+              {
+                "required": [
+                  "notification"
+                ]
+              },
+              {
+                "required": [
+                  "notification_digest"
+                ]
+              },
+              {
+                "required": [
+                  "screen_event"
+                ]
+              },
+              {
+                "required": [
+                  "interaction_metrics"
+                ]
+              },
+              {
+                "required": [
+                  "device_telemetry"
+                ]
+              },
+              {
+                "required": [
+                  "sensor_batch"
+                ]
+              },
+              {
+                "required": []
+              },
+              {
+                "required": [
+                  "fused_context"
+                ]
+              },
+              {
+                "required": [
+                  "inferred_state"
+                ]
+              },
+              {
+                "required": [
+                  "call_event"
+                ]
+              },
+              {
+                "required": [
+                  "call_response"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "fused_context"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "app_inventory"
+                ]
+              },
+              {
+                "required": [
+                  "app_lifecycle"
+                ]
+              },
+              {
+                "required": [
+                  "app_usage_summary"
+                ]
+              },
+              {
+                "required": [
+                  "app_switch"
+                ]
+              },
+              {
+                "required": [
+                  "notification"
+                ]
+              },
+              {
+                "required": [
+                  "notification_digest"
+                ]
+              },
+              {
+                "required": [
+                  "screen_event"
+                ]
+              },
+              {
+                "required": [
+                  "interaction_metrics"
+                ]
+              },
+              {
+                "required": [
+                  "device_telemetry"
+                ]
+              },
+              {
+                "required": [
+                  "sensor_batch"
+                ]
+              },
+              {
+                "required": []
+              },
+              {
+                "required": []
+              },
+              {
+                "required": [
+                  "inferred_state"
+                ]
+              },
+              {
+                "required": [
+                  "call_event"
+                ]
+              },
+              {
+                "required": [
+                  "call_response"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "inferred_state"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "app_inventory"
+                ]
+              },
+              {
+                "required": [
+                  "app_lifecycle"
+                ]
+              },
+              {
+                "required": [
+                  "app_usage_summary"
+                ]
+              },
+              {
+                "required": [
+                  "app_switch"
+                ]
+              },
+              {
+                "required": [
+                  "notification"
+                ]
+              },
+              {
+                "required": [
+                  "notification_digest"
+                ]
+              },
+              {
+                "required": [
+                  "screen_event"
+                ]
+              },
+              {
+                "required": [
+                  "interaction_metrics"
+                ]
+              },
+              {
+                "required": [
+                  "device_telemetry"
+                ]
+              },
+              {
+                "required": [
+                  "sensor_batch"
+                ]
+              },
+              {
+                "required": []
+              },
+              {
+                "required": []
+              },
+              {
+                "required": [
+                  "fused_context"
+                ]
+              },
+              {
+                "required": [
+                  "call_event"
+                ]
+              },
+              {
+                "required": [
+                  "call_response"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "call_event"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "app_inventory"
+                ]
+              },
+              {
+                "required": [
+                  "app_lifecycle"
+                ]
+              },
+              {
+                "required": [
+                  "app_usage_summary"
+                ]
+              },
+              {
+                "required": [
+                  "app_switch"
+                ]
+              },
+              {
+                "required": [
+                  "notification"
+                ]
+              },
+              {
+                "required": [
+                  "notification_digest"
+                ]
+              },
+              {
+                "required": [
+                  "screen_event"
+                ]
+              },
+              {
+                "required": [
+                  "interaction_metrics"
+                ]
+              },
+              {
+                "required": [
+                  "device_telemetry"
+                ]
+              },
+              {
+                "required": [
+                  "sensor_batch"
+                ]
+              },
+              {
+                "required": []
+              },
+              {
+                "required": []
+              },
+              {
+                "required": [
+                  "fused_context"
+                ]
+              },
+              {
+                "required": [
+                  "inferred_state"
+                ]
+              },
+              {
+                "required": [
+                  "call_response"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "call_response"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "app_inventory"
+                ]
+              },
+              {
+                "required": [
+                  "app_lifecycle"
+                ]
+              },
+              {
+                "required": [
+                  "app_usage_summary"
+                ]
+              },
+              {
+                "required": [
+                  "app_switch"
+                ]
+              },
+              {
+                "required": [
+                  "notification"
+                ]
+              },
+              {
+                "required": [
+                  "notification_digest"
+                ]
+              },
+              {
+                "required": [
+                  "screen_event"
+                ]
+              },
+              {
+                "required": [
+                  "interaction_metrics"
+                ]
+              },
+              {
+                "required": [
+                  "device_telemetry"
+                ]
+              },
+              {
+                "required": [
+                  "sensor_batch"
+                ]
+              },
+              {
+                "required": []
+              },
+              {
+                "required": []
+              },
+              {
+                "required": [
+                  "fused_context"
+                ]
+              },
+              {
+                "required": [
+                  "inferred_state"
+                ]
+              },
+              {
+                "required": [
+                  "call_event"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "AppDescriptor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "package_name": {
+          "type": "string"
+        },
+        "app_name": {
+          "type": "string"
+        },
+        "version_name": {
+          "type": "string"
+        },
+        "version_code": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "APP_CATEGORY_UNSPECIFIED",
+            "APP_CATEGORY_COMMUNICATION",
+            "APP_CATEGORY_SOCIAL",
+            "APP_CATEGORY_PRODUCTIVITY",
+            "APP_CATEGORY_EDUCATION",
+            "APP_CATEGORY_ENTERTAINMENT",
+            "APP_CATEGORY_GAMES",
+            "APP_CATEGORY_FINANCE",
+            "APP_CATEGORY_SHOPPING",
+            "APP_CATEGORY_HEALTH_FITNESS",
+            "APP_CATEGORY_TRAVEL",
+            "APP_CATEGORY_UTILITIES",
+            "APP_CATEGORY_NEWS",
+            "APP_CATEGORY_OTHER"
+          ]
+        },
+        "is_system_app": {
+          "type": "boolean"
+        },
+        "is_enabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "InstalledApp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "app": {
+          "$ref": "#/$defs/AppDescriptor"
+        },
+        "first_installed_at_unix_ms": {
+          "type": "integer"
+        },
+        "last_updated_at_unix_ms": {
+          "type": "integer"
+        },
+        "last_used_at_unix_ms": {
+          "type": "integer"
+        },
+        "install_source": {
+          "type": "string"
+        },
+        "requested_permissions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PermissionState"
+          }
+        },
+        "notifications_enabled": {
+          "type": "boolean"
+        },
+        "usage_access_available": {
+          "type": "boolean"
+        }
+      }
+    },
+    "AppInventorySnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "snapshot_at_unix_ms": {
+          "type": "integer"
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "APP_INVENTORY_SCOPE_UNSPECIFIED",
+            "APP_INVENTORY_SCOPE_USER_APPS_ONLY",
+            "APP_INVENTORY_SCOPE_ALL_VISIBLE_APPS",
+            "APP_INVENTORY_SCOPE_SYSTEM_AND_USER_APPS"
+          ]
+        },
+        "installed_apps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InstalledApp"
+          }
+        },
+        "installed_app_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "enabled_app_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inventory_complete": {
+          "type": "boolean"
+        }
+      }
+    },
+    "AppLifecycleEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "app": {
+          "$ref": "#/$defs/AppDescriptor"
+        },
+        "event_type": {
+          "type": "string",
+          "enum": [
+            "APP_LIFECYCLE_TYPE_UNSPECIFIED",
+            "APP_LIFECYCLE_TYPE_INSTALLED",
+            "APP_LIFECYCLE_TYPE_UNINSTALLED",
+            "APP_LIFECYCLE_TYPE_UPDATED",
+            "APP_LIFECYCLE_TYPE_ENABLED",
+            "APP_LIFECYCLE_TYPE_DISABLED"
+          ]
+        },
+        "event_at_unix_ms": {
+          "type": "integer"
+        },
+        "install_source": {
+          "type": "string"
+        },
+        "previous_version": {
+          "type": "string"
+        },
+        "new_version": {
+          "type": "string"
+        }
+      }
+    },
+    "AppUsageSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "window_start_unix_ms": {
+          "type": "integer"
+        },
+        "window_end_unix_ms": {
+          "type": "integer"
+        },
+        "app_usage": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AppUsage"
+          }
+        },
+        "total_launches": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_app_switches": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_foreground_duration_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "AppUsage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "app": {
+          "$ref": "#/$defs/AppDescriptor"
+        },
+        "launch_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "foreground_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "foreground_duration_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "background_duration_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "first_opened_at_unix_ms": {
+          "type": "integer"
+        },
+        "last_used_at_unix_ms": {
+          "type": "integer"
+        },
+        "notification_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "interaction_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "AppSwitchEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "from_app": {
+          "$ref": "#/$defs/AppDescriptor"
+        },
+        "to_app": {
+          "$ref": "#/$defs/AppDescriptor"
+        },
+        "switched_at_unix_ms": {
+          "type": "integer"
+        },
+        "previous_app_foreground_duration_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "switch_count_in_window": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "transition_context": {
+          "type": "string"
+        }
+      }
+    },
+    "NotificationEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "notification_ref": {
+          "type": "string"
+        },
+        "source_app": {
+          "$ref": "#/$defs/AppDescriptor"
+        },
+        "posted_at_unix_ms": {
+          "type": "integer"
+        },
+        "updated_at_unix_ms": {
+          "type": "integer"
+        },
+        "removed_at_unix_ms": {
+          "type": "integer"
+        },
+        "lifecycle": {
+          "type": "string",
+          "enum": [
+            "NOTIFICATION_LIFECYCLE_UNSPECIFIED",
+            "NOTIFICATION_LIFECYCLE_POSTED",
+            "NOTIFICATION_LIFECYCLE_UPDATED",
+            "NOTIFICATION_LIFECYCLE_DISMISSED",
+            "NOTIFICATION_LIFECYCLE_OPENED",
+            "NOTIFICATION_LIFECYCLE_ACTIONED",
+            "NOTIFICATION_LIFECYCLE_REMOVED"
+          ]
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "NOTIFICATION_CATEGORY_UNSPECIFIED",
+            "NOTIFICATION_CATEGORY_MESSAGE",
+            "NOTIFICATION_CATEGORY_EMAIL",
+            "NOTIFICATION_CATEGORY_CALL",
+            "NOTIFICATION_CATEGORY_CALENDAR",
+            "NOTIFICATION_CATEGORY_SOCIAL",
+            "NOTIFICATION_CATEGORY_NEWS",
+            "NOTIFICATION_CATEGORY_FINANCE",
+            "NOTIFICATION_CATEGORY_DELIVERY",
+            "NOTIFICATION_CATEGORY_SYSTEM",
+            "NOTIFICATION_CATEGORY_PROMOTION",
+            "NOTIFICATION_CATEGORY_REMINDER",
+            "NOTIFICATION_CATEGORY_OTHER"
+          ]
+        },
+        "priority": {
+          "type": "string",
+          "enum": [
+            "NOTIFICATION_PRIORITY_UNSPECIFIED",
+            "NOTIFICATION_PRIORITY_MIN",
+            "NOTIFICATION_PRIORITY_LOW",
+            "NOTIFICATION_PRIORITY_DEFAULT",
+            "NOTIFICATION_PRIORITY_HIGH",
+            "NOTIFICATION_PRIORITY_MAX"
+          ]
+        },
+        "channel_id": {
+          "type": "string"
+        },
+        "channel_name": {
+          "type": "string"
+        },
+        "group_key": {
+          "type": "string"
+        },
+        "conversation_ref": {
+          "type": "string"
+        },
+        "sender_ref": {
+          "type": "string"
+        },
+        "sender_label": {
+          "type": "string"
+        },
+        "is_grouped": {
+          "type": "boolean"
+        },
+        "is_ongoing": {
+          "type": "boolean"
+        },
+        "is_silent": {
+          "type": "boolean"
+        },
+        "is_reply": {
+          "type": "boolean"
+        },
+        "content": {
+          "$ref": "#/$defs/NotificationContent"
+        },
+        "context": {
+          "$ref": "#/$defs/NotificationContext"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NotificationAction"
+          }
+        },
+        "interaction": {
+          "$ref": "#/$defs/NotificationInteraction"
+        },
+        "related_notification_refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "NotificationContent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "capture_level": {
+          "type": "string",
+          "enum": [
+            "NOTIFICATION_CAPTURE_LEVEL_UNSPECIFIED",
+            "NOTIFICATION_CAPTURE_LEVEL_METADATA_ONLY",
+            "NOTIFICATION_CAPTURE_LEVEL_TITLE_ONLY",
+            "NOTIFICATION_CAPTURE_LEVEL_TITLE_AND_BODY_REDACTED",
+            "NOTIFICATION_CAPTURE_LEVEL_FULL_TEXT_WITH_CONSENT"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "content_was_redacted": {
+          "type": "boolean"
+        },
+        "redaction_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "contains_sensitive_content": {
+          "type": "boolean"
+        },
+        "detected_language": {
+          "type": "string"
+        }
+      }
+    },
+    "NotificationContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "context_summary": {
+          "type": "string"
+        },
+        "topic": {
+          "type": "string"
+        },
+        "topic_labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "intents": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "NOTIFICATION_INTENT_UNSPECIFIED",
+              "NOTIFICATION_INTENT_INFORMATION",
+              "NOTIFICATION_INTENT_REQUEST",
+              "NOTIFICATION_INTENT_QUESTION",
+              "NOTIFICATION_INTENT_REMINDER",
+              "NOTIFICATION_INTENT_CONFIRMATION",
+              "NOTIFICATION_INTENT_ALERT",
+              "NOTIFICATION_INTENT_PROMOTION",
+              "NOTIFICATION_INTENT_OTP_OR_AUTHENTICATION",
+              "NOTIFICATION_INTENT_SCHEDULING",
+              "NOTIFICATION_INTENT_DELIVERY_UPDATE",
+              "NOTIFICATION_INTENT_PAYMENT_UPDATE",
+              "NOTIFICATION_INTENT_SOCIAL_INTERACTION",
+              "NOTIFICATION_INTENT_OTHER"
+            ]
+          }
+        },
+        "entities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExtractedEntity"
+          }
+        },
+        "conversation_type": {
+          "type": "string"
+        },
+        "conversation_state": {
+          "type": "string"
+        },
+        "relation_to_previous": {
+          "type": "string"
+        },
+        "appears_actionable": {
+          "type": "boolean"
+        },
+        "appears_time_sensitive": {
+          "type": "boolean"
+        },
+        "mentioned_deadline_unix_ms": {
+          "type": "integer"
+        },
+        "context_confidence": {
+          "type": "number"
+        }
+      }
+    },
+    "ExtractedEntity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "entity_type": {
+          "type": "string"
+        },
+        "normalized_value": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": "number"
+        }
+      }
+    },
+    "NotificationAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action_ref": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "action_type": {
+          "type": "string"
+        },
+        "is_destructive": {
+          "type": "boolean"
+        }
+      }
+    },
+    "NotificationInteraction": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "NOTIFICATION_INTERACTION_TYPE_UNSPECIFIED",
+            "NOTIFICATION_INTERACTION_TYPE_OPENED",
+            "NOTIFICATION_INTERACTION_TYPE_DISMISSED",
+            "NOTIFICATION_INTERACTION_TYPE_REPLIED",
+            "NOTIFICATION_INTERACTION_TYPE_ACTION_SELECTED",
+            "NOTIFICATION_INTERACTION_TYPE_IGNORED"
+          ]
+        },
+        "interacted_at_unix_ms": {
+          "type": "integer"
+        },
+        "action_ref": {
+          "type": "string"
+        },
+        "time_to_interaction_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "NotificationDigest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "window_start_unix_ms": {
+          "type": "integer"
+        },
+        "window_end_unix_ms": {
+          "type": "integer"
+        },
+        "total_received": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_dismissed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_opened": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_replied": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unread_at_window_end": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "by_app": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NotificationAppSummary"
+          }
+        },
+        "by_category": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NotificationCategorySummary"
+          }
+        },
+        "time_sensitive_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "actionable_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "NotificationAppSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "app": {
+          "$ref": "#/$defs/AppDescriptor"
+        },
+        "received_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "opened_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dismissed_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "replied_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "NotificationCategorySummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": [
+            "NOTIFICATION_CATEGORY_UNSPECIFIED",
+            "NOTIFICATION_CATEGORY_MESSAGE",
+            "NOTIFICATION_CATEGORY_EMAIL",
+            "NOTIFICATION_CATEGORY_CALL",
+            "NOTIFICATION_CATEGORY_CALENDAR",
+            "NOTIFICATION_CATEGORY_SOCIAL",
+            "NOTIFICATION_CATEGORY_NEWS",
+            "NOTIFICATION_CATEGORY_FINANCE",
+            "NOTIFICATION_CATEGORY_DELIVERY",
+            "NOTIFICATION_CATEGORY_SYSTEM",
+            "NOTIFICATION_CATEGORY_PROMOTION",
+            "NOTIFICATION_CATEGORY_REMINDER",
+            "NOTIFICATION_CATEGORY_OTHER"
+          ]
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "CallEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "call_ref": {
+          "type": "string"
+        },
+        "detection_source": {
+          "type": "string",
+          "enum": [
+            "CALL_DETECTION_SOURCE_UNSPECIFIED",
+            "CALL_DETECTION_SOURCE_NOTIFICATION",
+            "CALL_DETECTION_SOURCE_CALL_LOG",
+            "CALL_DETECTION_SOURCE_TELEPHONY_STATE"
+          ]
+        },
+        "source_app": {
+          "$ref": "#/$defs/AppDescriptor"
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "CALL_DIRECTION_UNSPECIFIED",
+            "CALL_DIRECTION_INCOMING",
+            "CALL_DIRECTION_OUTGOING"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "CALL_STATUS_UNSPECIFIED",
+            "CALL_STATUS_RINGING",
+            "CALL_STATUS_DIALING",
+            "CALL_STATUS_ANSWERED",
+            "CALL_STATUS_DECLINED",
+            "CALL_STATUS_MISSED"
+          ]
+        },
+        "status_confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "caller_ref": {
+          "type": "string"
+        },
+        "caller_label": {
+          "type": "string"
+        },
+        "caller_is_contact": {
+          "type": "boolean"
+        },
+        "started_at_unix_ms": {
+          "type": "integer"
+        },
+        "answered_at_unix_ms": {
+          "type": "integer"
+        },
+        "ended_at_unix_ms": {
+          "type": "integer"
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "related_notification_ref": {
+          "type": "string"
+        },
+        "is_historical": {
+          "type": "boolean"
+        }
+      }
+    },
+    "CallResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "related_call_ref": {
+          "type": "string"
+        },
+        "response_type": {
+          "type": "string",
+          "enum": [
+            "CALL_RESPONSE_TYPE_UNSPECIFIED",
+            "CALL_RESPONSE_TYPE_CALLED_BACK",
+            "CALL_RESPONSE_TYPE_MESSAGED_CALLER",
+            "CALL_RESPONSE_TYPE_OPENED_DIALER",
+            "CALL_RESPONSE_TYPE_OPENED_MESSAGING_APP",
+            "CALL_RESPONSE_TYPE_NO_ACTION"
+          ]
+        },
+        "responded_at_unix_ms": {
+          "type": "integer"
+        },
+        "time_to_response_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "response_app": {
+          "$ref": "#/$defs/AppDescriptor"
+        },
+        "response_ref": {
+          "type": "string"
+        },
+        "observation_window_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "PredictionTrigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "should_predict": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "PREDICTION_TRIGGER_REASON_UNSPECIFIED",
+            "PREDICTION_TRIGGER_REASON_INCOMING_CALL",
+            "PREDICTION_TRIGGER_REASON_MISSED_CALL",
+            "PREDICTION_TRIGGER_REASON_ACTIONABLE_NOTIFICATION",
+            "PREDICTION_TRIGGER_REASON_TIME_SENSITIVE_NOTIFICATION",
+            "PREDICTION_TRIGGER_REASON_PROMOTION",
+            "PREDICTION_TRIGGER_REASON_OTP_OR_AUTHENTICATION",
+            "PREDICTION_TRIGGER_REASON_SYSTEM_OR_ONGOING",
+            "PREDICTION_TRIGGER_REASON_SUSPECTED_SPAM",
+            "PREDICTION_TRIGGER_REASON_STATUS_UPDATE",
+            "PREDICTION_TRIGGER_REASON_OTHER"
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "suspected_spam": {
+          "type": "boolean"
+        },
+        "reason_detail": {
+          "type": "string"
+        }
+      }
+    },
+    "ScreenEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_type": {
+          "type": "string",
+          "enum": [
+            "SCREEN_EVENT_TYPE_UNSPECIFIED",
+            "SCREEN_EVENT_TYPE_SCREEN_ON",
+            "SCREEN_EVENT_TYPE_SCREEN_OFF",
+            "SCREEN_EVENT_TYPE_UNLOCK",
+            "SCREEN_EVENT_TYPE_LOCK",
+            "SCREEN_EVENT_TYPE_WAKE",
+            "SCREEN_EVENT_TYPE_SLEEP"
+          ]
+        },
+        "event_at_unix_ms": {
+          "type": "integer"
+        },
+        "screen_on_duration_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "since_last_unlock_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "brightness": {
+          "type": "number"
+        },
+        "orientation": {
+          "type": "string",
+          "enum": [
+            "SCREEN_ORIENTATION_UNSPECIFIED",
+            "SCREEN_ORIENTATION_PORTRAIT",
+            "SCREEN_ORIENTATION_LANDSCAPE",
+            "SCREEN_ORIENTATION_REVERSE_PORTRAIT",
+            "SCREEN_ORIENTATION_REVERSE_LANDSCAPE"
+          ]
+        },
+        "is_interactive": {
+          "type": "boolean"
+        }
+      }
+    },
+    "InteractionMetrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "window_start_unix_ms": {
+          "type": "integer"
+        },
+        "window_end_unix_ms": {
+          "type": "integer"
+        },
+        "typing": {
+          "$ref": "#/$defs/TypingMetrics"
+        },
+        "touch": {
+          "$ref": "#/$defs/TouchMetrics"
+        },
+        "app_switch_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "notification_interaction_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_interaction_duration_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "TypingMetrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "text_entry_session_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "characters_entered_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "backspace_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "correction_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "estimated_typo_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "estimated_typo_rate": {
+          "type": "number"
+        },
+        "average_inter_key_interval_ms": {
+          "type": "number"
+        },
+        "median_inter_key_interval_ms": {
+          "type": "number"
+        },
+        "inter_key_interval_stddev_ms": {
+          "type": "number"
+        },
+        "typing_speed_chars_per_min": {
+          "type": "number"
+        },
+        "pause_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "average_pause_duration_ms": {
+          "type": "number"
+        },
+        "input_app_package": {
+          "type": "string"
+        },
+        "input_language": {
+          "type": "string"
+        },
+        "metrics_are_estimated": {
+          "type": "boolean"
+        }
+      }
+    },
+    "TouchMetrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tap_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "swipe_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scroll_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "long_press_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "average_touch_duration_ms": {
+          "type": "number"
+        },
+        "average_swipe_velocity_px_per_sec": {
+          "type": "number"
+        }
+      }
+    },
+    "DeviceTelemetry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sampled_at_unix_ms": {
+          "type": "integer"
+        },
+        "battery": {
+          "$ref": "#/$defs/BatteryTelemetry"
+        },
+        "thermal": {
+          "$ref": "#/$defs/ThermalTelemetry"
+        },
+        "resources": {
+          "$ref": "#/$defs/ResourceTelemetry"
+        },
+        "connectivity": {
+          "$ref": "#/$defs/ConnectivityTelemetry"
+        },
+        "device_state": {
+          "$ref": "#/$defs/DeviceState"
+        }
+      }
+    },
+    "BatteryTelemetry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "level_percent": {
+          "type": "number"
+        },
+        "is_charging": {
+          "type": "boolean"
+        },
+        "is_plugged_in": {
+          "type": "boolean"
+        },
+        "charging_source": {
+          "type": "string",
+          "enum": [
+            "CHARGING_SOURCE_UNSPECIFIED",
+            "CHARGING_SOURCE_NONE",
+            "CHARGING_SOURCE_USB",
+            "CHARGING_SOURCE_AC",
+            "CHARGING_SOURCE_WIRELESS",
+            "CHARGING_SOURCE_OTHER"
+          ]
+        },
+        "temperature_celsius": {
+          "type": "number"
+        },
+        "voltage_volts": {
+          "type": "number"
+        },
+        "current_milliamps": {
+          "type": "number"
+        },
+        "health": {
+          "type": "string",
+          "enum": [
+            "BATTERY_HEALTH_UNSPECIFIED",
+            "BATTERY_HEALTH_GOOD",
+            "BATTERY_HEALTH_OVERHEAT",
+            "BATTERY_HEALTH_DEAD",
+            "BATTERY_HEALTH_OVER_VOLTAGE",
+            "BATTERY_HEALTH_FAILURE",
+            "BATTERY_HEALTH_UNKNOWN"
+          ]
+        },
+        "battery_saver_enabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ThermalTelemetry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "THERMAL_STATE_UNSPECIFIED",
+            "THERMAL_STATE_NORMAL",
+            "THERMAL_STATE_LIGHT",
+            "THERMAL_STATE_MODERATE",
+            "THERMAL_STATE_SEVERE",
+            "THERMAL_STATE_CRITICAL",
+            "THERMAL_STATE_EMERGENCY",
+            "THERMAL_STATE_SHUTDOWN"
+          ]
+        },
+        "cpu_temperature_celsius": {
+          "type": "number"
+        },
+        "gpu_temperature_celsius": {
+          "type": "number"
+        },
+        "skin_temperature_celsius": {
+          "type": "number"
+        }
+      }
+    },
+    "ResourceTelemetry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "total_ram_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "available_ram_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_storage_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "available_storage_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cpu_load_percent": {
+          "type": "number"
+        },
+        "process_cpu_load_percent": {
+          "type": "number"
+        }
+      }
+    },
+    "ConnectivityTelemetry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "network_type": {
+          "type": "string",
+          "enum": [
+            "NETWORK_TYPE_UNSPECIFIED",
+            "NETWORK_TYPE_NONE",
+            "NETWORK_TYPE_WIFI",
+            "NETWORK_TYPE_CELLULAR_2G",
+            "NETWORK_TYPE_CELLULAR_3G",
+            "NETWORK_TYPE_CELLULAR_4G",
+            "NETWORK_TYPE_CELLULAR_5G",
+            "NETWORK_TYPE_ETHERNET",
+            "NETWORK_TYPE_OTHER"
+          ]
+        },
+        "network_connected": {
+          "type": "boolean"
+        },
+        "internet_available": {
+          "type": "boolean"
+        },
+        "is_metered": {
+          "type": "boolean"
+        },
+        "wifi_enabled": {
+          "type": "boolean"
+        },
+        "bluetooth_enabled": {
+          "type": "boolean"
+        },
+        "airplane_mode_enabled": {
+          "type": "boolean"
+        },
+        "wifi_signal_strength_dbm": {
+          "type": "number"
+        },
+        "carrier_name": {
+          "type": "string"
+        }
+      }
+    },
+    "DeviceState": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "device_is_interactive": {
+          "type": "boolean"
+        },
+        "do_not_disturb_enabled": {
+          "type": "boolean"
+        },
+        "power_saver_enabled": {
+          "type": "boolean"
+        },
+        "battery_saver_enabled": {
+          "type": "boolean"
+        },
+        "wearable_connected": {
+          "type": "boolean"
+        }
+      }
+    },
+    "SensorBatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sensor": {
+          "$ref": "#/$defs/SensorDescriptor"
+        },
+        "window_start_unix_ms": {
+          "type": "integer"
+        },
+        "window_end_unix_ms": {
+          "type": "integer"
+        },
+        "samples": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SensorSample"
+          }
+        },
+        "expected_sample_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "actual_sample_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "effective_sampling_rate_hz": {
+          "type": "number"
+        }
+      }
+    },
+    "SensorDescriptor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "SENSOR_TYPE_UNSPECIFIED",
+            "SENSOR_TYPE_ACCELEROMETER",
+            "SENSOR_TYPE_GYROSCOPE",
+            "SENSOR_TYPE_MAGNETOMETER",
+            "SENSOR_TYPE_ROTATION_VECTOR",
+            "SENSOR_TYPE_GRAVITY",
+            "SENSOR_TYPE_LINEAR_ACCELERATION",
+            "SENSOR_TYPE_LIGHT",
+            "SENSOR_TYPE_PROXIMITY",
+            "SENSOR_TYPE_PRESSURE",
+            "SENSOR_TYPE_STEP_COUNTER",
+            "SENSOR_TYPE_STEP_DETECTOR",
+            "SENSOR_TYPE_ACTIVITY_RECOGNITION",
+            "SENSOR_TYPE_LOCATION",
+            "SENSOR_TYPE_HEART_RATE",
+            "SENSOR_TYPE_PPG",
+            "SENSOR_TYPE_EDA_GSR",
+            "SENSOR_TYPE_SKIN_TEMPERATURE",
+            "SENSOR_TYPE_AMBIENT_TEMPERATURE",
+            "SENSOR_TYPE_SLEEP_STATE"
+          ]
+        },
+        "sensor_name": {
+          "type": "string"
+        },
+        "vendor": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "is_hardware_sensor": {
+          "type": "boolean"
+        },
+        "configured_sampling_rate_hz": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "coordinate_system": {
+          "type": "string"
+        },
+        "permission_name": {
+          "type": "string"
+        }
+      }
+    },
+    "SensorSample": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "timestamp_unix_ms": {
+          "type": "integer"
+        },
+        "accuracy": {
+          "type": "number"
+        },
+        "vector3": {
+          "$ref": "#/$defs/Vector3"
+        },
+        "scalar": {
+          "type": "number"
+        },
+        "quaternion": {
+          "$ref": "#/$defs/Quaternion"
+        },
+        "location": {
+          "$ref": "#/$defs/LocationSample"
+        },
+        "heart_rate": {
+          "$ref": "#/$defs/HeartRateSample"
+        },
+        "ppg": {
+          "$ref": "#/$defs/PpgSample"
+        },
+        "eda": {
+          "$ref": "#/$defs/EdaSample"
+        },
+        "activity": {
+          "$ref": "#/$defs/ActivitySample"
+        }
+      }
+    },
+    "Vector3": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "z": {
+          "type": "number"
+        }
+      }
+    },
+    "Quaternion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "z": {
+          "type": "number"
+        },
+        "w": {
+          "type": "number"
+        }
+      }
+    },
+    "LocationSample": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "altitude_m": {
+          "type": "number"
+        },
+        "accuracy_m": {
+          "type": "number"
+        },
+        "speed_meters_per_sec": {
+          "type": "number"
+        },
+        "bearing_degrees": {
+          "type": "number"
+        },
+        "precision_tier": {
+          "type": "string"
+        }
+      }
+    },
+    "HeartRateSample": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "beats_per_minute": {
+          "type": "number"
+        },
+        "quality": {
+          "type": "string",
+          "enum": [
+            "HEART_RATE_QUALITY_UNSPECIFIED",
+            "HEART_RATE_QUALITY_LOW",
+            "HEART_RATE_QUALITY_MEDIUM",
+            "HEART_RATE_QUALITY_HIGH"
+          ]
+        }
+      }
+    },
+    "PpgSample": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "red": {
+          "type": "number"
+        },
+        "infrared": {
+          "type": "number"
+        },
+        "green": {
+          "type": "number"
+        },
+        "perfusion_index": {
+          "type": "number"
+        }
+      }
+    },
+    "EdaSample": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "microsiemens": {
+          "type": "number"
+        },
+        "tonic_component": {
+          "type": "number"
+        },
+        "phasic_component": {
+          "type": "number"
+        }
+      }
+    },
+    "ActivitySample": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "activity": {
+          "type": "string",
+          "enum": [
+            "ACTIVITY_TYPE_UNSPECIFIED",
+            "ACTIVITY_TYPE_STATIONARY",
+            "ACTIVITY_TYPE_WALKING",
+            "ACTIVITY_TYPE_RUNNING",
+            "ACTIVITY_TYPE_CYCLING",
+            "ACTIVITY_TYPE_IN_VEHICLE",
+            "ACTIVITY_TYPE_ON_FOOT",
+            "ACTIVITY_TYPE_SLEEPING",
+            "ACTIVITY_TYPE_UNKNOWN"
+          ]
+        },
+        "confidence": {
+          "type": "number"
+        }
+      }
+    },
+    "FusedContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "window_start_unix_ms": {
+          "type": "integer"
+        },
+        "window_end_unix_ms": {
+          "type": "integer"
+        },
+        "contributing_observation_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "modalities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "MODALITY_UNSPECIFIED",
+              "MODALITY_APP_USAGE",
+              "MODALITY_NOTIFICATIONS",
+              "MODALITY_SCREEN",
+              "MODALITY_INTERACTION",
+              "MODALITY_DEVICE",
+              "MODALITY_MOTION_SENSOR",
+              "MODALITY_WEARABLE",
+              "MODALITY_LOCATION"
+            ]
+          }
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Feature"
+          }
+        },
+        "context_labels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ContextLabel"
+          }
+        },
+        "context_summary": {
+          "type": "string"
+        },
+        "fusion_confidence": {
+          "type": "number"
+        },
+        "model": {
+          "$ref": "#/$defs/ModelMetadata"
+        }
+      }
+    },
+    "Feature": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "numeric_value": {
+          "type": "number"
+        },
+        "string_value": {
+          "type": "string"
+        },
+        "boolean_value": {
+          "type": "boolean"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": "number"
+        },
+        "is_normalized": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ContextLabel": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "domain": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "score": {
+          "type": "number"
+        },
+        "confidence": {
+          "type": "number"
+        },
+        "evidence_observation_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "InferredState": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "state_domain": {
+          "type": "string"
+        },
+        "state_label": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": "number"
+        },
+        "valence": {
+          "type": "number"
+        },
+        "arousal": {
+          "type": "number"
+        },
+        "stress_score": {
+          "type": "number"
+        },
+        "explanation": {
+          "type": "string"
+        },
+        "supporting_observation_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "model": {
+          "$ref": "#/$defs/ModelMetadata"
+        }
+      }
+    }
+  }
+}

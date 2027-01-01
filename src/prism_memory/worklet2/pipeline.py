@@ -51,7 +51,11 @@ class Worklet2:
         event = trigger["event_id"] if trigger and trigger.get("observation_id") == observation_id else None
         contact = self._safe_contact(subject, (call.get("sender") or {}).get("contact_ref"))
         self.store.note_call(subject, call_ref, event_id=event, contact=contact, direction=call["direction"],
-                             lifecycle=call["lifecycle"], at_ms=call["event_at_unix_ms"], confidence=confidence)
+                             lifecycle=call["lifecycle"], at_ms=call["event_at_unix_ms"], confidence=confidence,
+                             started_ms=call.get("started_at_unix_ms"), duration_ms=call.get("duration_ms"),
+                             answered_ms=call.get("answered_at_unix_ms"), ended_ms=call.get("ended_at_unix_ms"),
+                             earlier_calls_24h=call.get("earlier_calls_24h"), earlier_missed_24h=call.get("earlier_missed_24h"),
+                             time_to_response_ms=call.get("time_to_response_ms"), detection_source=call.get("detection_source"))
 
     def _outcome(self, subject, out):
         """OutcomeObservation: a call response, or a reviewed/observed user action for an earlier event."""
@@ -59,8 +63,12 @@ class Worklet2:
         action = out.get("actual_user_action")
         if out["observation"] in RESPONSES:
             with db:
-                db.execute("UPDATE w2_calls SET response=? WHERE subject_ref=? AND event_id=? AND (response IS NULL OR response NOT IN "
-                           "('called_back','messaged_caller'))", (out["observation"], subject, out["event_id"]))
+                db.execute("UPDATE w2_calls SET response=?, time_to_response_ms=COALESCE(?, time_to_response_ms), "
+                           "duration_ms=COALESCE(?, duration_ms), earlier_calls_24h=COALESCE(?, earlier_calls_24h), "
+                           "earlier_missed_24h=COALESCE(?, earlier_missed_24h) WHERE subject_ref=? AND event_id=? "
+                           "AND (response IS NULL OR response NOT IN ('called_back','messaged_caller'))",
+                           (out["observation"], out.get("time_to_response_ms"), out.get("duration_ms"),
+                            out.get("earlier_calls_24h"), out.get("earlier_missed_24h"), subject, out["event_id"]))
         decision = self.decision_row(subject, out["event_id"])
         if decision and out["actor"] == "user" and action in learn.ALL_ACTIONS:
             auto = self.store.subject(subject)["auto_learn"]

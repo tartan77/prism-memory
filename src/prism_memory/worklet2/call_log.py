@@ -53,27 +53,31 @@ def import_calls(store, subject, rows, now_ms):
     salt = store.subject(subject)["salt"]
     people, counts = {}, {"calls_read": len(rows), "episodes": 0, "contacts": 0, "skipped": 0}
     by_number = {}
-    for r in rows:
-        by_number.setdefault(r["number"], []).append(r)
+    for r in rows:                     # a row may carry a ready-made caller "ref" instead of a number
+        by_number.setdefault(r.get("ref") or r["number"], []).append(r)
     with store.lock:
         for r in rows:
             if r["type"] not in (INCOMING, MISSED, REJECTED) or r["date_ms"] > now_ms:
                 counts["skipped"] += r["type"] != OUTGOING
                 continue
-            saved = r["name"].lower() not in UNSAVED and bool(r["number"])
-            ref = f"c_{short_hash(salt, r['number'])}" if saved else None
+            who = r.get("ref") or r["number"]
+            if r.get("ref"):
+                ref = r["ref"] if r.get("saved") else None
+            else:
+                saved = r["name"].lower() not in UNSAVED and bool(r["number"])
+                ref = f"c_{short_hash(salt, r['number'])}" if saved else None
             if ref and store.is_erased(subject, ref):
                 counts["skipped"] += 1
                 continue
             if ref and ref not in people:
-                people[ref] = _contact(store, subject, ref, r["name"], consent, now_ms)
+                people[ref] = _contact(store, subject, ref, r["name"], consent, now_ms, r.get("relationship"))
                 counts["contacts"] += 1
             relationship, circle = people[ref] if ref else ("unknown", 3)
-            same = by_number[r["number"]] if r["number"] else [r]
+            same = by_number[who] if who else [r]
             back = any(o["type"] == OUTGOING and 0 < o["date_ms"] - r["date_ms"] <= RESPONSE_WINDOW_MS for o in same)
             tries = sum(o["type"] in (MISSED, REJECTED) and 0 < r["date_ms"] - o["date_ms"] <= REPEAT_WINDOW_MS for o in same) + 1
             action = "answer_call" if r["type"] == INCOMING else "defer_call" if back else "decline_call" if r["type"] == REJECTED else "ignore_call"
-            key = short_hash(salt, r["number"], r["date_ms"])
+            key = short_hash(salt, who, r["date_ms"])
             context = {"event_type": "incoming_call", "relationship": relationship, "channel": "phone_call", "activity": "unknown"}
             if ref:
                 context["contact_ref"] = ref
@@ -89,17 +93,18 @@ def import_calls(store, subject, rows, now_ms):
     return counts | {"relationships_from_labels": guessed}
 
 
-def _contact(store, subject, ref, name, consent, now_ms):
+def _contact(store, subject, ref, name, consent, now_ms, label=None):
     row = store.rows(subject, "record_type='relationship' AND contact_ref=?", (ref,), limit=1)
     if row:                                            # never overwrite what the user already told us
         p = json.loads(row[0]["record"])["relationship"]
         return p["relationship"], circle_of(p["relationship"], p.get("closeness", "unknown"))
-    relationship = relationship_from_label(name) or "other"
+    relationship = relationship_from_label(name or label or "") or "other"
     # "Sharma Aunty" is a relative (level 2). Only mom and dad start at level 1; the user can mark anyone as close.
-    closeness = "moderate" if relationship == "family" and not is_parent(name) else "unknown"
+    closeness = "moderate" if relationship == "family" and not is_parent(name or label or "") else "unknown"
     store.put_record(subject, record(f"rel_{short_hash(subject, ref)}", "relationship", {"contact_ref": ref, "relationship": relationship, "relationship_source": "contact_label",
                                                                                          "closeness": closeness},
                                      consent=consent, at_ms=now_ms, origin="observed", source="android_contacts"))
     word = name.strip().split()[0].lower() if name.strip() else ""
-    store.set_name(subject, ref, name, name.strip().split()[0].title() if relationship == "family" and word in _ADDRESS else None)
+    if name:
+        store.set_name(subject, ref, name, name.strip().split()[0].title() if relationship == "family" and word in _ADDRESS else None)
     return relationship, circle_of(relationship, closeness)

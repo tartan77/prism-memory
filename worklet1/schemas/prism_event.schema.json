@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prism.perception/schemas/prism_event.schema.json",
+  "title": "PRISM Event Record",
+  "description": "Schema for discrete event-driven mobile and contextual telemetry (app switches, screen transitions, notifications, calls, battery, network)",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "record_type",
+    "event_id",
+    "participant_id",
+    "device_id",
+    "timestamp",
+    "signal_name",
+    "event_category",
+    "payload",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "enum": [
+        "1.0.0"
+      ],
+      "description": "Semantic schema version identifier"
+    },
+    "record_type": {
+      "type": "string",
+      "const": "event",
+      "description": "Fixed discriminator identifying this record as an Event Record"
+    },
+    "event_id": {
+      "type": "string",
+      "description": "Unique identifier for the discrete event instance"
+    },
+    "participant_id": {
+      "type": "string",
+      "description": "Anonymized participant or subject identifier"
+    },
+    "device_id": {
+      "type": "string",
+      "description": "Device identifier or hardware platform descriptor"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Normalized ISO-8601 UTC timestamp of event occurrence"
+    },
+    "original_timestamp": {
+      "type": [
+        "string",
+        "number",
+        "null"
+      ],
+      "description": "Raw original timestamp as recorded in source dataset (epoch ms, epoch s, or string)"
+    },
+    "timestamp_unit": {
+      "type": "string",
+      "description": "Time unit of the original timestamp (e.g. milliseconds, seconds, nanoseconds, formatted_local)"
+    },
+    "signal_name": {
+      "type": "string",
+      "description": "Canonical PRISM perception signal name (e.g. device.app.foreground, notification.source.app_and_priority)"
+    },
+    "event_category": {
+      "type": "string",
+      "enum": [
+        "application",
+        "screen",
+        "notification",
+        "telephony",
+        "battery",
+        "network",
+        "location",
+        "esm_self_report",
+        "other"
+      ],
+      "description": "High-level mobile event category"
+    },
+    "payload": {
+      "type": "object",
+      "description": "Event-specific telemetry fields and observations",
+      "additionalProperties": true
+    },
+    "data_quality": {
+      "type": "object",
+      "description": "Event quality and completeness audit flags",
+      "properties": {
+        "is_valid": {
+          "type": "boolean",
+          "description": "True if payload complies with expected event category invariants"
+        },
+        "missing_fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "List of optional category fields that were null in this record"
+        },
+        "quality_flag": {
+          "type": "string",
+          "description": "Status code (e.g. OK, UNRESOLVED_TIMESTAMP, PARTIAL_PAYLOAD)"
+        }
+      },
+      "additionalProperties": false
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "source_dataset",
+        "source_file"
+      ],
+      "description": "End-to-end data provenance tracking source lineage",
+      "properties": {
+        "source_dataset": {
+          "type": "string",
+          "description": "Originating dataset name (e.g. Mobile Phone Use Dataset, AmI 2018 Notifications)"
+        },
+        "source_file": {
+          "type": "string",
+          "description": "Relative path to the source raw file"
+        },
+        "source_record_id": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ],
+          "description": "Original primary key or row index in the source data"
+        },
+        "transformation_applied": {
+          "type": "string",
+          "description": "Description of normalization operations applied"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

@@ -38,10 +38,30 @@ def settled_action(call, now_ms):
     return "decline_call" if life == "declined" else "ignore_call"
 
 
+SHORT_CALL_MS = 60_000
+LONG_CALL_MS = 120_000
+FAST_CALLBACK_MS = 5 * 60_000
+
+
+def _col(call, name):
+    try:
+        return call[name]
+    except (KeyError, IndexError):
+        return None
+
+
 def outcome_labels(store, subject, call, now_ms):
+    """Observed detail beyond the four action labels: duration is a hint, callback speed a priority hint."""
+    labels, start = [], call["started_ms"]
+    if call["lifecycle"] == "answered":
+        duration = _col(call, "duration_ms")
+        if isinstance(duration, int) and duration >= 0:
+            detail = "answered_short" if duration < SHORT_CALL_MS else "answered_long" if duration >= LONG_CALL_MS else None
+            if detail:
+                labels.append({"what": detail, "occurred": True, "window_closed_at_unix_ms": now_ms})
+        return labels
     if call["lifecycle"] not in ("declined", "missed"):
         return []
-    labels, start = [], call["started_ms"]
     if now_ms >= start + RETRY_WINDOW_MS and call["contact_ref"]:
         with store.lock:
             again = store.db.execute("SELECT 1 FROM w2_calls WHERE subject_ref=? AND contact_ref=? AND direction='incoming' AND started_ms>? "
@@ -50,6 +70,10 @@ def outcome_labels(store, subject, call, now_ms):
     if call["response"] in CONTACTED_BACK or now_ms >= call["updated_ms"] + RESPONSE_WINDOW_MS:
         labels.append({"what": "user_contacts_back_within_30min", "occurred": call["response"] in CONTACTED_BACK,
                        "window_closed_at_unix_ms": min(now_ms, call["updated_ms"] + RESPONSE_WINDOW_MS)})
+        response_ms = _col(call, "time_to_response_ms")
+        if call["response"] in CONTACTED_BACK and isinstance(response_ms, int) and response_ms >= 0:
+            labels.append({"what": "called_back_fast" if response_ms <= FAST_CALLBACK_MS else "called_back_slow",
+                           "occurred": True, "window_closed_at_unix_ms": now_ms})
     return labels
 
 
@@ -103,6 +127,14 @@ def _held_rows(store, subject, decision, action, now_ms):
     return store.db.execute(sql + " ORDER BY at_ms", args).fetchall()
 
 
+def _mark_unusual(store, subject, decision, action, at_ms):
+    """Remember that an action was flagged unusual, so the joined flow can ask after repeats only."""
+    ref = decision["contact_ref"]
+    if ref:
+        with store.db:
+            store.db.execute("INSERT INTO w2_unusual VALUES(?,?,?,?)", (subject, ref, action, int(at_ms)))
+
+
 def _hold_action(store, subject, decision, doc, now_ms):
     """Store an unusual first occurrence as short-term. It enters the habit only if it repeats."""
     key = _context_key(decision)
@@ -111,6 +143,7 @@ def _hold_action(store, subject, decision, doc, now_ms):
         store.db.execute("INSERT OR REPLACE INTO w2_held VALUES(?,?,?,?,?,?,?,?,?,?)", (
             subject, doc["feedback_id"], decision["event_id"], decision["contact_ref"], key.get("circle"),
             key.get("engagement"), doc["actual_user_action"], doc["observed_at_unix_ms"], now_ms + UNUSUAL_HOLD_MS, dumps(doc)))
+    _mark_unusual(store, subject, decision, doc["actual_user_action"], now_ms)
     return {"feedback_id": doc["feedback_id"], "learned": False, "held": True, "held_days": UNUSUAL_HOLD_MS // 86_400_000,
             "reason": "held short-term: unusual against a strong habit; counted only if it repeats within 14 days"}
 
@@ -218,6 +251,7 @@ def apply_feedback(store, subject, doc, now_ms):
                     matches = [r for r in _held_rows(store, subject, d, doc["actual_user_action"], now_ms)
                                if r["event_id"] != d["event_id"]]
                     if matches:
+                        _mark_unusual(store, subject, d, doc["actual_user_action"], now_ms)
                         prior = matches[0]
                         prior_doc = json.loads(prior["document"])
                         prior_decision = store.db.execute("SELECT * FROM w2_decisions WHERE subject_ref=? AND event_id=?",
@@ -235,6 +269,8 @@ def apply_feedback(store, subject, doc, now_ms):
                     else:
                         held_result = _hold_action(store, subject, d, doc, now_ms)
                 else:
+                    if correction and unusual:
+                        _mark_unusual(store, subject, d, doc["actual_user_action"], now_ms)
                     episode = _add_episode(store, subject, d, doc, now_ms)
                     affected.append(episode)
             scenario = json.loads(d["scenario"])

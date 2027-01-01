@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PRISM integration · Worklet 1 → 2 → 3</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 24px; max-width: 1100px; color: #1f2937; }
+  h1 { font-size: 22px; }
+  .note { color: #4b5563; margin-bottom: 16px; }
+  button { padding: 8px 14px; margin-right: 8px; cursor: pointer; }
+  .step { border: 1px solid #d1d5db; border-radius: 8px; padding: 12px; margin: 12px 0; }
+  .step h2 { font-size: 16px; margin-top: 0; }
+  code, pre { background: #f3f4f6; border-radius: 6px; }
+  pre { padding: 10px; overflow: auto; max-height: 260px; }
+  .missing { color: #b45309; }
+  .auth { color: #6b7280; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>PRISM integration: Worklet 1 → Worklet 2 → Worklet 3</h1>
+<p class="note">Replay uses synthetic phone events through the real Worklet 1 hub and rules.
+Live mode reads an existing hub SQLite database (use <code>/api/integration/live?hub_db=...&amp;user=...</code>).
+Memory never authorizes or executes an action.</p>
+<button onclick="runReplay()">Run replay</button>
+<button onclick="exportJson()">Export JSON</button>
+<div id="out"></div>
+<script>
+let last = null;
+function render(trace) {
+  last = trace;
+  const out = document.getElementById("out");
+  out.innerHTML = "";
+  const head = document.createElement("p");
+  head.textContent = `mode: ${trace.mode} · data: ${trace.data_origin || "live"} · ${trace.note || ""}`;
+  out.appendChild(head);
+  for (const step of trace.steps) {
+    const div = document.createElement("div");
+    div.className = "step";
+    if (step.step_id === "outcome" || !step.handoff) {
+      div.innerHTML = `<h2>Outcome</h2><pre>${JSON.stringify(step.learned || step, null, 2)}</pre>`;
+      out.appendChild(div);
+      continue;
+    }
+    const w2 = step.w2_claim || {}, pred = step.w2_prediction || {}, w3 = step.w3_action || {};
+    const top = pred.user_actions && pred.user_actions.length ? pred.user_actions[0] : null;
+    div.innerHTML = `
+      <h2>Step: ${step.step_id}</h2>
+      <b>Worklet 1 signals</b><pre>${JSON.stringify(step.w1_signals, null, 2)}</pre>
+      <b>Worklet 1 interpretation</b><pre>${JSON.stringify(step.w1_interpretation, null, 2)}</pre>
+      <b>Handoff to Worklet 2</b><pre>${JSON.stringify(step.handoff, null, 2)}</pre>
+      <b>Worklet 2 claim</b><pre>${JSON.stringify(w2.claim || null, null, 2)}</pre>
+      <b>Worklet 2 prediction</b><pre>${JSON.stringify(pred.action_status ? {status: pred.action_status, top, actions: pred.user_actions} : null, null, 2)}</pre>
+      <b>Worklet 3 action</b><pre>${JSON.stringify(w3, null, 2)}</pre>
+      <div class="missing">Missing/stale signals: ${Object.entries(step.missing_or_stale || {}).filter(([,v]) => v !== "available").map(([k,v]) => `${k}=${v}`).join(", ") || "none"}</div>
+      <div class="auth">authorization: ${step.authorization}</div>`;
+    out.appendChild(div);
+  }
+  if (trace.asks && trace.asks.length) {
+    const div = document.createElement("div");
+    div.className = "step";
+    div.innerHTML = `<h2>Ask the user</h2><pre>${JSON.stringify(trace.asks, null, 2)}</pre>`;
+    out.appendChild(div);
+  }
+}
+async function runReplay() {
+  const res = await fetch("/api/integration/replay");
+  render(await res.json());
+}
+function exportJson() {
+  if (last) {
+    const blob = new Blob([JSON.stringify(last, null, 2)], {type: "application/json"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "integration-trace.json";
+    a.click();
+  }
+}
+</script>
+</body>
+</html>
