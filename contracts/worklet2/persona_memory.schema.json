@@ -1,0 +1,1415 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prism.local/schemas/persona_memory.schema.json",
+  "title": "PRISM Persona Memory v1.2.0",
+  "description": "Internal subject-scoped memory records; not an action authorization or raw perception contract.",
+  "$ref": "#/$defs/PersonaMemory",
+  "$defs": {
+    "EvidenceRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "handoff_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "observation_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "source_record_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "outcome_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "observed_at_unix_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "observed_at_unix_ms"
+      ],
+      "anyOf": [
+        {
+          "required": [
+            "handoff_id",
+            "observation_id"
+          ]
+        },
+        {
+          "required": [
+            "source_record_ref"
+          ]
+        },
+        {
+          "required": [
+            "outcome_id"
+          ]
+        }
+      ]
+    },
+    "Provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "origin": {
+          "type": "string",
+          "enum": [
+            "user_declared",
+            "observed",
+            "reviewed_annotation",
+            "inferred",
+            "synthetic"
+          ]
+        },
+        "source_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "recorded_at_unix_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "origin",
+        "source_ref",
+        "recorded_at_unix_ms",
+        "evidence_refs"
+      ]
+    },
+    "Review": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "approved",
+            "rejected",
+            "revoked"
+          ]
+        },
+        "reviewed_at_unix_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "reviewer_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "review_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "approved",
+                  "rejected",
+                  "revoked"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "reviewed_at_unix_ms",
+              "reviewer_ref",
+              "review_ref"
+            ]
+          }
+        }
+      ]
+    },
+    "Consent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "consent_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "revoked",
+            "expired"
+          ]
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "retrieval",
+              "appraisal",
+              "prediction",
+              "learning",
+              "training",
+              "style_reference"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "granted_at_unix_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "expires_at_unix_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "revoked_at_unix_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "consent_ref",
+        "status",
+        "scopes",
+        "granted_at_unix_ms"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "revoked"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "revoked_at_unix_ms"
+            ]
+          }
+        }
+      ]
+    },
+    "Confidence": {
+      "allOf": [
+        {
+          "$ref": "https://prism.local/schemas/appraisal.schema.json#/$defs/Confidence"
+        },
+        {
+          "properties": {
+            "value": {
+              "type": "number"
+            }
+          }
+        }
+      ]
+    },
+    "ContextSelector": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "activity": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "availability": {
+          "type": "string",
+          "enum": [
+            "available",
+            "busy",
+            "do_not_disturb",
+            "unknown"
+          ]
+        },
+        "contact_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "relationship": {
+          "type": "string",
+          "enum": [
+            "family",
+            "partner",
+            "friend",
+            "colleague",
+            "classmate",
+            "manager",
+            "teacher",
+            "service_contact",
+            "acquaintance",
+            "other",
+            "unknown"
+          ]
+        },
+        "place_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "phone_call",
+            "message",
+            "email",
+            "app_notification",
+            "other"
+          ]
+        }
+      },
+      "required": [],
+      "minProperties": 1
+    },
+    "Relationship": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contact_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "relationship": {
+          "type": "string",
+          "enum": [
+            "family",
+            "partner",
+            "friend",
+            "colleague",
+            "classmate",
+            "manager",
+            "teacher",
+            "service_contact",
+            "acquaintance",
+            "other",
+            "unknown"
+          ]
+        },
+        "relationship_source": {
+          "type": "string",
+          "enum": [
+            "user_declared",
+            "contact_label",
+            "inferred",
+            "reviewed_annotation"
+          ]
+        },
+        "closeness": {
+          "type": "string",
+          "enum": [
+            "close",
+            "moderate",
+            "distant",
+            "unknown"
+          ]
+        },
+        "communication_boundaries": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "preferred_channels": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "phone_call",
+              "message",
+              "email",
+              "app_notification",
+              "other"
+            ]
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "contact_ref",
+        "relationship",
+        "relationship_source"
+      ]
+    },
+    "Episode": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "episode_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "event_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "occurred_at_unix_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "context": {
+          "$ref": "#/$defs/ContextSelector"
+        },
+        "actual_user_action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "outcome_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "decision_rationale": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "rationale_source": {
+          "type": "string",
+          "enum": [
+            "user_declared",
+            "reviewed_annotation"
+          ]
+        }
+      },
+      "required": [
+        "episode_ref",
+        "event_ref",
+        "occurred_at_unix_ms",
+        "context",
+        "actual_user_action",
+        "outcome_ref"
+      ],
+      "dependentRequired": {
+        "decision_rationale": [
+          "rationale_source"
+        ]
+      }
+    },
+    "SemanticFact": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fact_key": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "fact_value": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "fact_key",
+        "fact_value"
+      ]
+    },
+    "SpatialMemory": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "place_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "location_category": {
+          "type": "string",
+          "enum": [
+            "home",
+            "workplace",
+            "education",
+            "transit",
+            "public",
+            "other",
+            "unknown"
+          ]
+        },
+        "routine_description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "place_ref",
+        "location_category"
+      ]
+    },
+    "ValuePreference": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "preference_key": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "priority": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "unknown"
+          ]
+        },
+        "context": {
+          "$ref": "#/$defs/ContextSelector"
+        },
+        "preferred_action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "preferred_interruption_threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "preference_key",
+        "description"
+      ]
+    },
+    "BehaviorPattern": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "context": {
+          "$ref": "#/$defs/ContextSelector"
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "support_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "observed_frequency": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "window_start_unix_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "window_end_unix_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "habit_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "context_trigger": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "acceptance_rate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "acceptance_sample_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "accepted_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "acceptance_definition": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "context",
+        "action",
+        "support_count",
+        "window_start_unix_ms",
+        "window_end_unix_ms"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "acceptance_rate"
+            ]
+          },
+          "then": {
+            "required": [
+              "acceptance_sample_count",
+              "accepted_count",
+              "acceptance_definition"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "acceptance_sample_count"
+            ]
+          },
+          "then": {
+            "required": [
+              "accepted_count",
+              "acceptance_rate",
+              "acceptance_definition"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "accepted_count"
+            ]
+          },
+          "then": {
+            "required": [
+              "acceptance_sample_count",
+              "acceptance_rate",
+              "acceptance_definition"
+            ]
+          }
+        }
+      ]
+    },
+    "CommunicationProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "style_profile_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "contact_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "relationship": {
+          "type": "string",
+          "enum": [
+            "family",
+            "partner",
+            "friend",
+            "colleague",
+            "classmate",
+            "manager",
+            "teacher",
+            "service_contact",
+            "acquaintance",
+            "other",
+            "unknown"
+          ]
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "formal",
+            "casual",
+            "warm",
+            "direct",
+            "neutral",
+            "other"
+          ]
+        },
+        "preferred_length": {
+          "type": "string",
+          "enum": [
+            "short",
+            "medium",
+            "long"
+          ]
+        },
+        "language": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "approved_example_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+          },
+          "uniqueItems": true
+        },
+        "communication_style": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "style_profile_ref",
+        "tone"
+      ]
+    },
+    "MemoryRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "memory_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "record_type": {
+          "type": "string",
+          "enum": [
+            "relationship",
+            "episode",
+            "semantic_fact",
+            "spatial_memory",
+            "value_preference",
+            "behavior_pattern",
+            "communication_profile",
+            "historical_interaction_stats"
+          ]
+        },
+        "created_at_unix_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "valid_from_unix_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "valid_until_unix_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "consent_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "review": {
+          "$ref": "#/$defs/Review"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "supersedes_memory_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+          },
+          "uniqueItems": true
+        },
+        "conflicts_with_memory_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+          },
+          "uniqueItems": true
+        },
+        "relationship": {
+          "$ref": "#/$defs/Relationship"
+        },
+        "episode": {
+          "$ref": "#/$defs/Episode"
+        },
+        "semantic_fact": {
+          "$ref": "#/$defs/SemanticFact"
+        },
+        "spatial_memory": {
+          "$ref": "#/$defs/SpatialMemory"
+        },
+        "value_preference": {
+          "$ref": "#/$defs/ValuePreference"
+        },
+        "behavior_pattern": {
+          "$ref": "#/$defs/BehaviorPattern"
+        },
+        "communication_profile": {
+          "$ref": "#/$defs/CommunicationProfile"
+        },
+        "historical_interaction_stats": {
+          "$ref": "#/$defs/HistoricalInteractionStats"
+        }
+      },
+      "required": [
+        "memory_id",
+        "record_type",
+        "created_at_unix_ms",
+        "valid_from_unix_ms",
+        "consent_ref",
+        "review",
+        "provenance"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "relationship"
+          ],
+          "properties": {
+            "record_type": {
+              "const": "relationship"
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "episode"
+                ]
+              },
+              {
+                "required": [
+                  "semantic_fact"
+                ]
+              },
+              {
+                "required": [
+                  "spatial_memory"
+                ]
+              },
+              {
+                "required": [
+                  "value_preference"
+                ]
+              },
+              {
+                "required": [
+                  "behavior_pattern"
+                ]
+              },
+              {
+                "required": [
+                  "communication_profile"
+                ]
+              },
+              {
+                "required": [
+                  "historical_interaction_stats"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "episode"
+          ],
+          "properties": {
+            "record_type": {
+              "const": "episode"
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "relationship"
+                ]
+              },
+              {
+                "required": [
+                  "semantic_fact"
+                ]
+              },
+              {
+                "required": [
+                  "spatial_memory"
+                ]
+              },
+              {
+                "required": [
+                  "value_preference"
+                ]
+              },
+              {
+                "required": [
+                  "behavior_pattern"
+                ]
+              },
+              {
+                "required": [
+                  "communication_profile"
+                ]
+              },
+              {
+                "required": [
+                  "historical_interaction_stats"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "semantic_fact"
+          ],
+          "properties": {
+            "record_type": {
+              "const": "semantic_fact"
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "relationship"
+                ]
+              },
+              {
+                "required": [
+                  "episode"
+                ]
+              },
+              {
+                "required": [
+                  "spatial_memory"
+                ]
+              },
+              {
+                "required": [
+                  "value_preference"
+                ]
+              },
+              {
+                "required": [
+                  "behavior_pattern"
+                ]
+              },
+              {
+                "required": [
+                  "communication_profile"
+                ]
+              },
+              {
+                "required": [
+                  "historical_interaction_stats"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "spatial_memory"
+          ],
+          "properties": {
+            "record_type": {
+              "const": "spatial_memory"
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "relationship"
+                ]
+              },
+              {
+                "required": [
+                  "episode"
+                ]
+              },
+              {
+                "required": [
+                  "semantic_fact"
+                ]
+              },
+              {
+                "required": [
+                  "value_preference"
+                ]
+              },
+              {
+                "required": [
+                  "behavior_pattern"
+                ]
+              },
+              {
+                "required": [
+                  "communication_profile"
+                ]
+              },
+              {
+                "required": [
+                  "historical_interaction_stats"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "value_preference"
+          ],
+          "properties": {
+            "record_type": {
+              "const": "value_preference"
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "relationship"
+                ]
+              },
+              {
+                "required": [
+                  "episode"
+                ]
+              },
+              {
+                "required": [
+                  "semantic_fact"
+                ]
+              },
+              {
+                "required": [
+                  "spatial_memory"
+                ]
+              },
+              {
+                "required": [
+                  "behavior_pattern"
+                ]
+              },
+              {
+                "required": [
+                  "communication_profile"
+                ]
+              },
+              {
+                "required": [
+                  "historical_interaction_stats"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "behavior_pattern"
+          ],
+          "properties": {
+            "record_type": {
+              "const": "behavior_pattern"
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "relationship"
+                ]
+              },
+              {
+                "required": [
+                  "episode"
+                ]
+              },
+              {
+                "required": [
+                  "semantic_fact"
+                ]
+              },
+              {
+                "required": [
+                  "spatial_memory"
+                ]
+              },
+              {
+                "required": [
+                  "value_preference"
+                ]
+              },
+              {
+                "required": [
+                  "communication_profile"
+                ]
+              },
+              {
+                "required": [
+                  "historical_interaction_stats"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "communication_profile"
+          ],
+          "properties": {
+            "record_type": {
+              "const": "communication_profile"
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "relationship"
+                ]
+              },
+              {
+                "required": [
+                  "episode"
+                ]
+              },
+              {
+                "required": [
+                  "semantic_fact"
+                ]
+              },
+              {
+                "required": [
+                  "spatial_memory"
+                ]
+              },
+              {
+                "required": [
+                  "value_preference"
+                ]
+              },
+              {
+                "required": [
+                  "behavior_pattern"
+                ]
+              },
+              {
+                "required": [
+                  "historical_interaction_stats"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "historical_interaction_stats"
+          ],
+          "properties": {
+            "record_type": {
+              "const": "historical_interaction_stats"
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "relationship"
+                ]
+              },
+              {
+                "required": [
+                  "episode"
+                ]
+              },
+              {
+                "required": [
+                  "semantic_fact"
+                ]
+              },
+              {
+                "required": [
+                  "spatial_memory"
+                ]
+              },
+              {
+                "required": [
+                  "value_preference"
+                ]
+              },
+              {
+                "required": [
+                  "behavior_pattern"
+                ]
+              },
+              {
+                "required": [
+                  "communication_profile"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "PersonaMemory": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.2.0"
+        },
+        "subject_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "as_of_unix_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "data_origin": {
+          "type": "string",
+          "enum": [
+            "real",
+            "synthetic",
+            "mixed"
+          ]
+        },
+        "consents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Consent"
+          }
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MemoryRecord"
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "subject_ref",
+        "as_of_unix_ms",
+        "data_origin",
+        "consents",
+        "records"
+      ]
+    },
+    "HistoricalInteractionStats": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "type": "string",
+          "enum": [
+            "subject",
+            "contact"
+          ]
+        },
+        "contact_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "window_start_unix_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "window_end_unix_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "total_interactions": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "average_response_latency_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "response_latency_sample_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "recent_dismiss_rate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "dismiss_sample_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "dismissed_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "last_interaction_outcome": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "last_interaction_at_unix_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "coverage": {
+          "type": "string",
+          "enum": [
+            "partial",
+            "complete",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "scope",
+        "window_start_unix_ms",
+        "window_end_unix_ms",
+        "total_interactions",
+        "coverage"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "scope": {
+                "const": "contact"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "contact_ref"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "contact_ref"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "average_response_latency_ms"
+            ]
+          },
+          "then": {
+            "required": [
+              "response_latency_sample_count"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "response_latency_sample_count"
+            ]
+          },
+          "then": {
+            "required": [
+              "average_response_latency_ms"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "recent_dismiss_rate"
+            ]
+          },
+          "then": {
+            "required": [
+              "dismiss_sample_count",
+              "dismissed_count"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "dismiss_sample_count"
+            ]
+          },
+          "then": {
+            "required": [
+              "recent_dismiss_rate",
+              "dismissed_count"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "dismissed_count"
+            ]
+          },
+          "then": {
+            "required": [
+              "recent_dismiss_rate",
+              "dismiss_sample_count"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "last_interaction_outcome"
+            ]
+          },
+          "then": {
+            "required": [
+              "last_interaction_at_unix_ms"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

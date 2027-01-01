@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PRISM Worklet 2 | Call demo</title>
+<style>
+:root{color-scheme:dark;--bg:#0b141e;--panel:#132231;--input:#0e1b27;--text:#e7f0f6;--muted:#99afbe;--line:#2d4353;--accent:#84e0cb;--warn:#f0c98a;--danger:#ffc0ab}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,sans-serif}
+header,main{max-width:1240px;margin:auto;padding:22px 18px}header{padding-bottom:0}h1{font-size:26px;margin:0;font-weight:650}h2{font-size:16px;margin:0 0 12px}p{margin:6px 0;color:var(--muted)}
+a{color:var(--accent)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0}
+.layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}.out{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.wide{grid-column:1/-1}
+label{display:block;color:var(--muted);font-size:13px;margin:12px 0 4px}input,select,button{font:inherit;color:var(--text);background:var(--input);border:1px solid var(--line);border-radius:6px;padding:9px 11px}
+input:not([type=checkbox]):not([type=range]),select{width:100%}input[type=range]{width:100%;padding:0;accent-color:var(--accent)}button{cursor:pointer}button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.primary{background:var(--accent);border-color:var(--accent);color:#10292a;font-weight:650;width:100%;margin-top:16px}
+.check{display:flex;gap:8px;align-items:center;color:var(--text)}.answer{font-size:24px;font-weight:650;line-height:1.3;margin:0;color:var(--text)}.draft{border-left:3px solid var(--accent);padding:8px 14px;margin:14px 0 4px;font-size:17px;color:var(--text)}
+.notify{color:var(--warn)}.bar{display:grid;grid-template-columns:84px 1fr 46px;gap:10px;align-items:center;margin:9px 0}.track{background:var(--input);border-radius:4px;height:14px}.fill{background:var(--accent);height:100%;border-radius:4px}
+.num{text-align:right;font-variant-numeric:tabular-nums}.was{color:var(--muted);font-size:13px}ul{margin:0;padding-left:18px}li{margin:5px 0}dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}dt{color:var(--muted)}dd{margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid var(--line);font-weight:400}th{color:var(--muted);font-size:13px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;font:12px/1.5 ui-monospace,Consolas,monospace;color:#c4dbe7}summary{cursor:pointer;color:var(--muted)}.error{color:var(--danger)}[hidden]{display:none!important}
+@media(max-width:900px){.layout,.out{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header><h1>Who is calling, and what would you do?</h1><p>Synthetic user. Every call runs the real pipeline. Worklet 2 only advises; it never answers, rejects or sends. <a href="/demo">Memory workbench</a></p></header>
+<main><div class="layout"><form class="panel" id="form">
+<label for="token">Owner token</label><input id="token" type="password" autocomplete="off">
+<label for="preset">Scenario</label><select id="preset"><option value="">Custom</option></select>
+<label for="contact">Caller</label><select id="contact"></select>
+<label for="engagement">The user is</label><select id="engagement"><option value="free">free</option><option value="busy">busy</option><option value="meeting">in a meeting</option><option value="driving">driving</option><option value="sleeping">asleep or in quiet hours</option><option value="">not known (no signals)</option></select>
+<label for="attempts">Calls in the last three minutes: <span id="attemptsN">1</span></label><input id="attempts" type="range" min="1" max="6" value="1">
+<label for="other">Already on a call with</label><select id="other"><option value="">no one</option></select>
+<label class="check"><input id="stress" type="checkbox"> Sensors read high stress</label>
+<label class="check"><input id="spam" type="checkbox"> Line is flagged as promotional</label>
+<label class="check"><input id="failed" type="checkbox"> Number failed verification</label>
+<button class="primary" id="ring">Ring</button><p id="status" role="status"></p></form>
+<div class="out" id="out" hidden>
+<section class="panel wide"><p id="happening"></p><p class="answer" id="answer"></p><p class="notify" id="notify"></p><p class="draft" id="draft"></p><p class="was" id="source"></p></section>
+<section class="panel"><h2>What this user would likely do</h2><div id="bars"></div><p class="was" id="abstain"></p></section>
+<section class="panel"><h2>What memory contributed</h2><ul id="points"></ul></section>
+<section class="panel"><h2>Situations considered</h2><table><thead><tr><th>Caller</th><th>User</th><th>Strain</th><th class="num">Chance</th></tr></thead><tbody id="scenarios"></tbody></table><p class="was" id="search"></p></section>
+<section class="panel"><h2>Not known</h2><ul id="missing"></ul></section>
+<section class="panel wide"><h2>What did the user actually do?</h2><div class="row" id="actions"></div><p id="learned">Choose one, then ring again to see the prediction move.</p></section>
+<section class="panel wide"><details><summary>Claim sent to Worklet 3</summary><pre id="claim"></pre></details><details><summary>Prompt for the small model</summary><pre id="prompt"></pre></details></section>
+</div></div></main>
+<script>
+const $=id=>document.getElementById(id),NAMES={answer_call:'Answer',defer_call:'Defer',decline_call:'Decline',ignore_call:'Ignore'},SUGGEST={answer_call:'Let the user answer',defer_call:'Hold the call and send a reply',ignore_call:'Leave it in the call log',decline_call:'Decline'};
+const CIRCLE={1:'close circle',2:'known contact',3:'unknown caller',4:'promotion or spam'};let presets=[],event_id=null,before={},ready=false;
+async function api(method,path,body){const r=await fetch(path,{method,headers:{Authorization:'Bearer '+$('token').value.trim(),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(r.status===401?'That token was not accepted. Copy the owner token from the terminal.':typeof j.detail==='string'?j.detail:'Request failed ('+r.status+')');return j}
+function option(sel,value,text){const o=document.createElement('option');o.value=value;o.textContent=text;sel.append(o)}
+function list(id,items,empty){$(id).replaceChildren(...(items.length?items:[empty]).map(t=>{const li=document.createElement('li');li.textContent=t;return li}))}
+function status(t,bad){$('status').textContent=t;$('status').className=bad?'error':''}
+async function load(){if(ready||!$('token').value.trim())return;const d=await api('GET','/v2/demo');presets=d.presets;$('contact').replaceChildren();for(const c of d.contacts){option($('contact'),c.contact_ref,c.name);option($('other'),c.contact_ref,c.name)}option($('contact'),'','Unsaved number');for(const p of presets)option($('preset'),p.id,p.title);ready=true;status('')}
+$('token').addEventListener('change',()=>load().catch(e=>status(e.message,true)));
+$('attempts').addEventListener('input',()=>$('attemptsN').textContent=$('attempts').value);
+$('preset').addEventListener('change',()=>{const p=presets.find(x=>x.id===$('preset').value);if(!p)return;$('contact').value=p.contact||'';$('engagement').value=p.engagement||'';$('attempts').value=p.attempts||1;$('attemptsN').textContent=p.attempts||1;$('other').value=p.on_call_with||'';$('stress').checked=!!p.stress;$('spam').checked=!!p.spam;$('failed').checked=p.verification==='failed'});
+$('form').addEventListener('submit',async e=>{e.preventDefault();$('ring').disabled=true;status('');try{await load();const p=presets.find(x=>x.id===$('preset').value)||{};
+const r=await api('POST','/v2/demo/ring',{contact:$('contact').value||null,engagement:$('engagement').value||null,attempts:+$('attempts').value,stress:$('stress').checked?.85:null,spam:$('spam').checked,verification:$('failed').checked?'failed':'passed',on_call_with:$('other').value||null,meeting_ends_min:$('engagement').value==='meeting'?(p.meeting_ends_min||30):null});show(r)}catch(err){status(err.message,true)}finally{$('ring').disabled=false}});
+function show(r){const b=r.decision_brief,c=r.claim,s=c.advisory.suggested_action,best=b.options.find(o=>o.option===s)||b.options[0]||{};event_id=c.event.event_id;$('out').hidden=false;
+$('happening').textContent=c.claim.what_is_happening+' '+c.claim.meaning_for_user;$('answer').textContent=s?SUGGEST[s]:'Ask the user';$('notify').textContent=b.options.map(o=>o.notify_user).find(Boolean)||'';
+const d=b.options.find(o=>o.draft);$('draft').hidden=!d;$('draft').textContent=d?d.draft:'';$('source').textContent=d?(d.draft_source==='template'?'Draft written from a template in the tone set for this contact.':'Draft is '+d.draft_source+'.')+(s==='defer_call'?'':' Used only if the user does not answer.'):'';
+const key=[$('contact').value,$('engagement').value].join(),old=before[key]||{},now={};
+$('bars').replaceChildren(...r.prediction.user_actions.map(a=>{now[a.action]=a.p;const row=document.createElement('div');row.className='bar';const n=document.createElement('span');n.textContent=NAMES[a.action]||a.action;const t=document.createElement('div');t.className='track';const f=document.createElement('div');f.className='fill';f.style.width=(100*a.p)+'%';t.append(f);const v=document.createElement('span');v.className='num';v.textContent=Math.round(100*a.p)+'%';if(a.action in old&&Math.round(100*old[a.action])!==Math.round(100*a.p))t.title='was '+Math.round(100*old[a.action])+'%';row.append(n,t,v);return row}));
+const moved=Object.keys(now).filter(a=>a in old&&Math.abs(old[a]-now[a])>=.005).map(a=>NAMES[a]+' was '+Math.round(100*old[a])+'%');$('abstain').textContent=r.prediction.abstention_reason?'No prediction: '+r.prediction.abstention_reason+'.':moved.length?'Last time: '+moved.join(', ')+'.':'';before[key]=now;
+list('points',b.memory_points.map(p=>p.point),'Nothing stored applies to this call.');list('missing',c.claim_support.missing_information,'Nothing important is missing.');
+$('scenarios').replaceChildren(...b.scenarios.map(x=>{const tr=document.createElement('tr');for(const t of [CIRCLE[x.circle],x.engagement.replace('_',' '),x.strain,Math.round(100*x.p)+'%']){const td=document.createElement('td');td.textContent=t;tr.append(td)}tr.lastChild.className='num';return tr}));
+$('search').textContent='Uniform-cost search, '+b.search.nodes_expanded+' branches opened.';$('claim').textContent=JSON.stringify(c,null,2);$('prompt').textContent=b.prompt;$('learned').textContent='Choose one, then ring again to see the prediction move.';
+$('actions').replaceChildren(...Object.entries(NAMES).map(([a,n])=>{const x=document.createElement('button');x.type='button';x.textContent=n;x.onclick=async()=>{try{await api('POST','/v2/events/'+event_id+'/action',{action:a});$('learned').textContent='Learned: '+n.toLowerCase()+'. Ring again to see the effect.'}catch(e){$('learned').textContent=e.message}};return x}))}
+</script></body></html>

@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:prism:android:ingest:v1",
+  "title": "PRISM Android Raw Batch Ingest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "batch_id",
+    "batch_seq",
+    "device_ref",
+    "session_id",
+    "sent_at_unix_ms",
+    "privacy_policy",
+    "availability_snapshot",
+    "drop_stats",
+    "events"
+  ],
+  "properties": {
+    "schema_version": { "const": "prism.android.ingest.v1" },
+    "batch_id": { "type": "string", "minLength": 1 },
+    "batch_seq": { "type": "integer", "minimum": 0 },
+    "device_ref": { "type": "string", "minLength": 1 },
+    "session_id": { "type": "string", "minLength": 1 },
+    "sent_at_unix_ms": { "type": "integer", "minimum": 0 },
+    "clock_anchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["elapsed_realtime_ns", "wall_time_ms", "drift_ms"],
+      "properties": {
+        "elapsed_realtime_ns": { "type": "integer" },
+        "wall_time_ms": { "type": "integer", "minimum": 0 },
+        "drift_ms": { "type": "number" }
+      }
+    },
+    "privacy_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["policy_version", "package_pseudonym_mode", "raw_text_stripped"],
+      "properties": {
+        "policy_version": { "type": "string", "minLength": 1 },
+        "package_pseudonym_mode": { "enum": ["hmac_sha256_category", "category_only"] },
+        "raw_text_stripped": { "type": "boolean" },
+        "applied_redactions": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "availability_snapshot": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["signal_name", "status", "permission_state"],
+        "properties": {
+          "signal_name": { "type": "string", "minLength": 1 },
+          "status": { "enum": ["available", "conditional", "not_available", "not_yet_verified"] },
+          "permission_state": { "enum": ["granted", "denied", "restricted", "not_required", "unknown"] },
+          "reason": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "drop_stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total_dropped", "dropped_by_reason"],
+      "properties": {
+        "total_dropped": { "type": "integer", "minimum": 0 },
+        "window_dropped_count": { "type": "integer", "minimum": 0 },
+        "dropped_by_reason": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        },
+        "last_drop_start_ms": { "type": ["integer", "null"] },
+        "last_drop_end_ms": { "type": ["integer", "null"] }
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "event_id",
+          "session_id",
+          "signal_name",
+          "source_type",
+          "event_timestamp",
+          "value",
+          "unit",
+          "schema_version"
+        ],
+        "properties": {
+          "event_id": { "type": "string", "minLength": 1 },
+          "session_id": { "type": "string", "minLength": 1 },
+          "signal_name": { "type": "string", "minLength": 1 },
+          "source_type": { "enum": ["phone", "wearable", "iot", "self_report"] },
+          "source_device_id": { "type": ["string", "null"] },
+          "event_timestamp": { "type": "string", "format": "date-time" },
+          "received_timestamp": { "type": "string", "format": "date-time" },
+          "value": {},
+          "unit": { "type": "string" },
+          "sampling_rate_hz": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+          "quality_status": {
+            "enum": ["valid", "low_quality", "missing", "stale", "invalid", "not_supported", "permission_denied"]
+          },
+          "permission_state": { "enum": ["granted", "denied", "restricted", "not_required", "unknown"] },
+          "schema_version": { "enum": ["prism.android.ingest.v1", "prism.perception.sensor.v1"] },
+          "metadata": { "type": "object" }
+        }
+      }
+    }
+  }
+}

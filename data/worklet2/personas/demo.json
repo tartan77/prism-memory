@@ -1,0 +1,27 @@
+{
+  "subject_ref": "demo-persona", "label": "Synthetic demo user", "language": "English",
+  "consent_scopes": ["retrieval", "appraisal", "prediction", "learning", "style_reference"],
+  "contacts": [
+    {"contact_ref": "c_papa", "name": "Papa", "address_as": "Papa", "relationship": "family", "closeness": "close", "tone": "warm", "preferred_channels": ["phone_call"]},
+    {"contact_ref": "c_mummy", "name": "Mummy", "address_as": "Mummy", "relationship": "family", "closeness": "close", "tone": "warm", "preferred_channels": ["phone_call"]},
+    {"contact_ref": "c_arjun", "name": "Arjun", "relationship": "friend", "closeness": "close", "tone": "casual", "preferred_channels": ["phone_call", "message"],
+     "past_replies": [{"text": "Yaar, stuck with something. Will ring you the moment I'm out!", "engagement": "meeting"}]},
+    {"contact_ref": "c_vikram", "name": "Vikram", "relationship": "friend", "closeness": "close", "tone": "casual", "preferred_channels": ["phone_call"]},
+    {"contact_ref": "c_neha", "name": "Neha", "relationship": "colleague", "closeness": "moderate", "tone": "formal", "preferred_channels": ["message"]},
+    {"contact_ref": "c_ravi", "name": "Ravi Plumber", "relationship": "service_contact", "closeness": "distant", "tone": "direct", "preferred_channels": ["phone_call"]}
+  ],
+  "patterns": [],
+  "preferences": [{"key": "colleagues_in_meetings", "description": "Wants colleague calls deferred during meetings", "priority": "high", "preferred_action": "defer_call",
+                   "context": {"relationship": "colleague", "activity": "meeting", "event_type": "incoming_call"}}],
+  "places": [{"category": "home", "routine": "evenings and nights"}],
+  "facts": {"last_tone.c_arjun": "pleasant"},
+  "episodes": [{"contact_ref": "c_vikram", "action": "answer_call", "days_ago": 1100}],
+  "history": [
+    ["c_papa", "free", "answer_call", 6], ["c_papa", "meeting", "defer_call", 5], ["c_papa", "driving", "answer_call", 2], ["c_papa", "busy", "answer_call", 3],
+    ["c_mummy", "free", "answer_call", 6], ["c_mummy", "meeting", "defer_call", 4], ["c_mummy", "busy", "answer_call", 3],
+    ["c_arjun", "free", "answer_call", 5], ["c_arjun", "meeting", "ignore_call", 3], ["c_arjun", "busy", "defer_call", 3],
+    ["c_neha", "free", "answer_call", 3], ["c_neha", "meeting", "decline_call", 2], ["c_neha", "busy", "defer_call", 3],
+    ["c_ravi", "free", "answer_call", 2], ["c_ravi", "busy", "ignore_call", 2],
+    ["unknown", "free", "ignore_call", 4], ["unknown", "meeting", "ignore_call", 3], ["spam", "free", "decline_call", 4], ["spam", "meeting", "decline_call", 2]
+  ]
+}

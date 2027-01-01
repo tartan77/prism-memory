@@ -1,0 +1,312 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prism.perception/schemas/prism_context.schema.json",
+  "title": "PRISM Perception / Context Snapshot",
+  "description": "Consolidated multimodal context snapshot synthesizing raw observations, derived features, and inferred mental/social states using the 5W1H model",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "record_type",
+    "snapshot_id",
+    "participant_id",
+    "timestamp",
+    "trigger_event",
+    "context_model",
+    "observations",
+    "derived_features",
+    "inferred_context",
+    "context_confidence",
+    "data_quality",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "enum": [
+        "1.0.0"
+      ]
+    },
+    "record_type": {
+      "type": "string",
+      "const": "context_snapshot"
+    },
+    "snapshot_id": {
+      "type": "string"
+    },
+    "participant_id": {
+      "type": "string"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "trigger_event": {
+      "type": "object",
+      "required": [
+        "trigger_type",
+        "source",
+        "timestamp"
+      ],
+      "properties": {
+        "trigger_type": {
+          "type": "string",
+          "enum": [
+            "notification_arrival",
+            "app_switch",
+            "screen_state_change",
+            "call_event",
+            "scheduled_window",
+            "sensor_anomaly",
+            "manual_query"
+          ]
+        },
+        "source": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "trigger_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sender": {
+          "type": "object",
+          "properties": {
+            "contact_name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "relationship": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "channel": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "call",
+                "sms",
+                "chat",
+                "email",
+                "notification",
+                null
+              ]
+            }
+          }
+        }
+      }
+    },
+    "signal_availability": {
+      "type": "object"
+    },
+    "context_model": {
+      "type": "object",
+      "required": [
+        "who",
+        "what",
+        "when",
+        "where",
+        "why",
+        "how"
+      ],
+      "properties": {
+        "who": {
+          "type": "object",
+          "required": [
+            "participant_id"
+          ],
+          "properties": {
+            "participant_id": {
+              "type": "string"
+            },
+            "social_setting": {
+              "type": "string"
+            }
+          }
+        },
+        "what": {
+          "type": "object",
+          "required": [
+            "current_activity"
+          ],
+          "properties": {
+            "current_activity": {
+              "type": "string"
+            },
+            "secondary_activity": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "when": {
+          "type": "object",
+          "required": [
+            "timestamp_utc",
+            "time_of_day"
+          ],
+          "properties": {
+            "timestamp_utc": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "time_of_day": {
+              "type": "string"
+            },
+            "is_working_day": {
+              "type": "boolean"
+            }
+          }
+        },
+        "where": {
+          "type": "object",
+          "required": [
+            "semantic_location"
+          ],
+          "properties": {
+            "semantic_location": {
+              "type": "string"
+            },
+            "environment_type": {
+              "type": "string"
+            }
+          }
+        },
+        "why": {
+          "type": "object",
+          "required": [
+            "inferred_intent"
+          ],
+          "properties": {
+            "inferred_intent": {
+              "type": "string"
+            },
+            "engagement_state": {
+              "type": "string"
+            }
+          }
+        },
+        "how": {
+          "type": "object",
+          "required": [
+            "interaction_mode"
+          ],
+          "properties": {
+            "interaction_mode": {
+              "type": "string"
+            },
+            "device_posture": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "observations": {
+      "type": "object",
+      "required": [
+        "device_state",
+        "active_sensors"
+      ]
+    },
+    "derived_features": {
+      "type": "object",
+      "required": [
+        "window_duration_seconds"
+      ]
+    },
+    "inferred_context": {
+      "type": "object",
+      "required": [
+        "availability_state",
+        "interruptibility_score",
+        "predicted_activity",
+        "stress_state"
+      ],
+      "properties": {
+        "availability_state": {
+          "type": "string",
+          "enum": [
+            "AVAILABLE",
+            "BUSY",
+            "DEEP_FOCUS",
+            "IN_TRANSIT",
+            "SLEEPING",
+            "UNKNOWN"
+          ]
+        },
+        "interruptibility_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "predicted_activity": {
+          "type": "string"
+        },
+        "stress_state": {
+          "type": "string",
+          "enum": [
+            "BASELINE",
+            "LOW_STRESS",
+            "ELEVATED_STRESS",
+            "HIGH_STRESS",
+            "UNKNOWN"
+          ]
+        },
+        "hypothesis_basis": {
+          "type": "string"
+        },
+        "inference_status": {
+          "type": "string",
+          "enum": [
+            "certain",
+            "uncertain",
+            "abstained"
+          ]
+        },
+        "contradictions": {
+          "type": "array"
+        }
+      }
+    },
+    "context_confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "confidence_metadata": {
+      "type": "object"
+    },
+    "data_quality": {
+      "type": "object",
+      "required": [
+        "overall_quality_score"
+      ]
+    },
+    "team_b_interface": {
+      "type": "object"
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "contributing_datasets",
+        "pipeline_stage"
+      ]
+    },
+    "traceability": {
+      "type": "object"
+    }
+  }
+}

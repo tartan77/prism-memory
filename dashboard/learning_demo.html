@@ -149,7 +149,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;b
             <div class="scenario">
               <div class="tag">PERCEPTION OBSERVATION</div>
               <h3>Declined colleague call in a meeting</h3>
-              <p>Runs the real write workbench with one user-action claim: <code class="inline">call_action_colleague = decline</code>. The first two observations stay candidate/pending; the third becomes active/approved.</p>
+              <p>Runs the real write workbench with one user-action claim: <code class="inline">call_action_colleague = decline</code>. The first two observations stay candidate/pending; the third becomes active/approved. Each click is one simulated day later.</p>
               <div class="row"><button id="teach-obs" class="primary">Teach observation</button><span class="tag" id="obs-count">0 this session</span></div>
             </div>
             <div class="scenario">
@@ -249,7 +249,8 @@ let state = { beliefs: [], policies: [] };
 let cacheEvidence = new Map();
 
 const uid = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : "id-" + Date.now() + "-" + Math.random().toString(16).slice(2));
-const nowIso = (offsetMinutes = 0) => new Date(Date.now() + offsetMinutes * 60000).toISOString();
+// Each step is one simulated day later: a habit needs evidence from at least two different days.
+const demoDay = step => new Date(Date.now() + (step - 60) * 86400000).toISOString();
 const fmtJson = value => JSON.stringify(value, null, 2);
 const pct = value => (Number.isFinite(Number(value)) ? (Number(value) * 100).toFixed(1) + "%" : "n/a");
 const pctNum = value => (Number.isFinite(Number(value)) ? Number(value).toFixed(3) : "n/a");
@@ -362,7 +363,8 @@ function renderPrediction(pred) {
   const conf = pred.confidence || {};
   const headline = N("div", undefined, "prediction-headline");
   headline.append(document.createTextNode("Predicted user action: "), N("span", actionLabel(top ? top.action : "none")));
-  root.append(headline, N("div", "Top probability " + pct(top ? top.p : null) + " - " + (pred.prediction_confidence ? pred.prediction_confidence.meaning : ""), "prediction-sub"));
+  if (!top) headline.replaceChildren(document.createTextNode("No prediction: " + (pred.abstention_reason || "not enough memory")));
+  root.append(headline, N("div", !top ? "" : "Top probability " + pct(top ? top.p : null) + " - " + (pred.prediction_confidence ? pred.prediction_confidence.meaning : ""), "prediction-sub"));
 
   const grid = N("div", undefined, "pred-grid");
   const bars = N("div", undefined, "pred-box");
@@ -875,7 +877,7 @@ $("teach-obs").addEventListener("click", () => runStep("Observation: colleague c
     recording_id: "demo-rec-" + uid(),
     media_start_s: 0,
     duration_s: 30,
-    recording_start: nowIso(n),
+    recording_start: demoDay(n),
     activity: "meeting",
     place: "office",
     context: {},
@@ -906,7 +908,7 @@ $("teach-statement").addEventListener("click", () => runStep("User statement: us
     user_id: DEMO_USER,
     event_id: "demo-statement-" + uid(),
     text,
-    occurred_at: nowIso(sessionSteps.length + 1),
+    occurred_at: demoDay(sessionSteps.length + 1),
     consent: true,
     consent_scope: "general",
     sensitivity: "general",
@@ -931,7 +933,7 @@ $("teach-correct").addEventListener("click", () => runStep("User correction: ret
     action: "correct",
     value: newValue,
     event_id: "demo-correction-" + uid(),
-    occurred_at: nowIso(sessionSteps.length + 1)
+    occurred_at: demoDay(sessionSteps.length + 1)
   });
 }, { kind: "feedback" }));
 

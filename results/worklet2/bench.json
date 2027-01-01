@@ -1,0 +1,15 @@
+{
+  "machine": "x86_64 Linux, Python 3.13.18",
+  "stored_records": 11542,
+  "calls": 200,
+  "decide_ms": {
+    "p50": 41.2,
+    "p95": 58.0
+  },
+  "learn_ms": {
+    "p50": 54.2,
+    "p95": 72.4
+  },
+  "database_mb": 20.6,
+  "peak_process_mb": 78
+}

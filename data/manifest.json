@@ -8,5 +8,19 @@
     "sha256": "318075b2a607d9ed49ebc36705144139fdc13831cc9cbdad7c8dcdfc4acab641",
     "personas": 12,
     "questions": 300
+  },
+  "newtest": {
+    "sha256": "03927de232eae0a1cb215339e8577db9a7b1f6c8b8fe19b5505289d342891627",
+    "personas": 12,
+    "questions": 300,
+    "seed": 2073,
+    "generator": "prism_memory.eval.dataset.make"
+  },
+  "newtest2": {
+    "sha256": "1a03e2e3064628f54ea58618c461b8e1825e327ec94dbda672a8faaae4985554",
+    "personas": 12,
+    "questions": 300,
+    "seed": 2074,
+    "generator": "prism_memory.eval.dataset.make"
   }
 }

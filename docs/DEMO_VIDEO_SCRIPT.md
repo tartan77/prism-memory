@@ -4,7 +4,7 @@ Team role split (per mentor guidance):
 - **Member A (Screen recorder):** Runs the PowerShell commands and captures terminal + browser at 1080p, 30 fps.
 - **Member B (Narrator):** Reads or generates TTS narration from the script below (LLM-polished voiceover is fine; keep claims strictly faithful to measured outputs).
 - **Member C (Editor):** Adds zoom-ins on key metrics/JSON fields, title cards, captions, and background trimming.
-- **Member D (Presenter / Q&A lead):** Verifies every command output matches `results/` before recording and prepares CAT-1 slides.
+- **Member D (Presenter / Q&A lead):** Verifies every command output matches `results/` before recording and prepares project slides.
 
 ---
 
@@ -63,4 +63,4 @@ $env:PYTHONPATH = "src"
 | 3.1 | Open `docs/EVALUATION.md` (core offline comparison) | "All evaluation numbers are generated directly from timestamped JSON files in `results/` with dataset and config SHA-256 hashes. On the frozen 96 current-state test questions, PRISM improves over the best comparator (`hybrid`), exceeding the 0.2% requirement—with bootstrap 95% confidence interval and exact McNemar p-value shown directly from the file." |
 | 3.2 | Scroll to **Ablation study** in `docs/EVALUATION.md` | "We ablated each component one by one: episode grouping, quality/missingness weighting, the 3-way hypothesis test vs last-write-wins, decay, query routing, and raw-episode fallback. This directly justifies every design choice in `docs/COMPONENT_CHOICES.md`." |
 | 3.3 | Scroll to **Belief dynamics, calibration, reference validity, feedback gain, and 10k-memory latency** | "We also quantify persona memory beyond accuracy: hidden-truth pattern detection, raw vs Platt/Isotonic calibration (fit on dev, evaluated on test), full-chain memory-reference validity, feedback correction gain, storage compression per 100 episodes, and warm p50/p95/p99 retrieval latency at 10,000 memories." |
-| 3.4 | Show `baselines/mem0/adapter.py` and `baselines/amem/adapter.py`, plus the **Not run** section | "Honest reporting matters: Mem0 and A-MEM subprocess adapters ran 5-item live smoke tests only, and the full matched benchmark comparison, dense BGE/MiniLM retrieval, and public LongMemEval/LoCoMo runs remain clearly marked NOT RUN until those are executed." |
+| 3.4 | Show `baselines/mem0/adapter.py`, `baselines/amem/adapter.py`, and the **Not run** section | "Honest reporting matters: Mem0 and A-MEM subprocess adapters ran 5-item live smoke tests and reduced public/matched runs only. The full 300-question matched baseline comparison and full dense Tier A LLM run remain NOT RUN because the measured adapter add cost is ~52-63 s per first episode on CPU. A real full-300 BGE-small + MiniLM retrieval diagnostic under the deterministic answer rule is measured separately (`retrieval_bge_test_full.json`), but it is not the LLM Tier A benchmark." |

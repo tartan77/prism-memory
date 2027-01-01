@@ -59,7 +59,7 @@ def generate() -> Path:
     # 2. Extended evaluation (ablations, calibration, reference validity, feedback gain, 10k latency, failure analysis)
     ext_files = sorted((ROOT / 'results').glob('extended-eval-*.json'))
     if ext_files:
-        ep = ext_files[-1]
+        ep = max(ext_files, key=lambda x: x.stat().st_mtime)
         ed = json.loads(ep.read_text(encoding='utf-8'))
         out.extend([
             f'## Extended quantification & ablations (`{ed["run_id"]}`)',
@@ -73,12 +73,24 @@ def generate() -> Path:
         for vname, vm in ed['ablations'].items():
             dc = vm['vs_prism_full_current']
             da = vm['vs_prism_full_all']
+            if vm.get('grounded_retrieval_only', True) is False:
+                p5 = r5 = f1 = 'n/a*'
+                mrr = 'n/a*'
+            else:
+                p5, r5 = f'{vm["precision_at_5"]:.2%}', f'{vm["recall_at_5"]:.2%}'
+                f1, mrr = f'{vm["f1"]:.2%}', f'{vm["mrr"]:.3f}'
             out.append(
                 f'| `{vname}` | {vm["current_accuracy"]:.2%} | {dc["delta_pp"]:+.2f} | '
                 f'[{dc["ci95_pp"][0]:+.2f}, {dc["ci95_pp"][1]:+.2f}] | {dc["mcnemar_p"]:.4f} | '
-                f'{vm["accuracy"]:.2%} | {da["delta_pp"]:+.2f} | {vm["precision_at_5"]:.2%} | '
-                f'{vm["recall_at_5"]:.2%} | {vm["f1"]:.2%} | {vm["mrr"]:.3f} |'
+                f'{vm["accuracy"]:.2%} | {da["delta_pp"]:+.2f} | {p5} | '
+                f'{r5} | {f1} | {mrr} |'
             )
+        if any(v.get('grounded_retrieval_only', True) is False for v in ed['ablations'].values()):
+            out.extend(['', '`n/a*`: retrieval metrics are excluded when raw-evidence fallback rows are allowed to answer; raw fallback has no grounded belief id.'])
+        if 'no_persona_memory' in ed['ablations']:
+            note = ed['ablations']['no_persona_memory'].get('interpretation')
+            if note:
+                out.extend(['', f"Persona Memory ablation note: {note}"])
         out.extend(['', '### Accuracy by question type'])
         qtypes = sorted({t for d0 in ed['baseline_by_type'].values() for t in d0})
         out.append('| Question type | n | bm25 | hybrid | last_write | prism_full | prism + raw ep fallback |')
@@ -226,21 +238,28 @@ def generate() -> Path:
             '',
         ])
         out.extend([
-            '### Real small-model action-only smokes',
-            'These are CPU smoke runs, not full 192-interaction benchmarks. Models are local Ollama instantiations; '
-            'any row above the 2B target is labeled as such.',
+            '### Real small-model action-only runs',
+            'Rows with 192 interactions are the full held-out split; smaller rows are CPU smokes. Models are local Ollama instantiations; any row above the 2B target is labeled as such.',
             '',
-            '| Result file | Model | Rows | LLM/direct rows | Accuracy | Deterministic same-slice | Fallback | Citation validity | Action-only scope | p50 (s) | Wall (s) |',
-            '|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
+            '| Result file | Scope | Model | Rows | LLM/direct rows | Accuracy | Deterministic same-slice | Fallback | Citation validity | Action-only scope | p50 (s) | Wall (s) |',
+            '|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
         ])
-        for path in sorted((ROOT / 'results').glob('persona_action_eval_*direct*.json')):
+        action_paths = [p for p in (ROOT / 'results').glob('persona_action_eval_*.json')
+                        if p.name != 'persona_action_eval_deterministic_memory_fallback.json']
+        for path in sorted(action_paths):
             d = json.loads(path.read_text(encoding='utf-8'))
+            if not isinstance(d.get('metrics'), dict) or 'action_accuracy' not in d['metrics']:
+                continue
             mm = d['metrics']
             det = (d.get('deterministic_baseline') or {}).get('action_accuracy')
             llm_rows = (mm.get('modes') or {}).get('llm_agent', 0) + (mm.get('modes') or {}).get('llm_direct', 0)
             det_txt = f'{det:.2%}' if isinstance(det, (int, float)) else 'n/a'
+            scope_txt = 'full 192' if mm['total'] == 192 else f"reduced smoke ({mm['total']})"
+            model_txt = str(d.get('model') or '')
+            if model_txt == 'gemma2:2b':
+                model_txt += ' (2.6B, above <=2B target)'
             out.append(
-                f"| `results/{path.name}` | `{d.get('model')}` | {mm['total']} | {llm_rows} | "
+                f"| `results/{path.name}` | {scope_txt} | `{model_txt}` | {mm['total']} | {llm_rows} | "
                 f"{mm['action_accuracy']:.2%} | {det_txt} | {mm['fallback_rate']:.2%} | "
                 f"{mm['citation_validity_rate']:.2%} | {mm['action_only_scope_rate']:.2%} | "
                 f"{mm.get('latency_ms', {}).get('p50', 0.0) / 1000.0:.1f} | {d.get('wall_s', 0.0):.1f} |"
@@ -354,6 +373,116 @@ def generate() -> Path:
             '',
             'Reduced matched-protocol local comparison; it is not the full 300-question test split unless all '
             '12 personas x 25 questions were run.',
+            '',
+        ])
+
+    # 3f. Real BGE-small + MiniLM cross-encoder retrieval diagnostic
+    bge_path = ROOT / 'results' / 'retrieval_bge_test_full.json'
+    if not bge_path.exists():
+        candidates = sorted((ROOT / 'results').glob('retrieval_bge_*.json'),
+                            key=lambda x: x.stat().st_mtime)
+        bge_path = candidates[-1] if candidates else None
+    if bge_path and bge_path.exists():
+        bd = json.loads(bge_path.read_text(encoding='utf-8'))
+        out.extend([
+            f'## Retrieval diagnostic: lexical vs real BGE-small + MiniLM reranker (`results/{bge_path.name}`)',
+            f"Scope: {bd.get('scope')}; split: `{bd.get('split')}`; limit/persona: `{bd.get('limit_per_persona')}`; "
+            f"complete full 300: `{bd.get('complete_full_300')}`; embedder: `{(bd.get('models') or {}).get('embedder')}`; "
+            f"reranker: `{(bd.get('models') or {}).get('reranker')}`; model load: {bd.get('model_load_s', 0.0):.1f} s; "
+            f"elapsed: {bd.get('elapsed_s', 0.0):.1f} s.",
+            '',
+            '| System | Questions | Accuracy | Current acc | P@5 | Recall@5 | F1 | MRR | p50 ms | p95 ms | Reranker used |',
+            '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
+        ])
+        for name, sm in bd['metrics'].items():
+            out.append(
+                f"| `{name}` | {sm.get('questions', 0)} | {sm.get('accuracy', 0.0):.2%} | "
+                f"{sm.get('current_accuracy', 0.0):.2%} | {sm.get('precision_at_5', 0.0):.2%} | "
+                f"{sm.get('recall_at_5', 0.0):.2%} | {sm.get('f1', 0.0):.2%} | {sm.get('mrr', 0.0):.3f} | "
+                f"{sm.get('query_p50_ms', 0.0):.1f} | {sm.get('query_p95_ms', 0.0):.1f} | "
+                f"{sm.get('reranker_used_rate', 0.0):.0%} |"
+            )
+        out.extend([
+            '',
+            'This is a retrieval/answer diagnostic under the shared deterministic closed-option rule, using real '
+            '`BAAI/bge-small-en-v1.5` embeddings and `cross-encoder/ms-marco-MiniLM-L-6-v2` reranking; it is not the '
+            'LLM Tier A benchmark and not an official score.',
+            '',
+        ])
+
+    # 3g. Small-model action prediction through FastAPI
+    fa_path = ROOT / 'results' / 'persona_action_fastapi_qwen3_06b_smoke.json'
+    if fa_path.exists():
+        fd = json.loads(fa_path.read_text(encoding='utf-8'))
+        fm = fd.get('metrics', {})
+        out.extend([
+            f'## Action prediction through FastAPI (`results/{fa_path.name}`)',
+            f"Scope: {fd.get('scope')}; model: `{fd.get('model')}`; rows: {fd.get('rows_total')}/{fd.get('expected_full_total')}; "
+            f"complete full 192: `{fd.get('complete_full_192')}`; split: `{fd.get('split')}`.",
+            '',
+            '| Metric | Measured |',
+            '|---|---:|',
+            f"| Action accuracy | {fm.get('action_accuracy', 0.0):.2%} |",
+            f"| Fallback rate | {fm.get('fallback_rate', 0.0):.2%} |",
+            f"| Authorization invariant | {fm.get('authorization_invariant_rate', 0.0):.2%} |",
+            f"| Action-only scope | {fm.get('action_only_scope_rate', 0.0):.2%} |",
+            f"| HTTP wall p50 / p95 (ms) | {fm.get('http_wall_ms', {}).get('p50', 0.0):.1f} / {fm.get('http_wall_ms', {}).get('p95', 0.0):.1f} |",
+            f"| Internal latency p50 / p95 (ms) | {fm.get('internal_latency_ms', {}).get('p50', 0.0):.1f} / {fm.get('internal_latency_ms', {}).get('p95', 0.0):.1f} |",
+            '',
+            f"Comparison note: {fd.get('comparison_note', '')}",
+            '',
+        ])
+
+    # 3h. Dev-only rule-hard paraphrased free-text challenge
+    pc_path = ROOT / 'results' / 'paraphrase_challenge_dev_qwen3_06b.json'
+    if pc_path.exists():
+        pc = json.loads(pc_path.read_text(encoding='utf-8'))
+        pcm = pc.get('metrics') or {}
+        out.extend([
+            f'## Rule-hard paraphrase challenge, dev-only (`results/{pc_path.name}`)',
+            f"Scope: {pc.get('scope')}; split: `{pc.get('split')}`; dataset: `{pc.get('dataset_path')}` "
+            f"(sha256 `{str(pc.get('dataset_sha256', ''))[:16]}...`); complete: `{pc.get('complete')}`; "
+            f"answerer: `{(pc.get('models') or {}).get('answerer')}`; embedder: `{(pc.get('models') or {}).get('embedder')}`; "
+            f"reranker: `{(pc.get('models') or {}).get('reranker')}`; elapsed: {pc.get('elapsed_s', 0.0):.1f} s.",
+            '',
+            '| System | Questions | Accuracy | Delta vs rules_lexical (pp) | Answer in options | Abstain | Mean grounded docs | Total p50 ms | Total p95 ms | Retrieval p50 ms | LLM p50 ms | Fallback rate | Evidence valid |',
+            '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
+        ])
+        for name, sm in pcm.items():
+            if not sm.get('questions'):
+                continue
+            delta = sm.get('delta_vs_rules_lexical_pp')
+            delta_txt = 'n/a' if delta is None else f'{delta:+.2f}'
+            fb = sm.get('fallback_rate')
+            fb_txt = 'n/a' if fb is None else f'{fb:.2%}'
+            ev = sm.get('evidence_valid_rate')
+            ev_txt = 'n/a' if ev is None else f'{ev:.2%}'
+            latency = sm.get('latency_ms') or {}
+            retrieval = sm.get('retrieval_ms') or {}
+            total_p50 = (
+                float(latency.get('p50', 0.0)) + float(retrieval.get('p50', 0.0))
+                if latency.get('p50') is not None and retrieval.get('p50') is not None else None
+            )
+            total_p95 = (
+                float(latency.get('p95', 0.0)) + float(retrieval.get('p95', 0.0))
+                if latency.get('p95') is not None and retrieval.get('p95') is not None else None
+            )
+            total_p50_txt = f'{total_p50:.1f}' if total_p50 is not None else 'n/a'
+            total_p95_txt = f'{total_p95:.1f}' if total_p95 is not None else 'n/a'
+            ret_p50_txt = f"{float(retrieval['p50']):.1f}" if retrieval.get('p50') is not None else 'n/a'
+            llm_p50_txt = f"{float(latency['p50']):.1f}" if latency.get('p50') is not None else 'n/a'
+            out.append(
+                f"| `{name}` | {sm.get('questions', 0)} | {sm.get('accuracy', 0.0):.2%} | "
+                f"{delta_txt} | {sm.get('answer_in_options_rate', 0.0):.2%} | "
+                f"{sm.get('abstain_rate', 0.0):.2%} | {sm.get('mean_grounded_returned', 0.0):.2f} | "
+                f"{total_p50_txt} | {total_p95_txt} | {ret_p50_txt} | {llm_p50_txt} | "
+                f"{fb_txt} | {ev_txt} |"
+            )
+        out.extend([
+            '',
+            'Dev-only paraphrase challenge: visible query text omits dataset predicate identifiers, while persona '
+            'events, natural-language answers/options and timestamps are preserved from dev. It is not the frozen '
+            'test protocol and no test-split data is used.',
             '',
         ])
 
@@ -526,7 +655,8 @@ def generate() -> Path:
         + _smoke_line('Mem0 OSS', '`NOT RUN` (dedicated venv and real LLM/embedder not executed).') + ' ' + external_note,
         '- **A-MEM (`WujiangXu/A-mem-sys`)**: Adapter implemented at `baselines/amem/adapter.py`; '
         + _smoke_line('A-MEM', '`NOT RUN` (pinned commit repo and Chroma/LLM environment not executed).') + ' ' + external_note,
-        '- **Dense BGE-small + MiniLM cross-encoder Tier A**: ' + dense_note,
+        '- **Dense BGE-small + MiniLM cross-encoder Tier A (LLM answerer)**: ' + dense_note
+        + (' A real BGE+MiniLM retrieval diagnostic is reported above; it uses the deterministic answer rule and is not the LLM Tier A benchmark.' if bge_path and bge_path.exists() else ''),
         '- **Qwen2.5-7B live-LLM / QLoRA evaluation**: `NOT RUN` and superseded; no 7B result exists. Use the <=2B action-only workflow in `notebooks/PRISM_Small_Model_Action_Only.ipynb`.',
         '- **LongMemEval (reduced / S) and LoCoMo**: ' + public_note,
         '- **Demo video recordings**: `NOT RUN` (out of scope for this pass; script ready in `docs/DEMO_VIDEO_SCRIPT.md`).',

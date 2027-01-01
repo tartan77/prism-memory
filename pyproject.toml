@@ -5,13 +5,15 @@ build-backend = "setuptools.build_meta"
 name = "prism-memory"
 version = "0.1.0"
 requires-python = ">=3.12,<3.14"
-dependencies = ["fastapi>=0.115", "pydantic>=2", "typer>=0.12", "uvicorn", "httpx", "numpy", "scipy", "scikit-learn", "PyYAML", "protobuf", "pytest"]
+dependencies = ["fastapi>=0.115", "pydantic>=2", "typer>=0.12", "uvicorn", "httpx", "numpy", "scipy", "scikit-learn", "PyYAML", "protobuf", "pytest", "jsonschema>=4.18", "referencing>=0.30", "tzdata"]
 [project.optional-dependencies]
 full = ["qdrant-client", "langgraph", "sentence-transformers", "streamlit", "hypothesis", "grpcio-tools"]
 [project.scripts]
 prism = "prism_memory.cli:app"
 [tool.setuptools.packages.find]
 where = ["src"]
+[tool.setuptools.package-data]
+"prism_memory.worklet2" = ["*.json"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]

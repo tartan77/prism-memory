@@ -1,0 +1,868 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prism.local/schemas/claim_v1.schema.json",
+  "title": "PRISM Claim V1 v1.3.0",
+  "description": "Extends supplied w2_to_w3.claim.v1 sample; new required fields need cross-team approval. No authorization, execution or raw notification content.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "contract": {
+      "const": "w2_to_w3.claim.v1"
+    },
+    "contract_version": {
+      "const": "1.3.0"
+    },
+    "subject_ref": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "correlation_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "data_origin": {
+      "enum": [
+        "synthetic",
+        "real",
+        "mixed"
+      ]
+    },
+    "claim_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "appraisal_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "prediction_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "retrieval_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "generated_at_unix_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "snapshot_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.4.0"
+        },
+        "handoff_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "context_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "inference_trace_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "handoff_id",
+        "context_id",
+        "inference_trace_id"
+      ]
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "event_type": {
+          "type": "string",
+          "enum": [
+            "incoming_call",
+            "missed_call",
+            "incoming_message",
+            "notification_arrival",
+            "notification",
+            "app_switch",
+            "screen_state_change",
+            "call_event",
+            "calendar_event",
+            "scheduled_window",
+            "sensor_anomaly",
+            "manual_query",
+            "other"
+          ]
+        },
+        "channel": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "received_timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expires_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "repeat_count": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "repeat_window_seconds": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "event_id",
+        "event_type",
+        "channel",
+        "received_timestamp",
+        "expires_at",
+        "repeat_count",
+        "repeat_window_seconds"
+      ]
+    },
+    "sender": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contact_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relationship": {
+          "type": "string",
+          "enum": [
+            "family",
+            "partner",
+            "friend",
+            "colleague",
+            "classmate",
+            "manager",
+            "teacher",
+            "service_contact",
+            "acquaintance",
+            "other",
+            "unknown"
+          ]
+        },
+        "relationship_source": {
+          "enum": [
+            "user_declared",
+            "contact_label",
+            "inferred",
+            "unknown"
+          ]
+        },
+        "resolution_status": {
+          "enum": [
+            "resolved",
+            "ambiguous",
+            "unresolved",
+            "unknown"
+          ]
+        },
+        "number_verification": {
+          "enum": [
+            "passed",
+            "failed",
+            "not_verified",
+            "unknown"
+          ]
+        },
+        "relationship_memory_ref": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "contact_id",
+        "relationship",
+        "relationship_source",
+        "resolution_status",
+        "number_verification",
+        "relationship_memory_ref"
+      ]
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "what_is_happening": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "meaning_for_user": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "other_party_needs": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "request_type": {
+          "enum": [
+            "call_attempt",
+            "meeting_invite",
+            "info_request",
+            "money_request",
+            "credential_request",
+            "address_request",
+            "commitment_request",
+            "social_chat",
+            "other",
+            "unknown"
+          ]
+        },
+        "sensitivity_flags": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "assessment_status": {
+              "enum": [
+                "not_checked",
+                "partial",
+                "checked"
+              ]
+            },
+            "money": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "credential": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "address": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "commitment_requested": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "scam_indicators": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1024
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "evidence_observation_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "assessment_status",
+            "money",
+            "credential",
+            "address",
+            "commitment_requested",
+            "scam_indicators",
+            "evidence_observation_ids"
+          ]
+        }
+      },
+      "required": [
+        "what_is_happening",
+        "meaning_for_user",
+        "other_party_needs",
+        "request_type",
+        "sensitivity_flags"
+      ]
+    },
+    "user_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "availability": {
+          "type": "string",
+          "enum": [
+            "available",
+            "busy",
+            "do_not_disturb",
+            "unknown"
+          ]
+        },
+        "interruptibility": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "location_category": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "screen_state": {
+          "type": "string",
+          "enum": [
+            "on",
+            "off",
+            "locked",
+            "unknown"
+          ]
+        },
+        "ringer_mode": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "silent",
+            "vibrate",
+            "unknown"
+          ]
+        },
+        "foreground_app": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "availability",
+        "interruptibility",
+        "location_category",
+        "screen_state",
+        "ringer_mode",
+        "foreground_app"
+      ]
+    },
+    "confidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sender_resolution": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "claim": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "user_state": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "meaning": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "calibration_status": {
+          "enum": [
+            "uncalibrated",
+            "calibrated",
+            "unavailable"
+          ]
+        },
+        "ece": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "per_score": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "sender_resolution": {
+              "$ref": "#/$defs/Confidence"
+            },
+            "claim": {
+              "$ref": "#/$defs/Confidence"
+            },
+            "user_state": {
+              "$ref": "#/$defs/Confidence"
+            }
+          },
+          "required": [
+            "sender_resolution",
+            "claim",
+            "user_state"
+          ]
+        }
+      },
+      "required": [
+        "sender_resolution",
+        "claim",
+        "user_state",
+        "meaning",
+        "calibration_status",
+        "ece",
+        "per_score"
+      ]
+    },
+    "signal_availability": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+      },
+      "additionalProperties": {
+        "enum": [
+          "available",
+          "permission_denied",
+          "stale",
+          "missing",
+          "disabled",
+          "unsupported",
+          "temporarily_unavailable",
+          "error",
+          "not_collected",
+          "not_applicable",
+          "unknown"
+        ]
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "signal_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+          },
+          "evidence_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+          },
+          "field_path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "value": {
+            "type": [
+              "string",
+              "number",
+              "boolean",
+              "null"
+            ]
+          },
+          "source_device": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "signal_id",
+          "evidence_id",
+          "field_path",
+          "value",
+          "source_device",
+          "timestamp",
+          "confidence"
+        ]
+      }
+    },
+    "claim_support": {
+      "$ref": "#/$defs/AppraisalTarget"
+    },
+    "predictions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/OutcomeProbability"
+      }
+    },
+    "predicted_user_actions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ActionProbability"
+      }
+    },
+    "prediction_status": {
+      "enum": [
+        "predicted",
+        "abstained"
+      ]
+    },
+    "action_horizon_ms": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "prediction_confidence": {
+      "$ref": "#/$defs/Confidence"
+    },
+    "memory": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "style_profile_ref": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "style_memory_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "memory_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+          },
+          "uniqueItems": true
+        },
+        "episodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "episode_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+              },
+              "memory_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+              },
+              "similar_to": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              "user_action": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              }
+            },
+            "required": [
+              "episode_id",
+              "memory_id",
+              "similar_to",
+              "user_action"
+            ]
+          }
+        }
+      },
+      "required": [
+        "style_profile_ref",
+        "style_memory_id",
+        "memory_ids",
+        "episodes"
+      ]
+    },
+    "device_capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "watch_haptic": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "smartthings": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "call_screening_role": {
+          "enum": [
+            "granted",
+            "not_granted",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "watch_haptic",
+        "smartthings",
+        "call_screening_role"
+      ]
+    },
+    "advisory": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "suggested_action": {
+          "anyOf": [
+            {
+              "enum": [
+                "answer_call",
+                "defer_call",
+                "decline_call",
+                "ignore_call",
+                "open_notification",
+                "dismiss_notification",
+                "defer_notification",
+                "reply_message",
+                "defer_message",
+                "ignore_message",
+                "propose_time",
+                "other"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "authoritative": {
+          "const": false
+        }
+      },
+      "required": [
+        "suggested_action",
+        "authoritative"
+      ]
+    }
+  },
+  "required": [
+    "contract",
+    "contract_version",
+    "subject_ref",
+    "correlation_id",
+    "data_origin",
+    "claim_id",
+    "appraisal_id",
+    "prediction_id",
+    "retrieval_id",
+    "generated_at_unix_ms",
+    "snapshot_ref",
+    "event",
+    "sender",
+    "claim",
+    "user_state",
+    "confidence",
+    "signal_availability",
+    "evidence",
+    "claim_support",
+    "predictions",
+    "predicted_user_actions",
+    "prediction_status",
+    "action_horizon_ms",
+    "prediction_confidence",
+    "memory",
+    "device_capabilities",
+    "advisory"
+  ],
+  "$defs": {
+    "ActionProbability": {
+      "$ref": "https://prism.local/schemas/prediction.schema.json#/$defs/ActionProbability"
+    },
+    "AppraisalTarget": {
+      "$ref": "https://prism.local/schemas/appraisal.schema.json#/$defs/AppraisalTarget"
+    },
+    "Confidence": {
+      "$ref": "https://prism.local/schemas/appraisal.schema.json#/$defs/Confidence"
+    },
+    "EvidenceRefs": {
+      "$ref": "https://prism.local/schemas/appraisal.schema.json#/$defs/EvidenceRefs"
+    },
+    "OutcomeProbability": {
+      "$ref": "https://prism.local/schemas/prediction.schema.json#/$defs/OutcomeProbability"
+    },
+    "Statement": {
+      "$ref": "https://prism.local/schemas/appraisal.schema.json#/$defs/Statement"
+    }
+  }
+}

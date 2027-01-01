@@ -28,7 +28,7 @@ def authenticate(token):
         if not isinstance(key,str) or not key.isascii() or not hmac.compare_digest(key,token):continue
         if not isinstance(val,dict):return None
         user=val.get('user_id');role=val.get('role');scopes=val.get('scopes');sensitivities=val.get('sensitivities')
-        if not isinstance(user,str) or not user or role not in ('owner','reader','perception'):return None
+        if not isinstance(user,str) or not user or role not in ('owner','reader','perception','worklet3'):return None
         if not isinstance(scopes,list) or not isinstance(sensitivities,list):return None
         if not all(isinstance(x,str) and x for x in scopes+sensitivities):return None
         return Principal(user,tuple(scopes),tuple(sensitivities),role)

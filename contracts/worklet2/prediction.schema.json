@@ -1,0 +1,279 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prism.local/schemas/prediction.schema.json",
+  "title": "PRISM Prediction v1.0",
+  "description": "Ranked mutually exclusive user actions and separate independent event predictions; no authorization.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "context_ref": {
+      "$ref": "#/$defs/ContextRef"
+    },
+    "prediction_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "appraisal_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "retrieval_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "generated_at_unix_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "model": {
+      "$ref": "#/$defs/Model"
+    },
+    "action_status": {
+      "enum": [
+        "predicted",
+        "abstained"
+      ]
+    },
+    "action_taxonomy_version": {
+      "const": "1.0.0"
+    },
+    "action_horizon_ms": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "user_actions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ActionProbability"
+      }
+    },
+    "action_confidence": {
+      "$ref": "#/$defs/Confidence"
+    },
+    "support": {
+      "$ref": "#/$defs/EvidenceRefs"
+    },
+    "outcomes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/OutcomeProbability"
+      }
+    },
+    "abstention_reason": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "context_ref",
+    "prediction_id",
+    "appraisal_id",
+    "retrieval_id",
+    "generated_at_unix_ms",
+    "model",
+    "action_status",
+    "action_taxonomy_version",
+    "action_horizon_ms",
+    "user_actions",
+    "action_confidence",
+    "support",
+    "outcomes",
+    "abstention_reason"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "action_status": {
+            "const": "predicted"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "user_actions": {
+            "minItems": 2
+          },
+          "abstention_reason": {
+            "type": "null"
+          },
+          "action_confidence": {
+            "properties": {
+              "value": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "user_actions": {
+            "maxItems": 0
+          },
+          "abstention_reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "action_confidence": {
+            "properties": {
+              "value": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "ActionProbability": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "answer_call",
+            "defer_call",
+            "decline_call",
+            "ignore_call",
+            "open_notification",
+            "dismiss_notification",
+            "defer_notification",
+            "reply_message",
+            "defer_message",
+            "ignore_message",
+            "propose_time",
+            "other"
+          ]
+        },
+        "p": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "action",
+        "p"
+      ]
+    },
+    "Confidence": {
+      "$ref": "https://prism.local/schemas/appraisal.schema.json#/$defs/Confidence"
+    },
+    "ContextRef": {
+      "$ref": "https://prism.local/schemas/retrieved_memory.schema.json#/$defs/ContextRef"
+    },
+    "EvidenceRefs": {
+      "$ref": "https://prism.local/schemas/appraisal.schema.json#/$defs/EvidenceRefs"
+    },
+    "Model": {
+      "$ref": "https://prism.local/schemas/appraisal.schema.json#/$defs/Model"
+    },
+    "OutcomeProbability": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "what": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "status": {
+          "enum": [
+            "estimated",
+            "abstained"
+          ]
+        },
+        "p": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "horizon_ms": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "support": {
+          "$ref": "#/$defs/EvidenceRefs"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        }
+      },
+      "required": [
+        "what",
+        "status",
+        "p",
+        "horizon_ms",
+        "support",
+        "confidence"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "estimated"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "p": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "confidence": {
+                "properties": {
+                  "value": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "p": {
+                "type": "null"
+              },
+              "confidence": {
+                "properties": {
+                  "value": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

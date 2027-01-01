@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PRISM</string>
+    <string name="fgs_channel_name">Recording status</string>
+    <string name="fgs_channel_description">Shows while PRISM is recording so you always know when it is on.</string>
+    <string name="health_connect_rationale">PRISM can read heart rate, sleep and step summaries from Health Connect to support the study. This is optional, and you can turn it off at any time.</string>
+    <string name="checkin_activity_label">Check in</string>
+    <string name="hc_rationale_activity_label">Health data</string>
+
+    <!-- Recording status -->
+    <string name="status_recording">Recording</string>
+    <string name="status_paused">Paused</string>
+    <string name="status_off">Off</string>
+
+    <!-- Foreground notification -->
+    <plurals name="notif_waiting">
+        <item quantity="one">%1$s · %2$s reading waiting to sync</item>
+        <item quantity="other">%1$s · %2$s readings waiting to sync</item>
+    </plurals>
+    <string name="notif_all_synced">%1$s · all data synced</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_check_in">Check in</string>
+
+    <!-- Navigation -->
+    <string name="tab_home">Home</string>
+    <string name="tab_sync">Sync</string>
+    <string name="tab_settings">Settings</string>
+
+    <!-- Common -->
+    <string name="cd_close">Close</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_got_it">Got it</string>
+
+    <!-- Home -->
+    <string name="home_setup_title">Finish setting up</string>
+    <plurals name="home_setup_body">
+        <item quantity="one">%1$d permission still needed for the best results</item>
+        <item quantity="other">%1$d permissions still needed for the best results</item>
+    </plurals>
+    <string name="live_title">What PRISM sees</string>
+    <string name="live_waiting">Waiting for first 30 s window…</string>
+    <string name="live_no_summary">No summary for this window</string>
+    <string name="live_footer_ai">AI reasoning · updated %1$d s ago</string>
+    <string name="live_footer_rules">Rule-based only (AI offline)</string>
+    <string name="live_footer_catching_up">Catching up…</string>
+    <string name="home_checkin_title">How are you feeling?</string>
+    <string name="home_checkin_body">A quick check-in takes just a few taps</string>
+    <string name="home_all_synced">Everything is synced</string>
+    <plurals name="home_waiting">
+        <item quantity="one">%1$s reading saved on this phone</item>
+        <item quantity="other">%1$s readings saved on this phone</item>
+    </plurals>
+    <string name="home_waiting_unpaired">Connect to your study hub to send it automatically.</string>
+    <string name="home_waiting_paired">It will be sent to your study hub automatically.</string>
+    <string name="home_last_synced">Last update: %1$s, %2$s</string>
+    <string name="home_never_synced">Not synced yet</string>
+    <string name="home_storage">Using %1$s of %2$s on this phone</string>
+    <string name="home_storage_full">Storage is almost full. Sync or export your data soon.</string>
+    <string name="home_sync_problem">Some data could not be sent. Try reconnecting to your hub.</string>
+
+    <!-- Sync -->
+    <string name="sync_connected_body">Your data is sent securely to %1$s.</string>
+    <string name="action_sync_now">Sync now</string>
+    <string name="action_disconnect">Disconnect</string>
+    <string name="sync_disconnect_title">Disconnect from %1$s?</string>
+    <string name="sync_disconnect_body">New data will stay on this phone until you connect again. Nothing is deleted.</string>
+    <string name="sync_section_nearby">Hubs nearby</string>
+    <string name="action_search">Search</string>
+    <string name="sync_searching">Make sure you are on the same Wi-Fi as your hub, then tap Search.</string>
+    <string name="sync_hub_tap_to_connect">Tap to connect</string>
+    <string name="action_connect">Connect</string>
+    <string name="sync_pin_title">Connect to %1$s</string>
+    <string name="sync_pin_body">Enter the %1$d-digit code shown on your hub.</string>
+    <string name="sync_pin_label">Connection code</string>
+    <string name="sync_link_label">Paste your link</string>
+    <string name="sync_link_support">Your study team may send you this link</string>
+    <string name="sync_connecting">Connecting…</string>
+
+    <!-- Settings -->
+    <string name="settings_progress_title">Permissions</string>
+    <string name="settings_progress_all">All set. Thanks!</string>
+    <plurals name="settings_progress_left">
+        <item quantity="one">%1$d left to turn on</item>
+        <item quantity="other">%1$d left to turn on</item>
+    </plurals>
+    <string name="perm_runtime_title">Notifications and activity</string>
+    <string name="perm_runtime_body">Lets PRISM show when it is recording and count your steps</string>
+    <string name="perm_usage_title">App usage</string>
+    <string name="perm_usage_body">Lets PRISM see what kinds of apps you use, never what you do in them</string>
+    <string name="perm_battery_title">Run in the background</string>
+    <string name="perm_battery_body">Stops your phone from pausing PRISM to save battery</string>
+    <string name="perm_hc_title">Health Connect</string>
+    <string name="perm_hc_body">Optional. Share heart rate, sleep and steps from your watch.</string>
+    <string name="restricted_title">Can\'t turn on App usage?</string>
+    <string name="restricted_body">Your phone may block this setting at first. Open PRISM\'s app settings, tap the ⋮ menu at the top, choose “Allow restricted settings”, then come back and try again.</string>
+    <string name="action_open_app_settings">Open app settings</string>
+    <string name="settings_section_data">Your data</string>
+    <string name="export_title">Export my data</string>
+    <string name="export_body">Save a copy of your data to your phone or cloud storage</string>
+    <string name="privacy_title">Your privacy comes first</string>
+    <string name="privacy_body">PRISM reads the title and text of your notifications, which can include messages. They are stored encrypted on this phone and never sent. In what is sent to your study hub, app names are scrambled. It also sends when calls happen and how long they last, with the caller scrambled. Caller names stay on this phone. PRISM does not record your photos, call audio, browsing history or keystrokes.</string>
+
+    <!-- Assistant home -->
+    <string name="home_header_sub">Your latest messages and suggestions</string>
+    <string name="home_header_sub_off">Collection is turned off</string>
+    <string name="last_message_title">Last message</string>
+    <string name="last_message_off">Turn collection on in Settings, Privacy &amp; data, to see your latest notifications here.</string>
+    <string name="last_message_needs_access">Allow notification access to see your latest notifications here.</string>
+    <string name="last_message_empty">Nothing yet. New notifications will appear here.</string>
+    <plurals name="call_missed">
+        <item quantity="one">Missed call</item>
+        <item quantity="other">Missed %1$d calls</item>
+    </plurals>
+    <string name="call_outgoing">You called</string>
+    <string name="call_declined">Declined call</string>
+    <string name="call_answered">Answered call</string>
+    <string name="call_incoming">Incoming call</string>
+    <string name="call_unknown">Unknown caller</string>
+    <string name="suggestion_empty_title">No suggestions yet</string>
+    <string name="suggestion_empty_body">They can appear while recording and connected to your study hub.</string>
+    <string name="suggestion_guess">Suggestion, a guess · %1$d%% confidence</string>
+    <string name="suggestion_guess_unknown">Suggestion, a guess · confidence unknown</string>
+
+    <!-- Privacy and data -->
+    <string name="privacy_page_title">Privacy &amp; data</string>
+    <string name="privacy_page_body">What is collected, and how to turn it off</string>
+    <string name="action_back">Back</string>
+    <string name="master_switch_title">Collection</string>
+    <string name="master_switch_on">On · turning this off stops notification capture, recording, uploads and Health Connect sync, and deletes the stored notification text and caller names</string>
+    <string name="master_switch_off">Off · nothing is collected or sent to your hub. Readings already queued stay on this phone and are sent if you turn collection back on.</string>
+    <string name="master_off_title">Turn collection off?</string>
+    <string name="master_off_body">Collection and uploads will stop. The notification text and caller names stored on this phone will be permanently deleted. Minimized records already queued (no message text or caller names) stay on this phone and are sent only if you turn collection back on.</string>
+    <string name="master_off_confirm">Turn off and delete</string>
+    <string name="perm_listener_title">Notification access</string>
+    <string name="perm_listener_body">Lets PRISM read your notifications. Turn it off in system settings at any time.</string>
+    <string name="perm_call_log_title">Call history</string>
+    <string name="perm_call_log_body">Optional. Confirms whether calls were missed or declined and if the caller is a saved contact. Numbers are not read.</string>
+    <string name="msg_call_log_denied">Call history is not allowed. You can allow it in PRISM\'s app settings, under Permissions.</string>
+    <string name="msg_collection_off">Collection is off. Turn it on in Settings, Privacy &amp; data.</string>
+
+    <!-- Messages -->
+    <string name="msg_export_done">Your data was exported</string>
+    <string name="msg_export_failed">Couldn\'t export your data. Please try again.</string>
+    <string name="msg_hc_update">Please update Health Connect from the Play Store first</string>
+    <string name="msg_hc_unavailable">Health Connect isn\'t available on this phone</string>
+    <string name="msg_searching">Searching for hubs on your Wi-Fi…</string>
+    <string name="msg_invalid_link">That link doesn\'t look right. Please check it and try again.</string>
+    <string name="msg_syncing">Syncing your data…</string>
+    <string name="msg_disconnected">Disconnected from your hub</string>
+    <string name="msg_connected">Connected to %1$s</string>
+    <string name="msg_connect_failed">Couldn\'t connect. Check the code and make sure you\'re on the same Wi-Fi as your hub.</string>
+    <string name="msg_checkin_saved">Thanks! Your check-in was saved.</string>
+    <string name="export_filename">prism_data_%1$d.jsonl.gz</string>
+
+    <!-- Sync outcomes shown on Home -->
+    <string name="sync_ok">Data synced</string>
+    <string name="sync_hc_done">Health data updated</string>
+    <string name="sync_rejected">The hub couldn\'t accept some data</string>
+    <string name="sync_unauthorized">Your hub connection expired. Please connect again.</string>
+    <string name="sync_retry">Couldn\'t reach your hub. Will try again soon.</string>
+    <string name="sync_connected_outcome">Connected to your hub</string>
+    <string name="sync_connect_failed_outcome">Connection failed</string>
+
+    <!-- Check-in -->
+    <string name="checkin_heading">How are you right now?</string>
+    <string name="checkin_subheading">There are no right or wrong answers.</string>
+    <string name="checkin_mood">Mood</string>
+    <string name="checkin_mood_low">Low</string>
+    <string name="checkin_mood_high">Great</string>
+    <string name="checkin_energy">Energy</string>
+    <string name="checkin_energy_low">Drained</string>
+    <string name="checkin_energy_high">Energised</string>
+    <string name="checkin_stress">Stress</string>
+    <string name="checkin_stress_low">Calm</string>
+    <string name="checkin_stress_high">Overwhelmed</string>
+    <string name="checkin_scale_cd">%1$s %2$d of %3$d</string>
+    <string name="checkin_activity_question">What are you doing?</string>
+    <string name="checkin_social_question">Who are you with?</string>
+    <string name="checkin_privacy_note">Your answers are saved on this phone and sent to your study hub.</string>
+    <string name="checkin_incomplete">Choose what you\'re doing and who you\'re with</string>
+    <string name="checkin_save">Save check-in</string>
+
+    <string name="act_focused_work">Working</string>
+    <string name="act_meeting">In a meeting</string>
+    <string name="act_commuting">Travelling</string>
+    <string name="act_resting">Resting</string>
+    <string name="act_exercising">Exercising</string>
+    <string name="act_socializing">Socialising</string>
+    <string name="act_chores">Chores</string>
+    <string name="act_other">Something else</string>
+    <string name="soc_alone">Alone</string>
+    <string name="soc_with_colleagues">Colleagues</string>
+    <string name="soc_with_family_friends">Family or friends</string>
+    <string name="soc_in_public">Out in public</string>
+    <string name="soc_other">Someone else</string>
+
+    <!-- Health Connect rationale -->
+    <string name="hc_rationale_title">How PRISM uses your health data</string>
+    <string name="hc_read_only_title">Read only</string>
+    <string name="hc_read_only_body">PRISM only reads heart rate, sleep and step summaries. It never changes your health data.</string>
+    <string name="hc_research_title">Only for the study</string>
+    <string name="hc_research_body">Used to understand wellbeing patterns, nothing else.</string>
+    <string name="hc_encrypted_title">Sent securely</string>
+    <string name="hc_encrypted_body">Only shared with your study hub over a secure connection.</string>
+    <string name="hc_revoke_title">You\'re in control</string>
+    <string name="hc_revoke_body">Turn off access at any time in Health Connect settings.</string>
+
+    <!-- One UI layout -->
+    <string name="home_switch_title">Recording</string>
+    <string name="home_switch_on">On · you can pause any time</string>
+    <string name="home_switch_paused">Paused · tap Resume to carry on</string>
+    <string name="home_switch_off">Off</string>
+    <string name="action_pause_recording">Pause for now</string>
+    <string name="home_storage_title">Storage</string>
+    <string name="sync_header_connected">Connected to %1$s</string>
+    <string name="sync_header_not_connected">Not connected yet</string>
+    <string name="sync_have_link">Have a link?</string>
+    <string name="sync_paste_it">Paste it</string>
+    <string name="sync_link_title">Connect with a link</string>
+    <string name="consent_heading">Before you start</string>
+    <string name="consent_subheading">Everything PRISM can collect, and where it goes. Nothing is recorded unless you accept.</string>
+    <string name="consent_heading_updated">What PRISM collects has changed</string>
+    <string name="consent_subheading_updated">Please review it again. Nothing is recorded until you accept.</string>
+    <string name="consent_section_on_device">Stays on this phone</string>
+    <string name="consent_section_hub">Sent to your study hub</string>
+    <string name="consent_kept">Kept: %1$s</string>
+    <string name="consent_accept">Accept and continue</string>
+    <string name="consent_decline">Decline</string>
+</resources>

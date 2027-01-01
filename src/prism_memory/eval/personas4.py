@@ -164,7 +164,7 @@ PERSONA_PROFILES: dict[str, dict[str, Any]] = {
             ('value', 'boundaries', 'respect_time_and_consent', 'Clear personal boundaries and explicit consent matter deeply to me.'),
             ('world_belief', 'evidence_first', 'measure_before_claiming', 'I believe every claim should be backed by reproducible evidence.'),
             ('decision', 'notification_diet', 'batch_check_twice_daily', 'I decided to batch-check social apps only at 13:00 and 19:00.'),
-            ('working', 'current_milestone', 'cat1_paper_submission', 'Preparing the CAT-1 technical report and slides.'),
+            ('working', 'current_milestone', 'project_report_submission', 'Preparing the project technical report and slides.'),
         ],
         'habits': {
             ('mom', 'busy'): {'reply_now': 0.25, 'wait': 0.15, 'decline': 0.08, 'propose_time': 0.52},

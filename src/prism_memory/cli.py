@@ -40,7 +40,9 @@ def demo(check:bool=typer.Option(False,'--check'),port:int=8000):
     if check:typer.echo(json.dumps(story,indent=2));store.close();return
     # Fresh ephemeral demo store; never modifies the production database.
     api.state.demo_story=story
-    typer.echo(f'Demo replay passed ({len(story)} stages). Dashboard: http://127.0.0.1:{port}/demo\nOwner token (local demo only): {token}\nReader token: {reader}')
+    from prism_memory.worklet2.demo import load_demo
+    load_demo(api,'demo-persona')
+    typer.echo(f'Demo replay passed ({len(story)} stages). Dashboard: http://127.0.0.1:{port}/demo\nWorklet 2 call demo: http://127.0.0.1:{port}/worklet2\nOwner token (local demo only): {token}\nReader token: {reader}')
     uvicorn.run(api,host='127.0.0.1',port=port,workers=1)
 @app.command('learning-demo')
 def learning_demo_cmd(port:int=8000,db:Path|None=typer.Option(None,'--db')):
@@ -87,7 +89,9 @@ def export_sft_cmd(events_per_persona:int=160):
     typer.echo(json.dumps(export_sft(events_per_persona=events_per_persona),indent=2))
 @app.command('eval-persona-actions')
 def eval_persona_actions_cmd(model:str|None=typer.Option(None,'--model'),deterministic:bool=typer.Option(False,'--deterministic'),
-                             strategy:str=typer.Option('agent','--strategy'),limit:int|None=typer.Option(None,'--limit'),out:Path|None=typer.Option(None,'--out')):
+                             strategy:str=typer.Option('agent','--strategy'),limit:int|None=typer.Option(None,'--limit'),out:Path|None=typer.Option(None,'--out'),
+                             checkpoint:Path|None=typer.Option(None,'--checkpoint'),
+                             max_new_rows:int|None=typer.Option(None,'--max-new-rows')):
     """Held-out 4-persona action-prediction eval (no reply drafting)."""
     from prism_memory.eval.persona_action_eval import evaluate_persona_actions
     from prism_memory.llm.client import Client
@@ -98,7 +102,8 @@ def eval_persona_actions_cmd(model:str|None=typer.Option(None,'--model'),determi
         finally:
             if old is None:os.environ.pop('LLM_MODEL',None)
             else:os.environ['LLM_MODEL']=old
-    res=evaluate_persona_actions(client,max_interactions_per_persona=limit,strategy=strategy,out_path=out,write=True)
+    res=evaluate_persona_actions(client,max_interactions_per_persona=limit,strategy=strategy,out_path=out,write=True,
+                                 checkpoint_path=checkpoint,max_new_rows=max_new_rows)
     typer.echo(json.dumps({k:v for k,v in res.items() if k!='rows'},indent=2))
 @app.command()
 def reindex(db:Path=Path('runtime/prism.sqlite')):
@@ -206,6 +211,11 @@ def sync_status(queue:Path=Path('runtime/offline_queue.sqlite')):
     try:data={'queue':str(queue),'counts':q.counts(),'conflicts':q.conflicts()}
     finally:q.close()
     typer.echo(json.dumps(data,indent=2,ensure_ascii=False))
+@app.command('capture-ui')
+def capture_ui_cmd(queue:Path=Path('runtime/offline_queue.sqlite'),host:str='127.0.0.1',port:int=8765):
+    """Serve the installable local offline-capture PWA (stdlib only)."""
+    from prism_memory.sync.capture_ui import run_capture_ui
+    run_capture_ui(str(queue),host=host,port=port)
 @app.command('sync-push')
 def sync_push(queue:Path=Path('runtime/offline_queue.sqlite'),server:str=typer.Option('http://127.0.0.1:8000','--server'),
               token:str|None=typer.Option(None,'--token'),device_id:str=typer.Option('offline-device','--device-id'),
@@ -225,4 +235,6 @@ def sync_push(queue:Path=Path('runtime/offline_queue.sqlite'),server:str=typer.O
 @app.command()
 def test():
     raise typer.Exit(subprocess.call([sys.executable,'-m','pytest','-q',str(ROOT/'tests')],cwd=ROOT))
+from prism_memory.worklet2.cli import w2
+app.add_typer(w2,name='w2',help='Worklet 2: handoff to claim, learning, call-log import, evaluation')
 if __name__=='__main__':app()

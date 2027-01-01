@@ -31,6 +31,8 @@ def create_render_app():
         raise
     app.state.demo_story = story
     app.state.hosted_demo = True
+    from prism_memory.worklet2.demo import load_demo
+    load_demo(app, DEMO_USER)
 
     @app.get('/', include_in_schema=False)
     def root():
@@ -44,7 +46,7 @@ def create_render_app():
         response.headers['Referrer-Policy'] = 'no-referrer'
         response.headers['X-Frame-Options'] = 'DENY'
         response.headers['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=()'
-        if request.url.path in ('/','/demo'):
+        if request.url.path in ('/','/demo','/worklet2'):
             response.headers['Content-Security-Policy'] = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
         return response
 

@@ -1,6 +1,6 @@
 # MASTER PROMPT: build PRISM Memory (Worklet 2) end to end
 
-You are a senior ML engineer and research engineer. Build the complete system below in this folder, in one continuous run, working phase by phase. The result will be reviewed by a faculty panel (CAT-1, January 2027), so a smaller system with real, reproducible numbers beats a larger one with gaps.
+You are a senior ML engineer and research engineer. Build the complete system below in this folder, in one continuous run, working phase by phase. The result will be reviewed by a faculty panel (project review, January 2027), so a smaller system with real, reproducible numbers beats a larger one with gaps.
 
 ## 0. SETTINGS (the user edits this block; blank means use the fallback)
 
@@ -352,12 +352,12 @@ Write concise documents that a student can explain aloud. Generate all results t
 - `docs/COMPONENT_CHOICES.md`: for each component, options considered, choice, reason, and evidence from an ablation or a citation
 - `docs/EVALUATION.md`: protocol, results, ablations, failures, limitations
 - `docs/INTEGRATION.md`: contracts for Worklet 1 and the downstream team, with examples
-- `docs/CAT1_REPORT.md` and `docs/CAT1_SLIDES.md`: about 12 slides with speaker notes
+- `docs/REPORT.md` and `docs/SLIDES.md`: about 12 slides with speaker notes
 - `docs/DEMO_VIDEO_SCRIPT.md`: three videos (architecture, live run, results) with shot lists and narration
 - `docs/VIVA_QA.md`: 25 likely questions with short honest answers, including "what is new here?" and "where does it fail?"
 - `docs/TEAM_GUIDE.md`: code ownership and reading order for four members: baselines; benchmark framework and A-MEM; memory and retrieval; inference and API
 
-`HUMAN_TODO.md` must list what only people can do: get the assigned baseline list, get real Worklet 1 samples, confirm the meaning of 0.2%, confirm module ownership, label judge samples, write scenarios, record videos, confirm the CAT-1 date.
+`HUMAN_TODO.md` must list what only people can do: get the assigned baseline list, get real Worklet 1 samples, confirm the meaning of 0.2%, confirm module ownership, label judge samples, write scenarios, record videos, confirm the project review date.
 
 ## 11. BUILD ORDER
 

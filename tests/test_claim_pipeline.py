@@ -164,16 +164,20 @@ def assert_claim_valid(data):
     assert data['confidence']['calibration_status'] == 'uncalibrated'
     assert 0.0 <= data['confidence']['claim'] <= 1.0
     actions = data['predicted_user_actions']
-    assert len(actions) == 4
-    assert len({item['action'] for item in actions}) == 4
-    assert all(0.0 <= item['p'] <= 1.0 for item in actions)
-    assert abs(sum(item['p'] for item in actions) - 1.0) < 0.01
-    assert [item['p'] for item in actions] == sorted((item['p'] for item in actions), reverse=True)
-    assert data['prediction_confidence']['value'] == actions[0]['p']
-    assert data['advisory']['suggested_action'] == actions[0]['action']
-    if actions[0]['action'] == 'propose_time':
-        assert data['predicted_user_actions'][0]['p'] >= data['predicted_user_actions'][1]['p']
-    assert data['prediction_status'] == 'predicted' and data['abstention_reason'] is None
+    if data['appraisal_outcome'] == 'uncertain':
+        # Missing or conflicting memory: abstain. Only a conflict may still advise asking for another time.
+        assert data['prediction_status'] == 'abstained' and data['abstention_reason']
+        assert actions == [] and data['prediction_confidence']['value'] is None
+        assert data['advisory']['suggested_action'] == ('propose_time' if 'conflict' in data['flags'] else None)
+    else:
+        assert len(actions) == 4
+        assert len({item['action'] for item in actions}) == 4
+        assert all(0.0 <= item['p'] <= 1.0 for item in actions)
+        assert abs(sum(item['p'] for item in actions) - 1.0) < 0.01
+        assert [item['p'] for item in actions] == sorted((item['p'] for item in actions), reverse=True)
+        assert data['prediction_confidence']['value'] == actions[0]['p']
+        assert data['advisory']['suggested_action'] == actions[0]['action']
+        assert data['prediction_status'] == 'predicted' and data['abstention_reason'] is None
     assert data['memory']['memory_ids'] == [item['memory_id'] for item in data['retrieved_memories']]
     assert set(data['memory']['memory_ids']) == {item['memory_id'] for item in data['retrieved_memories']}
     for index, item in enumerate(data['retrieved_memories'], start=1):
@@ -362,16 +366,14 @@ def test_claim_defaults_and_manual_query_mapping(client):
     assert data['claim']['request_type'] == 'unknown'
     assert data['flags'] == ['missing'] and data['appraisal_outcome'] == 'uncertain'
     assert 'No applicable approved memory' in data['claim']['meaning_for_user']
-    assert data['advisory']['suggested_action'] == 'propose_time'
-    assert data['predicted_user_actions'][0]['action'] == 'propose_time'
-    assert {item['action'] for item in data['predicted_user_actions']} == {
-        'answer_call', 'defer_call', 'decline_call', 'propose_time',
-    }
+    # No history means no prediction and no suggestion, not a confident default.
+    assert data['prediction_status'] == 'abstained' and data['abstention_reason']
+    assert data['advisory']['suggested_action'] is None and data['predicted_user_actions'] == []
     assert data['retrieved_memories'] == [] and data['evidence'] == []
     assert data['memory'] == {'style_profile_ref': None, 'style_memory_id': None, 'memory_ids': [], 'episodes': []}
     assert data['confidence']['claim'] == 0.4 and data['confidence']['sender_resolution'] is None
-    assert data['prediction_confidence']['value'] == data['predicted_user_actions'][0]['p']
-    assert 'rule-based predictor' in data['prediction_confidence']['meaning']
+    assert data['prediction_confidence']['value'] is None
+    assert data['prediction_confidence']['calibration_status'] == 'unavailable'
 
 
 def test_claim_scope_and_sensitivity_enforced(client):
@@ -402,7 +404,7 @@ def test_claim_scope_and_sensitivity_enforced(client):
     assert reader_data['flags'] == ['missing'] and reader_data['appraisal_outcome'] == 'uncertain'
     assert reader_data['retrieved_memories'] == [] and reader_data['evidence'] == []
     assert reader_data['memory']['memory_ids'] == [] and reader_data['memory']['episodes'] == []
-    assert reader_data['advisory']['suggested_action'] == 'propose_time'
+    assert reader_data['advisory']['suggested_action'] is None
     assert private_belief['id'] not in reader.text and private_text not in reader.text
     assert not any(ep in reader.text for ep in private_episodes)
 
@@ -431,7 +433,7 @@ def test_pending_perception_belief_never_enters_claim(client):
     data = assert_claim_valid(r.json())
     assert data['flags'] == ['missing'] and data['appraisal_outcome'] == 'uncertain'
     assert data['retrieved_memories'] == [] and data['evidence'] == []
-    assert data['advisory']['suggested_action'] == 'propose_time'
+    assert data['advisory']['suggested_action'] is None
     assert not any(b['id'] in r.text for b in pending)
 
 
@@ -448,7 +450,7 @@ def test_rejected_belief_never_enters_claim(client):
     assert r.status_code == 200, r.text
     data = assert_claim_valid(r.json())
     assert data['flags'] == ['missing'] and data['retrieved_memories'] == []
-    assert data['advisory']['suggested_action'] == 'propose_time'
+    assert data['advisory']['suggested_action'] is None
     assert belief['id'] not in r.text
 
 
@@ -469,7 +471,7 @@ def test_conflicting_approved_memories_flag_conflict_and_propose_time(client):
     assert {item['behavior_pattern']['value'] for item in data['retrieved_memories']} == {'reply_now', 'decline'}
     assert {item['behavior_pattern']['action'] for item in data['retrieved_memories']} == {'answer_call', 'decline_call'}
     assert data['advisory']['suggested_action'] == 'propose_time'
-    assert data['predicted_user_actions'][0]['action'] == 'propose_time'
+    assert data['prediction_status'] == 'abstained' and data['predicted_user_actions'] == []
 
 
 def test_urgent_situation_shifts_advisory_to_propose_time(client):
@@ -489,6 +491,7 @@ def test_urgent_situation_shifts_advisory_to_propose_time(client):
 
 def test_claim_event_user_state_and_message_action_mapping(client):
     _, c = client
+    statement(c, 'map-1', 'map-key-1', 'call_action_delivery_person', 'wait', 'I always wait before replying to delivery people.')
     snapshot = dict(FRIEND_SNAPSHOT, activity='delivery', relationship='delivery_person', counterpart='')
     event = {
         'event_id': 'msg-1',
@@ -528,12 +531,13 @@ def test_claim_event_user_state_and_message_action_mapping(client):
     assert {item['action'] for item in data['predicted_user_actions']} == {
         'reply_message', 'defer_message', 'ignore_message', 'propose_time',
     }
-    assert data['advisory']['suggested_action'] == 'propose_time'
+    assert data['advisory']['suggested_action'] == 'defer_message'
     assert data['authorization'] == 'not_determined_by_memory'
 
 
 def test_notification_action_family_mapping(client):
     _, c = client
+    statement(c, 'map-2', 'map-key-2', 'call_action_friend', 'wait', 'I always wait before opening things from friends.')
     r = claim(c, event={'event_type': 'notification_arrival', 'event_id': 'notif-1'})
     assert r.status_code == 200, r.text
     data = assert_claim_valid(r.json())

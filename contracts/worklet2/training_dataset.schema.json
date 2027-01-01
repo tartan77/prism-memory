@@ -1,0 +1,272 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prism.local/schemas/training_dataset.schema.json",
+  "title": "PRISM Training Dataset v1.2.0",
+  "description": "Instruction targets separate from inputs; reviewed labels, explicit synthetic provenance and split grouping. Only appraisal targets are for Qwen SFT.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.2.0"
+    },
+    "dataset_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "dataset_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "created_at_unix_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "task": {
+      "const": "situation_appraisal"
+    },
+    "samples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sample_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+          },
+          "split": {
+            "enum": [
+              "train",
+              "validation",
+              "test",
+              "ood_test"
+            ]
+          },
+          "group_ref": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+          },
+          "context_ref": {
+            "$ref": "#/$defs/ContextRef"
+          },
+          "prediction_cutoff_unix_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "input": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "event_type": {
+                "type": "string",
+                "enum": [
+                  "incoming_call",
+                  "missed_call",
+                  "incoming_message",
+                  "notification_arrival",
+                  "notification",
+                  "app_switch",
+                  "screen_state_change",
+                  "call_event",
+                  "calendar_event",
+                  "scheduled_window",
+                  "sensor_anomaly",
+                  "manual_query",
+                  "other"
+                ]
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Evidence"
+                }
+              },
+              "retrieved_memories": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/MemoryItem"
+                }
+              }
+            },
+            "required": [
+              "event_type",
+              "evidence",
+              "retrieved_memories"
+            ]
+          },
+          "target": {
+            "$ref": "#/$defs/AppraisalTarget"
+          },
+          "label_provenance": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "origin": {
+                "enum": [
+                  "synthetic",
+                  "user_confirmed",
+                  "human_reviewed"
+                ]
+              },
+              "source_ref": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+              },
+              "reviewer_ref": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+              },
+              "reviewed_at_unix_ms": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "review_status": {
+                "const": "approved"
+              }
+            },
+            "required": [
+              "origin",
+              "source_ref",
+              "reviewer_ref",
+              "reviewed_at_unix_ms",
+              "review_status"
+            ]
+          },
+          "training_consent_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "actual_user_action": {
+            "anyOf": [
+              {
+                "enum": [
+                  "answer_call",
+                  "defer_call",
+                  "decline_call",
+                  "ignore_call",
+                  "open_notification",
+                  "dismiss_notification",
+                  "defer_notification",
+                  "reply_message",
+                  "defer_message",
+                  "ignore_message",
+                  "propose_time",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome_labels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "what": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+                },
+                "occurred": {
+                  "type": "boolean"
+                },
+                "window_closed_at_unix_ms": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "what",
+                "occurred",
+                "window_closed_at_unix_ms"
+              ]
+            }
+          }
+        },
+        "required": [
+          "sample_id",
+          "split",
+          "group_ref",
+          "context_ref",
+          "prediction_cutoff_unix_ms",
+          "input",
+          "target",
+          "label_provenance",
+          "training_consent_ref",
+          "actual_user_action",
+          "outcome_labels"
+        ]
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "schema_version",
+    "dataset_id",
+    "dataset_version",
+    "created_at_unix_ms",
+    "task",
+    "samples"
+  ],
+  "$defs": {
+    "AppraisalTarget": {
+      "$ref": "https://prism.local/schemas/appraisal.schema.json#/$defs/AppraisalTarget"
+    },
+    "BehaviorPattern": {
+      "$ref": "https://prism.local/schemas/persona_memory.schema.json#/$defs/BehaviorPattern"
+    },
+    "CommunicationProfile": {
+      "$ref": "https://prism.local/schemas/persona_memory.schema.json#/$defs/CommunicationProfile"
+    },
+    "ContextRef": {
+      "$ref": "https://prism.local/schemas/retrieved_memory.schema.json#/$defs/ContextRef"
+    },
+    "ContextSelector": {
+      "$ref": "https://prism.local/schemas/persona_memory.schema.json#/$defs/ContextSelector"
+    },
+    "Episode": {
+      "$ref": "https://prism.local/schemas/persona_memory.schema.json#/$defs/Episode"
+    },
+    "Evidence": {
+      "$ref": "https://prism.local/schemas/appraisal.schema.json#/$defs/Evidence"
+    },
+    "EvidenceRefs": {
+      "$ref": "https://prism.local/schemas/appraisal.schema.json#/$defs/EvidenceRefs"
+    },
+    "MemoryItem": {
+      "$ref": "https://prism.local/schemas/retrieved_memory.schema.json#/$defs/MemoryItem"
+    },
+    "Relationship": {
+      "$ref": "https://prism.local/schemas/persona_memory.schema.json#/$defs/Relationship"
+    },
+    "SemanticFact": {
+      "$ref": "https://prism.local/schemas/persona_memory.schema.json#/$defs/SemanticFact"
+    },
+    "SpatialMemory": {
+      "$ref": "https://prism.local/schemas/persona_memory.schema.json#/$defs/SpatialMemory"
+    },
+    "Statement": {
+      "$ref": "https://prism.local/schemas/appraisal.schema.json#/$defs/Statement"
+    },
+    "ValuePreference": {
+      "$ref": "https://prism.local/schemas/persona_memory.schema.json#/$defs/ValuePreference"
+    },
+    "HistoricalInteractionStats": {
+      "$ref": "https://prism.local/schemas/persona_memory.schema.json#/$defs/HistoricalInteractionStats"
+    }
+  }
+}

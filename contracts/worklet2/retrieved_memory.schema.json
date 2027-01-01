@@ -1,0 +1,687 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prism.local/schemas/retrieved_memory.schema.json",
+  "title": "PRISM Retrieved Memory v1.2.0",
+  "description": "Approved, purpose-scoped memory projection; scores are relevance, not truth or permission.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.2.0"
+    },
+    "context_ref": {
+      "$ref": "#/$defs/ContextRef"
+    },
+    "retrieval_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "retrieved_at_unix_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "persona_as_of_unix_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "purposes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/RetrievalPurpose"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "top_k": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "method": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "status": {
+      "enum": [
+        "retrieved",
+        "empty",
+        "unavailable"
+      ]
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/MemoryItem"
+      },
+      "maxItems": 100
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "memory_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+            },
+            "minItems": 2,
+            "uniqueItems": true
+          },
+          "status": {
+            "enum": [
+              "unresolved",
+              "review_required"
+            ]
+          }
+        },
+        "required": [
+          "memory_ids",
+          "status"
+        ]
+      }
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "context_ref",
+    "retrieval_id",
+    "retrieved_at_unix_ms",
+    "persona_as_of_unix_ms",
+    "purposes",
+    "top_k",
+    "method",
+    "status",
+    "items",
+    "conflicts",
+    "reason"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "retrieved"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "items": {
+            "minItems": 1
+          },
+          "reason": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "items": {
+            "maxItems": 0
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "BehaviorPattern": {
+      "$ref": "https://prism.local/schemas/persona_memory.schema.json#/$defs/BehaviorPattern"
+    },
+    "CommunicationProfile": {
+      "$ref": "https://prism.local/schemas/persona_memory.schema.json#/$defs/CommunicationProfile"
+    },
+    "ContextRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "subject_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "handoff_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "correlation_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "data_origin": {
+          "enum": [
+            "synthetic",
+            "real",
+            "mixed"
+          ]
+        }
+      },
+      "required": [
+        "subject_ref",
+        "handoff_id",
+        "event_id",
+        "correlation_id",
+        "data_origin"
+      ]
+    },
+    "ContextSelector": {
+      "$ref": "https://prism.local/schemas/persona_memory.schema.json#/$defs/ContextSelector"
+    },
+    "Episode": {
+      "$ref": "https://prism.local/schemas/persona_memory.schema.json#/$defs/Episode"
+    },
+    "MemoryItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "memory_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "record_type": {
+          "enum": [
+            "relationship",
+            "episode",
+            "semantic_fact",
+            "spatial_memory",
+            "value_preference",
+            "behavior_pattern",
+            "communication_profile",
+            "historical_interaction_stats"
+          ]
+        },
+        "consent_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "review_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+        },
+        "relevance_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "rank": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "relationship": {
+          "$ref": "#/$defs/Relationship"
+        },
+        "episode": {
+          "$ref": "#/$defs/Episode"
+        },
+        "semantic_fact": {
+          "$ref": "#/$defs/SemanticFact"
+        },
+        "spatial_memory": {
+          "$ref": "#/$defs/SpatialMemory"
+        },
+        "value_preference": {
+          "$ref": "#/$defs/ValuePreference"
+        },
+        "behavior_pattern": {
+          "$ref": "#/$defs/BehaviorPattern"
+        },
+        "communication_profile": {
+          "$ref": "#/$defs/CommunicationProfile"
+        },
+        "historical_interaction_stats": {
+          "$ref": "#/$defs/HistoricalInteractionStats"
+        }
+      },
+      "required": [
+        "memory_id",
+        "record_type",
+        "consent_ref",
+        "review_ref",
+        "relevance_score",
+        "rank"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "relationship"
+          ],
+          "properties": {
+            "record_type": {
+              "const": "relationship"
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "episode"
+                ]
+              },
+              {
+                "required": [
+                  "semantic_fact"
+                ]
+              },
+              {
+                "required": [
+                  "spatial_memory"
+                ]
+              },
+              {
+                "required": [
+                  "value_preference"
+                ]
+              },
+              {
+                "required": [
+                  "behavior_pattern"
+                ]
+              },
+              {
+                "required": [
+                  "communication_profile"
+                ]
+              },
+              {
+                "required": [
+                  "historical_interaction_stats"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "episode"
+          ],
+          "properties": {
+            "record_type": {
+              "const": "episode"
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "relationship"
+                ]
+              },
+              {
+                "required": [
+                  "semantic_fact"
+                ]
+              },
+              {
+                "required": [
+                  "spatial_memory"
+                ]
+              },
+              {
+                "required": [
+                  "value_preference"
+                ]
+              },
+              {
+                "required": [
+                  "behavior_pattern"
+                ]
+              },
+              {
+                "required": [
+                  "communication_profile"
+                ]
+              },
+              {
+                "required": [
+                  "historical_interaction_stats"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "semantic_fact"
+          ],
+          "properties": {
+            "record_type": {
+              "const": "semantic_fact"
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "relationship"
+                ]
+              },
+              {
+                "required": [
+                  "episode"
+                ]
+              },
+              {
+                "required": [
+                  "spatial_memory"
+                ]
+              },
+              {
+                "required": [
+                  "value_preference"
+                ]
+              },
+              {
+                "required": [
+                  "behavior_pattern"
+                ]
+              },
+              {
+                "required": [
+                  "communication_profile"
+                ]
+              },
+              {
+                "required": [
+                  "historical_interaction_stats"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "spatial_memory"
+          ],
+          "properties": {
+            "record_type": {
+              "const": "spatial_memory"
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "relationship"
+                ]
+              },
+              {
+                "required": [
+                  "episode"
+                ]
+              },
+              {
+                "required": [
+                  "semantic_fact"
+                ]
+              },
+              {
+                "required": [
+                  "value_preference"
+                ]
+              },
+              {
+                "required": [
+                  "behavior_pattern"
+                ]
+              },
+              {
+                "required": [
+                  "communication_profile"
+                ]
+              },
+              {
+                "required": [
+                  "historical_interaction_stats"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "value_preference"
+          ],
+          "properties": {
+            "record_type": {
+              "const": "value_preference"
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "relationship"
+                ]
+              },
+              {
+                "required": [
+                  "episode"
+                ]
+              },
+              {
+                "required": [
+                  "semantic_fact"
+                ]
+              },
+              {
+                "required": [
+                  "spatial_memory"
+                ]
+              },
+              {
+                "required": [
+                  "behavior_pattern"
+                ]
+              },
+              {
+                "required": [
+                  "communication_profile"
+                ]
+              },
+              {
+                "required": [
+                  "historical_interaction_stats"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "behavior_pattern"
+          ],
+          "properties": {
+            "record_type": {
+              "const": "behavior_pattern"
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "relationship"
+                ]
+              },
+              {
+                "required": [
+                  "episode"
+                ]
+              },
+              {
+                "required": [
+                  "semantic_fact"
+                ]
+              },
+              {
+                "required": [
+                  "spatial_memory"
+                ]
+              },
+              {
+                "required": [
+                  "value_preference"
+                ]
+              },
+              {
+                "required": [
+                  "communication_profile"
+                ]
+              },
+              {
+                "required": [
+                  "historical_interaction_stats"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "communication_profile"
+          ],
+          "properties": {
+            "record_type": {
+              "const": "communication_profile"
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "relationship"
+                ]
+              },
+              {
+                "required": [
+                  "episode"
+                ]
+              },
+              {
+                "required": [
+                  "semantic_fact"
+                ]
+              },
+              {
+                "required": [
+                  "spatial_memory"
+                ]
+              },
+              {
+                "required": [
+                  "value_preference"
+                ]
+              },
+              {
+                "required": [
+                  "behavior_pattern"
+                ]
+              },
+              {
+                "required": [
+                  "historical_interaction_stats"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "historical_interaction_stats"
+          ],
+          "properties": {
+            "record_type": {
+              "const": "historical_interaction_stats"
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "relationship"
+                ]
+              },
+              {
+                "required": [
+                  "episode"
+                ]
+              },
+              {
+                "required": [
+                  "semantic_fact"
+                ]
+              },
+              {
+                "required": [
+                  "spatial_memory"
+                ]
+              },
+              {
+                "required": [
+                  "value_preference"
+                ]
+              },
+              {
+                "required": [
+                  "behavior_pattern"
+                ]
+              },
+              {
+                "required": [
+                  "communication_profile"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "Relationship": {
+      "$ref": "https://prism.local/schemas/persona_memory.schema.json#/$defs/Relationship"
+    },
+    "RetrievalPurpose": {
+      "enum": [
+        "appraisal",
+        "prediction",
+        "training",
+        "style_reference"
+      ]
+    },
+    "SemanticFact": {
+      "$ref": "https://prism.local/schemas/persona_memory.schema.json#/$defs/SemanticFact"
+    },
+    "SpatialMemory": {
+      "$ref": "https://prism.local/schemas/persona_memory.schema.json#/$defs/SpatialMemory"
+    },
+    "ValuePreference": {
+      "$ref": "https://prism.local/schemas/persona_memory.schema.json#/$defs/ValuePreference"
+    },
+    "HistoricalInteractionStats": {
+      "$ref": "https://prism.local/schemas/persona_memory.schema.json#/$defs/HistoricalInteractionStats"
+    }
+  }
+}

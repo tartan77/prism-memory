@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -52,9 +53,16 @@ def export_sft(
         pid = p['user_id']
         prof = PERSONA_PROFILES[pid]
         # Build grounded brief using Store so memory_ids & policies are real PRISM IDs
+        # and only from events before the validation split, so no brief contains a later outcome.
+        logs = sorted(p['interactions'], key=lambda x: (x['timestamp'], x['event_index']))
+        cut = int(len(logs) * 0.8)
+        later = {f"{pid}-ep-{x['event_index']:03d}" for x in logs[cut:]}
+        limit = datetime.fromisoformat(logs[cut]['timestamp'])
+        past = [o for o in (Observation.model_validate(e) for e in p['events'])
+                if o.recording_id not in later and (o.recording_start is None or o.recording_start < limit)]
         s = Store(':memory:')
         try:
-            s.batch([Observation.model_validate(e) for e in p['events']])
+            s.batch(past)
             bs = [
                 b for b in s.scoped('beliefs', pid, ['general'], ['general'])
                 if b['approval_status'] == 'approved' and b['epistemic_status'] == 'active'
@@ -64,8 +72,6 @@ def export_sft(
 
         brief = build_persona_brief(bs, p['policies'])
         id_by_pred = {b['predicate']: b['id'] for b in bs}
-        logs = sorted(p['interactions'], key=lambda x: (x['timestamp'], x['event_index']))
-        cut = int(len(logs) * 0.8)
 
         for idx, item in enumerate(logs):
             rel = item['relationship']

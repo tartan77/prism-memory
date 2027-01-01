@@ -167,7 +167,9 @@ def create_app(store=None):
         result.update(request_id=str(uuid4()),correlation_id=request.state.correlation);return result
     @app.post('/v1/claim')
     def claim(body:ClaimRequest,request:Request,p=Depends(auth)):
-        read_role(p);check(p,body.user_id)
+        # Worklet 3 consumes claims only; it must not read raw beliefs or memory blocks.
+        if p.role not in ('owner','reader','worklet3'):raise HTTPException(403,'Claim read role denied')
+        check(p,body.user_id)
         return run_claim_pipeline(store,body.user_id,p.scopes,p.sensitivities,body.snapshot.model_dump(),
                                   event=body.event,user_state=body.user_state,
                                   device_capabilities=body.device_capabilities,data_origin=body.data_origin,
@@ -379,6 +381,11 @@ def create_app(store=None):
         check(p,uid)
         client=Client() if os.getenv('LLM_MODEL') else None
         situation={k:body.get(k) for k in ('relationship','activity','place','part_of_day','busy_state','message','context') if body.get(k) is not None}
+        strategy=str(body.get('strategy') or 'agent')
+        if strategy=='direct':
+            from prism_memory.eval.persona_action_eval import run_direct_action
+            return run_direct_action(client,store,p,uid,situation)
+        if strategy!='agent':raise HTTPException(422,'strategy must be agent or direct')
         return run_persona_agent(client,store,p,uid,situation)
     @app.post('/v1/agent/predict-action')
     def predict_action(body:dict,p=Depends(auth)):
@@ -441,6 +448,8 @@ def create_app(store=None):
     from prism_memory.workbench import install_workbench
     from prism_memory.learning_demo import install_learning_demo
     install_workbench(app, store, auth)
+    from prism_memory.worklet2.routes import install_worklet2
+    install_worklet2(app, store, auth)
     install_learning_demo(app, store, auth)
     app.add_middleware(BoundedRequestBody)
     return app

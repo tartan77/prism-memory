@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:prism:perception:sensor:v1",
+  "title": "PRISM Sensor Payload v1 (provisional)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "event_id", "session_id", "modality", "availability", "time_window", "signals", "derived_features", "observations", "unavailable_signals"],
+  "properties": {
+    "schema_version": {"const": "prism.perception.sensor.v1"},
+    "event_id": {"type": "string", "minLength": 1},
+    "session_id": {"type": "string", "minLength": 1},
+    "source_device_id": {"type": ["string", "null"]},
+    "modality": {"const": "sensor"},
+    "availability": {"type": "object", "required": ["status", "permission_state"], "properties": {"status": {"enum": ["available", "partially_available", "unavailable"]}, "permission_state": {"enum": ["granted", "partially_granted", "denied", "restricted", "unknown"]}}, "additionalProperties": false},
+    "time_window": {"type": "object", "required": ["start", "end"], "properties": {"start": {"type": "string", "format": "date-time"}, "end": {"type": "string", "format": "date-time"}}, "additionalProperties": false},
+    "signals": {"type": "array", "items": {"type": "object", "required": ["event_id", "name", "value", "unit", "source_type", "quality_status", "event_timestamp"], "properties": {"event_id": {"type": "string"}, "name": {"type": "string"}, "value": {}, "unit": {"type": "string"}, "source_type": {"enum": ["phone", "wearable", "iot", "self_report"]}, "source_device_id": {"type": ["string", "null"]}, "sampling_rate_hz": {"type": ["number", "null"]}, "quality_status": {"enum": ["valid", "low_quality", "missing", "stale", "invalid", "not_supported", "permission_denied"]}, "event_timestamp": {"type": "string", "format": "date-time"}, "metadata": {"type": "object"}}, "additionalProperties": false}},
+    "derived_features": {"type": "array", "items": {"type": "object", "required": ["name", "value", "unit", "source_type", "quality_status", "sample_count", "missing_sample_count", "evidence_event_ids"], "properties": {"name": {"type": "string"}, "value": {"type": ["number", "integer", "string", "boolean"]}, "unit": {"type": "string"}, "source_type": {"enum": ["phone", "wearable", "iot", "self_report"]}, "quality_status": {"enum": ["valid", "low_quality", "missing", "stale", "invalid", "not_supported", "permission_denied"]}, "sample_count": {"type": "integer", "minimum": 0}, "missing_sample_count": {"type": "integer", "minimum": 0}, "evidence_event_ids": {"type": "array", "items": {"type": "string"}}}, "additionalProperties": false}},
+    "observations": {"type": "array", "items": {"type": "object"}},
+    "interpretation": {"type": "object"},
+    "unavailable_signals": {"type": "array", "items": {"type": "object", "required": ["name", "reason"], "properties": {"name": {"type": "string"}, "reason": {"type": "string"}}, "additionalProperties": false}},
+    "drop_stats": {"type": "object", "properties": {"dropped_count": {"type": "integer", "minimum": 0}, "reasons": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}}, "additionalProperties": false}
+  }
+}

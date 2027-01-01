@@ -27,6 +27,49 @@ def fuse(channels,weights):
     for name,ids in channels.items():
         for rank,id in enumerate(ids,1):scores[id]+=weights.get(name,0)/(60+rank)
     return scores
+def requested_groups(query, docs):
+    """Return memory groups named in the visible query, in query order.
+
+    Multi-memory questions (for example "Current states: a, b, c") name
+    several predicates.  Matching the exact groups present in the authorized
+    document set avoids importing external predicate lists or answer labels.
+    """
+    groups = {str(d.get('group')) for d in docs if d.get('group')}
+    found = []
+    for group in groups:
+        match = re.search(r'(?<!\w)' + re.escape(group) + r'(?!\w)', str(query))
+        if match:
+            found.append((match.start(), group))
+    return [group for _, group in sorted(found)]
+
+def select_multi_memory(query, ranked, k=5):
+    """Keep at most one top-ranked memory per requested predicate, up to k.
+
+    Normal single-fact questions return one best memory.  Bundle questions
+    return one memory for each requested predicate so one broad query cannot
+    let a few high-scoring documents crowd out the other needed memories.
+    Groups absent from ``ranked`` are left uncovered (the caller may include
+    explicit evidence fallback documents before calling this).
+    """
+    if k <= 0:
+        return []
+    groups = requested_groups(query, ranked)
+    if not groups:
+        return ranked[:k]
+    selected = []
+    seen = set()
+    for group in groups:
+        candidates = [doc for doc in ranked if doc.get('group') == group and doc.get('id') not in seen]
+        if not candidates:
+            continue
+        grounded = [doc for doc in candidates if not doc.get('fallback')]
+        doc = (grounded or candidates)[0]
+        selected.append(doc)
+        seen.add(doc.get('id'))
+        if len(selected) >= k:
+            break
+    return selected
+
 def rank(query,docs,mode='hybrid',context=None,model=None,reranker=None):
     if not docs:return [],{}
     context=context or {}; channels={};weights={}
@@ -39,9 +82,10 @@ def rank(query,docs,mode='hybrid',context=None,model=None,reranker=None):
         channels['context']=[d['id'] for d in docs if d['id'] in matched and context and all(context.get(k)==v for k,v in d.get('context',{}).items())];weights['context']=1.2 if context else 0
     scores=fuse(channels,weights);by={d['id']:d for d in docs}
     ids=sorted(scores,key=lambda i:(-scores[i],i))
+    reranked=False
     if reranker and ids:
-        top=ids[:20];r=reranker.predict([(query,by[i]['text']) for i in top]);ids=sorted(top,key=lambda i: -float(r[top.index(i)]))+ids[20:]
-    return [by[i] for i in ids],{'channels':channels,'weights':weights,'rrf':dict(scores),'backend':'bge' if model else 'tfidf_lexical_fallback'}
+        top=ids[:20];r=reranker.predict([(query,by[i]['text']) for i in top]);order={i:float(s) for i,s in zip(top,r)};ids=sorted(top,key=lambda i:(-order[i],i))+ids[20:];reranked=True
+    return [by[i] for i in ids],{'channels':channels,'weights':weights,'rrf':dict(scores),'backend':'bge' if model else 'tfidf_lexical_fallback','reranker':'cross_encoder' if reranked else None}
 # Interactive queries deliberately ignore boilerplate and split structured predicates.
 # The frozen offline benchmark and legacy retrieval defaults remain unchanged.
 _STOP = set("a an and are as at be based by can could did do does for from had has have how i in infer is it its me memory memories about of on or our please provide should that the their them there these they this to user user's was were what when where which who will with would you your yes no true false unknown relevant evidence information context situation preference preferences behavior behaviour behavioral behavioural data current latest now past before".split())
@@ -61,8 +105,15 @@ def workbench_terms(text):
             stems.append(word)
     return stems
 
-def retrieve(store,p,q,*,strict=False,predicates=None,source_event_id=None,situation_terms=None):
+def retrieve(store,p,q,*,strict=False,predicates=None,source_event_id=None,situation_terms=None,model=None,reranker=None):
     start=time.perf_counter();ctx=q.context
+    if model is None and reranker is None and strict:
+        try:
+            from prism_memory.retrieval.bge import backend_from_env
+            loaded=backend_from_env()
+            if loaded:model,reranker=loaded
+        except Exception:
+            model=reranker=None
     if q.as_of or q.recorded_as_of:
         events=store.get_events(q.user_id,p.scopes,p.sensitivities,q.recorded_as_of);bs,_,_=project(episodes(events),q.as_of)
     else:bs=store.scoped('beliefs',q.user_id,p.scopes,p.sensitivities)
@@ -116,7 +167,7 @@ def retrieve(store,p,q,*,strict=False,predicates=None,source_event_id=None,situa
         ranked=sorted(docs,key=lambda d:(d['belief']['predicate'],d['id']))
         trace={'backend':'exact_predicate'}
     else:
-        ranked,trace=rank(query,docs,'prism',ctx)
+        ranked,trace=rank(query,docs,'prism',ctx,model,reranker)
     if strict:
         trace.update({'query_mode':'source_event' if source_event_id is not None else ('snapshot_predicates' if predicates is not None else ('snapshot_situation' if situation_terms is not None else 'custom_relevance')),'effective_terms':query.split(),'eligible_matches':len(docs),**({'situation_terms':sorted(situation_terms)} if situation_terms is not None else {})})
     out=[]

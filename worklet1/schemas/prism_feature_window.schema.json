@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prism.perception/schemas/prism_feature_window.schema.json",
+  "title": "PRISM Feature Window Record",
+  "description": "Schema for aggregated features computed over defined temporal observation windows (ExtraSensory 60s windows, WISDM 10s windows, derived app switching rates)",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "record_type",
+    "window_id",
+    "participant_id",
+    "window_start",
+    "window_end",
+    "window_duration_seconds",
+    "feature_domain",
+    "features",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "enum": ["1.0.0"],
+      "description": "Semantic schema version identifier"
+    },
+    "record_type": {
+      "type": "string",
+      "const": "feature_window",
+      "description": "Fixed discriminator identifying this record as a Feature Window"
+    },
+    "window_id": {
+      "type": "string",
+      "description": "Unique identifier for this feature window instance"
+    },
+    "participant_id": {
+      "type": "string",
+      "description": "Anonymized participant or subject identifier"
+    },
+    "device_id": {
+      "type": ["string", "null"],
+      "description": "Contributing device identifier or null if multimodal composite"
+    },
+    "window_start": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO-8601 UTC timestamp of window start"
+    },
+    "window_end": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO-8601 UTC timestamp of window end"
+    },
+    "window_duration_seconds": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Duration of the observation window in seconds"
+    },
+    "feature_domain": {
+      "type": "string",
+      "enum": [
+        "inertial_motion",
+        "physiological",
+        "device_interaction",
+        "environmental",
+        "composite_context"
+      ],
+      "description": "Primary feature domain classification"
+    },
+    "features": {
+      "type": "object",
+      "minProperties": 1,
+      "description": "Dictionary of calculated statistical, spectral, or behavioral features",
+      "additionalProperties": { "type": ["number", "string", "boolean", "null"] }
+    },
+    "ground_truth_labels": {
+      "type": ["object", "null"],
+      "description": "Ground truth labels associated with this window (e.g. {'activity': 'walking'})",
+      "additionalProperties": { "type": ["string", "number", "boolean", "null"] }
+    },
+    "data_quality": {
+      "type": "object",
+      "description": "Data completeness and validity metrics for the window",
+      "properties": {
+        "missing_data_fraction": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Fraction of window samples that were missing or unobserved"
+        },
+        "signal_to_noise_ratio": {
+          "type": ["number", "null"],
+          "description": "Signal quality estimate if computable"
+        }
+      },
+      "additionalProperties": false
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["source_dataset", "source_file"],
+      "description": "Lineage documenting raw source observations and aggregation algorithm",
+      "properties": {
+        "source_dataset": { "type": "string" },
+        "source_file": { "type": "string" },
+        "aggregation_method": { "type": "string" },
+        "source_observations_count": { "type": ["integer", "null"] }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

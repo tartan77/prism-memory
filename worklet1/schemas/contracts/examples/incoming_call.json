@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.1.0",
+  "handoff_id": "h_8f21",
+  "created_at_unix_ms": 1765180800000,
+  "observations": [{
+    "observation_id": "obs_001",
+    "observed_at_unix_ms": 1765180800000,
+    "call_event": {
+      "call_ref": "call_7a3c",
+      "detection_source": "CALL_DETECTION_SOURCE_NOTIFICATION",
+      "source_app": { "package_name": "com.google.android.dialer", "category": "APP_CATEGORY_COMMUNICATION" },
+      "direction": "CALL_DIRECTION_INCOMING",
+      "status": "CALL_STATUS_RINGING",
+      "status_confidence": 1.0,
+      "caller_ref": "c_91be44",
+      "caller_is_contact": true,
+      "started_at_unix_ms": 1765180800000,
+      "related_notification_ref": "n_31f0"
+    },
+    "prediction_trigger": {
+      "should_predict": true,
+      "reason": "PREDICTION_TRIGGER_REASON_INCOMING_CALL",
+      "confidence": 0.95,
+      "reason_detail": "known_contact"
+    }
+  }]
+}

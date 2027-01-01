@@ -45,14 +45,19 @@ def claim(predicate, value, memory_type='behavioural', *, source='user_action', 
 
 
 @pytest.mark.parametrize('name,level', [
-    ('mom', 'L1'), ('dad', 'L1'), ('father', 'L1'), ('parents', 'L1'), ('family', 'L1'),
-    ('close_friend', 'L1'), ('best friend', 'L1'), ('bestie', 'L1'), ('contact:mom', 'L1'),
-    ('friend', 'L2'), ('friend_of_friend', 'L2'), ('friend-of-friend', 'L2'),
-    ('colleague', 'L2'), ('contact:colleague', 'L2'), ('classmate', 'L2'), ('mentor', 'L2'),
-    ('stranger', 'L3'), ('unknown', 'L3'), ('delivery_person', 'L3'), ('service', 'L3'),
-    ('contact:delivery_person', 'L3'), (None, 'L3'), ('', 'L3'),
-    ('spam', 'L4'), ('promo', 'L4'), ('promotion', 'L4'), ('telemarketer', 'L4'),
-    ('marketing', 'L4'), ('scam', 'L4'), ('blocked', 'L4'), ('hostile', 'L4'),
+    ('mom', 'L1'), ('MOM', 'L1'), ('contact:mom', 'L1'),
+    ('dad', 'L1'),
+    ('close friend', 'L1'), ('close_friend', 'L1'), ('Close-Friend', 'L1'),
+    ('friend', 'L2'),
+    ('school_friend', 'L2'), ('school friend', 'L2'), ('school-friend', 'L2'),
+    ('colleague', 'L2'), ('contact:colleague', 'L2'),
+    ('relative', 'L2'),
+    ('family_doctor', 'L3'), ('family doctor', 'L3'), ('family-doctor', 'L3'),
+    ('delivery_partner', 'L3'), ('delivery partner', 'L3'), ('delivery-partner', 'L3'),
+    ('delivery_person', 'L3'),
+    ('unknown', 'L3'), (None, 'L3'), ('', 'L3'),
+    ('spam', 'L4'), ('scam', 'L4'),
+    ('business partner', 'L3'),
 ])
 def test_relationship_levels(name, level):
     info = relationship_level(name)
@@ -62,8 +67,22 @@ def test_relationship_levels(name, level):
     assert info['long_term_protected'] == LEVEL_DEFS[level]['long_term_protected']
 
 
+@pytest.mark.parametrize('name', ['business partner', 'stranger', 'promo', 'family'])
+def test_unlisted_label_becomes_unknown(name):
+    unlisted = relationship_level(name)
+    assert unlisted['level'] == 'L3'
+    assert unlisted['relationship'] == 'unknown'
+
+
+def test_delivery_person_is_aliased_to_delivery_partner():
+    alias = relationship_level('delivery_person')
+    assert alias['level'] == 'L3'
+    assert alias['relationship'] == 'delivery_partner'
+    assert relationship_level('Delivery-Person')['relationship'] == 'delivery_partner'
+
+
 def test_level_policy_ordering():
-    l1, l2, l3, l4 = (relationship_level(x) for x in ('mom', 'colleague', 'stranger', 'spam'))
+    l1, l2, l3, l4 = (relationship_level(x) for x in ('mom', 'colleague', 'delivery_partner', 'spam'))
     assert l1['affection'] == 1.0 > l2['affection'] > l3['affection'] > l4['affection'] < 0
     assert l1['long_term_protected'] and l2['long_term_protected']
     assert not l3['long_term_protected'] and not l4['long_term_protected']
@@ -295,14 +314,14 @@ def test_memory_block_projection_is_read_only_and_does_not_mutate_database(tmp_p
         s.close()
 
 
-def test_l3_stranger_and_l4_spam_handling(tmp_path):
+def test_l3_unknown_and_l4_spam_handling(tmp_path):
     s = Store(tmp_path / 'l34.sqlite')
     try:
         s.ingest(obs(
-            'stranger-1',
-            [claim('call_action_stranger', 'reply_now', 'behavioural', source='user_action', quality=0.8)],
-            context={'relationship': 'stranger', 'counterpart': 'Unknown number'}, start=D,
-        ), 'stranger-1')
+            'unknown-1',
+            [claim('call_action_unknown', 'reply_now', 'behavioural', source='user_action', quality=0.8)],
+            context={'relationship': 'unknown', 'counterpart': 'Unknown number'}, start=D,
+        ), 'unknown-1')
         s.ingest(obs(
             'spam-1',
             [claim('call_action_spam', 'reply_now', 'behavioural', source='user_action', quality=0.8)],
@@ -310,10 +329,10 @@ def test_l3_stranger_and_l4_spam_handling(tmp_path):
         ), 'spam-1')
         block = build_memory_block(s, 'u', ['general'], ['general'], owner=True)
         rels = {r['relationship']: r for r in block['relationship_levels']}
-        stranger = rels['stranger']
-        assert stranger['level'] == 'L3' and stranger['long_term_protected'] is False
-        assert stranger['anomaly'] is False
-        assert 'promote_only_by_explicit_user' in stranger['long_term_memory_policy']
+        unknown = rels['unknown']
+        assert unknown['level'] == 'L3' and unknown['long_term_protected'] is False
+        assert unknown['anomaly'] is False
+        assert 'promote_only_by_explicit_user' in unknown['long_term_memory_policy']
         spam = rels['spam']
         assert spam['level'] == 'L4' and spam['affection'] < 0 and spam['trust'] == 'untrusted'
         assert spam['long_term_protected'] is False

@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prism.perception/schemas/prism_sensor_batch.schema.json",
+  "title": "PRISM Sensor Batch Record",
+  "description": "Schema for high-rate continuous or windowed time-series sensor observations (accelerometer, gyroscope, PPG, ECG, EDA, respiration)",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "record_type",
+    "batch_id",
+    "participant_id",
+    "device_id",
+    "sensor_type",
+    "start_timestamp",
+    "end_timestamp",
+    "sampling_frequency_hz",
+    "samples_count",
+    "channels",
+    "samples",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "enum": ["1.0.0"],
+      "description": "Semantic schema version identifier"
+    },
+    "record_type": {
+      "type": "string",
+      "const": "sensor_batch",
+      "description": "Fixed discriminator identifying this record as a Sensor Batch"
+    },
+    "batch_id": {
+      "type": "string",
+      "description": "Unique identifier for this batch of continuous samples"
+    },
+    "participant_id": {
+      "type": "string",
+      "description": "Anonymized participant or subject identifier"
+    },
+    "device_id": {
+      "type": "string",
+      "description": "Originating device model or sensor hardware descriptor"
+    },
+    "body_location": {
+      "type": ["string", "null"],
+      "enum": ["wrist", "chest", "pocket", "hand", "unspecified", null],
+      "description": "Anatomical placement location of the sensor unit"
+    },
+    "sensor_type": {
+      "type": "string",
+      "enum": [
+        "accelerometer",
+        "gyroscope",
+        "photoplethysmography",
+        "electrocardiogram",
+        "electrodermal_activity",
+        "skin_temperature",
+        "respiration",
+        "multimodal"
+      ],
+      "description": "Physical sensor modality"
+    },
+    "sampling_frequency_hz": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Sensor sampling rate in Hertz"
+    },
+    "sampling_unit": {
+      "type": "string",
+      "enum": ["Hz"],
+      "default": "Hz",
+      "description": "Frequency unit"
+    },
+    "start_timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO-8601 UTC timestamp of first sample in batch"
+    },
+    "end_timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO-8601 UTC timestamp of final sample in batch"
+    },
+    "samples_count": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Total number of samples contained in this batch"
+    },
+    "channels": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1,
+      "description": "List of active channel names (e.g. ['x', 'y', 'z'], ['bvp'], ['ecg'])"
+    },
+    "units": {
+      "type": "object",
+      "description": "Physical units mapped per channel (e.g. {'x': 'm/s^2', 'bvp': 'nW/cm^2'})",
+      "additionalProperties": { "type": "string" }
+    },
+    "ground_truth_label": {
+      "type": ["string", "null"],
+      "description": "Ground truth activity or study condition label valid for this batch"
+    },
+    "samples": {
+      "type": "array",
+      "items": { "type": "object" },
+      "minItems": 1,
+      "description": "Array of individual sample data dictionaries or timeseries tuples"
+    },
+    "data_quality": {
+      "type": "object",
+      "description": "Signal quality metrics for the batch",
+      "properties": {
+        "clipped_samples_count": { "type": "integer", "minimum": 0 },
+        "dropped_samples_count": { "type": "integer", "minimum": 0 },
+        "signal_quality_flag": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["source_dataset", "source_file"],
+      "description": "Source data lineage and hardware model specification",
+      "properties": {
+        "source_dataset": { "type": "string" },
+        "source_file": { "type": "string" },
+        "source_record_id": { "type": ["string", "number", "null"] },
+        "hardware_model": { "type": "string" },
+        "transformation_applied": { "type": "string" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

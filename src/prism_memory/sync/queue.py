@@ -216,6 +216,22 @@ class OfflineQueue:
             counts['total'] = sum(counts.values())
             return counts
 
+    def export_snapshot(self, *, include_payload: bool = True) -> dict[str, Any]:
+        """Return a local owner audit snapshot of the queue.
+
+        Pending and conflict rows retain their payloads for review unless
+        ``include_payload`` is false; synced rows never retain payload content.
+        """
+        with self.lock:
+            return {
+                'schema': 'prism.offline_queue_export.v1',
+                'exported_at': _now_iso(),
+                'authorization': 'not_determined_by_memory',
+                'privacy_note': 'Local owner export; pending/conflict payloads may contain personal data.',
+                'counts': self.counts(),
+                'events': self.list_events(include_payload=include_payload),
+            }
+
     def build_batch(self, *, device_id: str = 'offline-device', limit: int = 50) -> tuple[str | None, dict[str, Any]]:
         """Build a deterministic batch envelope and matching idempotency key."""
         if not isinstance(device_id, str) or not device_id.strip() or len(device_id) > 100:
