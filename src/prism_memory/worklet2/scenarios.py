@@ -7,7 +7,7 @@ ACTIVITIES = {"free": "relaxing", "busy": "working", "meeting": "in_meeting", "d
 
 def handoff(subject, at_ms, *, contact="c_1", engagement=None, stress=None, lifecycle="ringing", call_ref=None, trigger=True, resolution=None,
             verification="passed", repeat=1, repeat_window_s=0, spam=False, confidence=0.85, meeting_ends_ms=None, hint=None, timezone="Asia/Kolkata",
-            activity=None, direction="incoming", outcomes=(), quiet_hours=None, event_id=None):
+            activity=None, direction="incoming", outcomes=(), quiet_hours=None, event_id=None, screen_state=None, foreground_app=None):
     key = call_ref or f"call_{short_hash(subject, contact, at_ms)}"
     hid = f"h_{short_hash(subject, key, lifecycle, at_ms)}"
     resolution = resolution or ("resolved" if contact else "unresolved")
@@ -45,6 +45,10 @@ def handoff(subject, at_ms, *, contact="c_1", engagement=None, stress=None, life
             if engagement == "meeting" and meeting_ends_ms:
                 u["calendar_commitments"] = [{"commitment_ref": f"cal_{hid}", "kind": "meeting", "starts_at_unix_ms": at_ms - 600_000,
                                               "ends_at_unix_ms": meeting_ends_ms, "status": "confirmed"}]
+            if screen_state in ("on", "off", "locked", "unknown"):
+                u["screen_state"] = screen_state
+            if foreground_app:
+                u["foreground_app"] = str(foreground_app)[:80]
             doc["user_context"] = u
         if hint:
             doc["social_context"] = {"context_ref": f"soc_{hid}", "observed_at_unix_ms": at_ms, "source": {"kind": "SOURCE_KIND_OPERATING_SYSTEM", "source_id": "contacts"},

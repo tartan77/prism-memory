@@ -43,7 +43,7 @@ def _summary_aliases(summary: dict[str, Any]) -> set[str]:
     return out
 
 
-def build_contact_memory_context(store, subject, relationship, contact_ref, scopes, sensitivities, at_ms):
+def build_contact_memory_context(store, subject, relationship, contact_ref, scopes, sensitivities, at_ms, name=None):
     """Return relationship level, anomaly protection and correction flags.
 
     Works with the main ``Store`` or a ``PersonaStore`` wrapping it.  If the
@@ -51,10 +51,13 @@ def build_contact_memory_context(store, subject, relationship, contact_ref, scop
     classification from the relationship label is still returned and
     ``available`` is false.
     """
-    from prism_memory.memory_block import build_memory_block, relationship_level
+    from prism_memory.memory_block import LEVEL_DEFS, build_memory_block
+    from .circles import fixed_label
 
     rel = relationship.get("relationship") if isinstance(relationship, dict) else relationship
-    base = relationship_level(rel)
+    closeness = relationship.get("closeness", "unknown") if isinstance(relationship, dict) else "unknown"
+    label, level = fixed_label(rel, closeness, name)
+    base = {"relationship": label, "level": level, **LEVEL_DEFS[level]}
     out = {
         "schema_version": "w2_memory_block_bridge.v1",
         "available": False,
@@ -113,10 +116,15 @@ def build_contact_memory_context(store, subject, relationship, contact_ref, scop
             )
         ]
         summary = generic[0] if len(generic) == 1 else None
+    if summary and not summary.get("label_stated") and not summary.get("relationship_memory_changed"):
+        # The ledger has met this person but was never told who they are. That is no reason to demote them.
+        summary = {**summary, **{k: base[k] for k in ("level", *LEVEL_DEFS["L1"])}, "effective_level": base["level"],
+                   "relationship": base["relationship"], "relationship_label": base["relationship"], "effective_relationship": base["relationship"]}
     if summary:
         level = summary.get("level", base["level"])
         out["relationship_level"] = {
             **base,
+            "relationship": summary.get("relationship", base["relationship"]),
             "level": level,
             "label": summary.get("label", base["label"]),
             "affection": summary.get("affection", base["affection"]),

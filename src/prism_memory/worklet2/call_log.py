@@ -10,7 +10,7 @@ import json
 import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from .circles import circle_of, relationship_from_label
+from .circles import circle_of, is_parent, relationship_from_label
 from .learn import RESPONSE_WINDOW_MS, rebuild_all
 from .persona_store import short_hash
 from .personas import record
@@ -95,8 +95,11 @@ def _contact(store, subject, ref, name, consent, now_ms):
         p = json.loads(row[0]["record"])["relationship"]
         return p["relationship"], circle_of(p["relationship"], p.get("closeness", "unknown"))
     relationship = relationship_from_label(name) or "other"
-    store.put_record(subject, record(f"rel_{short_hash(subject, ref)}", "relationship", {"contact_ref": ref, "relationship": relationship, "relationship_source": "contact_label"},
+    # "Sharma Aunty" is a relative (level 2). Only mom and dad start at level 1; the user can mark anyone as close.
+    closeness = "moderate" if relationship == "family" and not is_parent(name) else "unknown"
+    store.put_record(subject, record(f"rel_{short_hash(subject, ref)}", "relationship", {"contact_ref": ref, "relationship": relationship, "relationship_source": "contact_label",
+                                                                                         "closeness": closeness},
                                      consent=consent, at_ms=now_ms, origin="observed", source="android_contacts"))
     word = name.strip().split()[0].lower() if name.strip() else ""
     store.set_name(subject, ref, name, name.strip().split()[0].title() if relationship == "family" and word in _ADDRESS else None)
-    return relationship, circle_of(relationship)
+    return relationship, circle_of(relationship, closeness)

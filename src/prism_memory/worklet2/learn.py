@@ -8,6 +8,7 @@ from . import contracts
 from .contracts import CALL_ACTIONS, MESSAGE_ACTIONS, NOTIFICATION_ACTIONS, ContractError
 from .persona_store import LEARNED, MAX_EPISODES_PER_CONTACT, dumps, short_hash
 from .predict import decayed_counts
+from .policy import UNUSUAL_HOLD_MS, against_strong_habit, STRONG_HABIT_MIN_CASES, STRONG_HABIT_MIN_SHARE
 
 RESPONSE_WINDOW_MS = 30 * 60_000
 RETRY_WINDOW_MS = 5 * 60_000
@@ -70,6 +71,112 @@ def make_feedback(store, decision, *, action, at_ms, now_ms, observation, source
 
 
 # ------------------------------------------------------------------ applying feedback
+def _context_key(decision):
+    """Same context for the strong-habit guard: person + activity when known, else circle + activity."""
+    scenario = json.loads(decision["scenario"])
+    key = {"contact_ref": decision["contact_ref"]} if decision["contact_ref"] else {"circle": scenario["circle"]}
+    if scenario.get("engagement") not in (None, "unknown"):
+        key["engagement"] = scenario["engagement"]
+    return key
+
+
+def _context_history(store, subject, decision, consents):
+    rows = _episodes(store, subject, _context_key(decision), consents)
+    return [json.loads(r["record"])["episode"]["actual_user_action"] for r in rows]
+
+
+def _held_rows(store, subject, decision, action, now_ms):
+    key = _context_key(decision)
+    sql = "SELECT * FROM w2_held WHERE subject_ref=? AND action=? AND expires_ms>?"
+    args = [subject, action, now_ms]
+    if "contact_ref" in key:
+        sql += " AND contact_ref=?"
+        args.append(key["contact_ref"])
+    else:
+        sql += " AND circle=?"
+        args.append(key["circle"])
+    if "engagement" in key:
+        sql += " AND engagement=?"
+        args.append(key["engagement"])
+    else:
+        sql += " AND engagement IS NULL"
+    return store.db.execute(sql + " ORDER BY at_ms", args).fetchall()
+
+
+def _hold_action(store, subject, decision, doc, now_ms):
+    """Store an unusual first occurrence as short-term. It enters the habit only if it repeats."""
+    key = _context_key(decision)
+    with store.db:
+        store.db.execute("DELETE FROM w2_held WHERE subject_ref=? AND expires_ms<=?", (subject, now_ms))
+        store.db.execute("INSERT OR REPLACE INTO w2_held VALUES(?,?,?,?,?,?,?,?,?,?)", (
+            subject, doc["feedback_id"], decision["event_id"], decision["contact_ref"], key.get("circle"),
+            key.get("engagement"), doc["actual_user_action"], doc["observed_at_unix_ms"], now_ms + UNUSUAL_HOLD_MS, dumps(doc)))
+    return {"feedback_id": doc["feedback_id"], "learned": False, "held": True, "held_days": UNUSUAL_HOLD_MS // 86_400_000,
+            "reason": "held short-term: unusual against a strong habit; counted only if it repeats within 14 days"}
+
+
+def promote_held(store, subject, contact_ref, action, now_ms, *, engagement=None):
+    """The user said the repeated change is real: count the held occurrences now."""
+    with store.lock:
+        sql = "SELECT * FROM w2_held WHERE subject_ref=? AND contact_ref=? AND action=? AND expires_ms>?"
+        args = [subject, contact_ref, action, now_ms]
+        if engagement:
+            sql += " AND engagement=?"
+            args.append(engagement)
+        rows = store.db.execute(sql, args).fetchall()
+        affected = []
+        for held in rows:
+            decision = store.db.execute("SELECT * FROM w2_decisions WHERE subject_ref=? AND event_id=?",
+                                        (subject, held["event_id"])).fetchone()
+            if not decision:
+                continue
+            doc = json.loads(held["document"])
+            episode = _add_episode(store, subject, decision, doc, now_ms)
+            affected.append(episode)
+            with store.db:
+                store.db.execute("DELETE FROM w2_held WHERE subject_ref=? AND feedback_id=?", (subject, held["feedback_id"]))
+                store.db.execute("UPDATE w2_feedback SET episode_id=? WHERE subject_ref=? AND feedback_id=?",
+                                 (episode["memory_id"], subject, held["feedback_id"]))
+        for key in {(e["contact_ref"], e["circle"], e["engagement"]) for e in affected}:
+            consolidate(store, subject, *key, now_ms)
+        return {"promoted": len(affected), "episode_ids": [e["memory_id"] for e in affected]}
+
+
+def reject_unusual(store, subject, contact_ref, action, since_ms, now_ms, *, engagement=None):
+    """The user said the repeated unusual action is temporary: keep the old habit.
+
+    Episodes and held rows created by this unusual action in the ask window (and same
+    activity, when known) are removed from the habit; the feedback rows stay as excluded
+    audit records.
+    """
+    with store.lock:
+        rows = store.db.execute(
+            "SELECT f.feedback_id, f.event_id, f.episode_id, f.document, d.scenario FROM w2_feedback f "
+            "JOIN w2_decisions d ON d.subject_ref=f.subject_ref AND d.event_id=f.event_id "
+            "WHERE f.subject_ref=? AND d.contact_ref=? AND f.status='eligible'",
+            (subject, contact_ref)).fetchall()
+        removed = 0
+        for row in rows:
+            doc = json.loads(row["document"])
+            if doc.get("actual_user_action") != action:
+                continue
+            if engagement and json.loads(row["scenario"]).get("engagement") != engagement:
+                continue
+            at = doc.get("observed_at_unix_ms") or 0
+            if at < since_ms:
+                continue
+            with store.db:
+                if row["episode_id"]:
+                    store.db.execute("DELETE FROM w2_records WHERE subject_ref=? AND memory_id=?", (subject, row["episode_id"]))
+                store.db.execute("DELETE FROM w2_held WHERE subject_ref=? AND feedback_id=?", (subject, row["feedback_id"]))
+                store.db.execute("UPDATE w2_feedback SET status='excluded', episode_id=NULL WHERE subject_ref=? AND feedback_id=?",
+                                 (subject, row["feedback_id"]))
+            removed += 1
+        if removed:
+            rebuild_all(store, subject, now_ms)
+        return {"excluded": removed}
+
+
 def apply_feedback(store, subject, doc, now_ms):
     """Store feedback and, when it is approved and consented, learn from it. Safe to repeat."""
     contracts.check("feedback", doc)
@@ -90,17 +197,46 @@ def apply_feedback(store, subject, doc, now_ms):
         if doc["learning_status"] == "eligible" and doc["actual_user_action"]:
             previous += [r["feedback_id"] for r in store.db.execute(
                 "SELECT feedback_id FROM w2_feedback WHERE subject_ref=? AND event_id=? AND episode_id IS NOT NULL", (subject, d["event_id"]))]
+            previous += [r["feedback_id"] for r in store.db.execute(
+                "SELECT feedback_id FROM w2_held WHERE subject_ref=? AND event_id=?", (subject, d["event_id"]))]
         if doc["learning_status"] == "revoked":
             previous.append(doc["feedback_id"])
         for fid in set(previous):
             affected += _unlearn(store, subject, fid)
         episode = None
+        held_result = None
+        promoted = 0
         if doc["learning_status"] == "eligible":
             if doc["consent_ref"] not in store.consents(subject, ("learning",), now_ms):
                 raise PermissionError("learning consent is not active")
             if doc["actual_user_action"]:
-                episode = _add_episode(store, subject, d, doc, now_ms)
-                affected.append(episode)
+                # Explicit user correction counts immediately. Observed / ordinary actions go through the guard.
+                correction = doc.get("observation") == "user correction"
+                history = _context_history(store, subject, d, store.consents(subject, ("learning",), now_ms))
+                unusual, habit = against_strong_habit(history, doc["actual_user_action"])
+                if unusual and not correction:
+                    matches = [r for r in _held_rows(store, subject, d, doc["actual_user_action"], now_ms)
+                               if r["event_id"] != d["event_id"]]
+                    if matches:
+                        prior = matches[0]
+                        prior_doc = json.loads(prior["document"])
+                        prior_decision = store.db.execute("SELECT * FROM w2_decisions WHERE subject_ref=? AND event_id=?",
+                                                          (subject, prior["event_id"])).fetchone()
+                        if prior_decision:
+                            affected.append(_add_episode(store, subject, prior_decision, prior_doc, now_ms))
+                            promoted += 1
+                        prior_episode = affected[-1]
+                        with store.db:
+                            store.db.execute("DELETE FROM w2_held WHERE subject_ref=? AND feedback_id=?", (subject, prior["feedback_id"]))
+                            store.db.execute("UPDATE w2_feedback SET episode_id=? WHERE subject_ref=? AND feedback_id=?",
+                                             (prior_episode["memory_id"], subject, prior["feedback_id"]))
+                        episode = _add_episode(store, subject, d, doc, now_ms)
+                        affected.append(episode)
+                    else:
+                        held_result = _hold_action(store, subject, d, doc, now_ms)
+                else:
+                    episode = _add_episode(store, subject, d, doc, now_ms)
+                    affected.append(episode)
             scenario = json.loads(d["scenario"])
             with store.db:
                 for label in doc["outcome_labels"]:
@@ -111,8 +247,11 @@ def apply_feedback(store, subject, doc, now_ms):
                 subject, doc["feedback_id"], d["event_id"], doc["learning_status"], episode and episode["memory_id"], dumps(doc)))
         for key in {(e["contact_ref"], e["circle"], e["engagement"]) for e in affected}:
             consolidate(store, subject, *key, now_ms)
+    if held_result:
+        return held_result
     learned = episode is not None
     return {"feedback_id": doc["feedback_id"], "learned": learned, "episode_id": episode and episode["memory_id"],
+            **({"promoted_from_hold": promoted + 1} if promoted else {}),
             "reason": None if learned else "waiting for review" if doc["learning_status"] == "pending" else "no user action to learn"}
 
 
@@ -125,6 +264,7 @@ def _unlearn(store, subject, feedback_id):
         if row["episode_id"]:
             store.db.execute("DELETE FROM w2_records WHERE subject_ref=? AND memory_id=?", (subject, row["episode_id"]))
         store.db.execute("DELETE FROM w2_outcomes WHERE subject_ref=? AND event_id=?", (subject, row["event_id"]))
+        store.db.execute("DELETE FROM w2_held WHERE subject_ref=? AND feedback_id=?", (subject, feedback_id))
         store.db.execute("UPDATE w2_feedback SET status='revoked', episode_id=NULL WHERE subject_ref=? AND feedback_id=?", (subject, feedback_id))
     return [dict(g) for g in gone]
 

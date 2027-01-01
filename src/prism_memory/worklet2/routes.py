@@ -6,11 +6,13 @@ from __future__ import annotations
 import json
 import re
 import time
+from functools import partial
 from pathlib import Path
-from typing import Literal
-from fastapi import Body, Depends, HTTPException
+from typing import Any, Literal
+from fastapi import Body, Depends, HTTPException, Query
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field
+from . import training
 from .claim import to_lean
 from .contracts import ContractError
 from .demo import PRESETS
@@ -48,6 +50,11 @@ class ContactIn(Strict):
     tone: Literal["formal", "casual", "warm", "direct", "neutral"] = "neutral"
     name: str | None = Field(default=None, max_length=100)
     address_as: str | None = Field(default=None, max_length=40)
+
+
+class AppraisalReviewIn(Strict):
+    approve: bool
+    edits: dict[str, Any] | None = None
 
 
 class ReplyIn(Strict):
@@ -129,6 +136,19 @@ def install_worklet2(app, store, auth):
     def action(event_id: str, body: ActionIn, p=Depends(auth)):
         return found(engine.record_action, who(p, "owner"), event_id, body.action, clock())
 
+    @app.get("/v2/appraisals/unreviewed")
+    def unreviewed_appraisals(p=Depends(auth)):
+        return {"appraisals": training.unreviewed(persona, who(p, "owner"))}
+
+    @app.post("/v2/events/{event_id}/appraisal-review")
+    def appraisal_review(event_id: str, body: AppraisalReviewIn, p=Depends(auth)):
+        return found(partial(training.review_appraisal, edits=body.edits), persona, who(p, "owner"), event_id, body.approve, clock())
+
+    @app.get("/v2/training-dataset")
+    def training_dataset(p=Depends(auth)):
+        """Reviewed events of this user as training_dataset v1.2.0. Refused without consent for training."""
+        return found(training.export_real, persona, [who(p, "owner")], clock())[0]
+
     @app.post("/v2/feedback")
     def feedback(doc: dict = Body(...), p=Depends(auth)):
         user = who(p, "owner", "worklet3")
@@ -163,8 +183,9 @@ def install_worklet2(app, store, auth):
         return found(engine.erase_record, who(p, "owner"), memory_id, clock())
 
     @app.delete("/v2/contacts/{contact_ref}")
-    def erase_contact(contact_ref: str, p=Depends(auth)):
-        return engine.erase_contact(who(p, "owner"), contact_ref, clock())
+    def erase_contact(contact_ref: str, also: list[str] = Query(default=[], max_length=20), include_mentions: bool = False, p=Depends(auth)):
+        """Erase one person from call memory and the evidence ledger. `also`: other ids or names used for the same person."""
+        return engine.erase_contact(who(p, "owner"), contact_ref, clock(), also, include_mentions)
 
     @app.put("/v2/consent")
     def consent(body: ConsentIn, p=Depends(auth)):

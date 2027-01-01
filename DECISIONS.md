@@ -43,3 +43,28 @@
 - Regenerated `data/sft_persona_*.jsonl`. The committed files still contained reply text, and briefs were built from events after the validation split. Any fine-tune on the old files should be redone.
 - `/v2/events/{id}/claim?format=lean` serves the lean w2-w3 contract, until Worklet 3 confirms which one it wants.
 - Fixed the learning demo page: its observations were one minute apart, so they never met the two-different-days rule and never became active. Each click is now one simulated day later.
+
+## Settling the merge (2026-12-27)
+- Service contacts were put at L2 in the memory viewer. Superseded on 2026-12-29 by the fixed relationship list below, which puts them at L3.
+- Erasing a contact clears both memories in one step. The ledger goes first, because the saved name needed to find the person is in the call memory.
+- Names found only in text are reported, not erased, unless asked. Contacts are often saved under ordinary words, and deletion is final. Rules are treated the same way, since a rule may be there to protect the user.
+- Erasing a single ledger memory now also drops saved call decisions that quote it.
+- Archived results are kept as they were. Repeats go to `results/rerun/` with a comparison, so the original evidence stays checkable.
+
+## Training data export (2026-12-27)
+- The target is the appraisal, as the schema says ("only appraisal targets are for Qwen SFT"). The user's action is a label beside it. Approving an action is not approving the appraisal, so appraisals have their own review.
+- An automatic label is only allowed on synthetic users, and it says so (`origin: synthetic`, `reviewer_ref: rules_not_a_person`).
+- If one of several people has not consented to training, the whole export is refused instead of quietly leaving them out.
+- Held-out samples that read the same as a training sample are dropped, ignoring ids and times.
+
+## Fixed relationship list (2026-12-29)
+- One list of 12 labels, whole labels only, anything else is `unknown` (L3). It replaces every earlier word list.
+- The first version was not connected to the call contract, so in calls "family" fell through to `unknown` and Papa was L3. `fixed_label` now translates, using closeness and the saved name.
+- Family or a partner that is marked close, or not described, stays L1 although the list has no word for it. Demoting an unnamed parent would be the worse mistake.
+- The list sets the level that is shown and used for corrections. The caller circle in the search stays 2 for saved service contacts, as the mentor described.
+
+## Day 0 / Day 1 policy and strong-habit guard (2027-01-01)
+- Recommended Day 0/Day 1 start is C+B+F (setup questions, labelled synthetic population prior, first-action feedback), with call-history import D opt-in later. A fresh profile with no answer abstains; a setup answer is stored as an explicit value preference, not an inferred habit. The prior stays labelled "population prior - not personal yet".
+- Strong habit = at least 5 past cases with the same action in at least 70%. Normal actions learn immediately; unusual actions against a strong habit are held for 14 days and count only when repeated within that window (both cases count). Explicit corrections bypass the hold.
+- Ask after 3 repeats in 14 days: Yes gives the new behaviour priority and promotes held cases; No keeps the old habit and excludes recent repeats as temporary; no answer carries on rules and does not re-ask soon. Not-seen outcomes are recorded but never train a habit. Observed detail is stored without adding a fifth predicted action.
+- Worklet 1 stress check-in 1-5 maps to the handoff 0..1 scale; screen state and foreground app are accepted as handoff context/hints; walking/still map to free and in-vehicle to driving. Worklet 3 Stakes Gate remains external and the demo stops at an advisory response.

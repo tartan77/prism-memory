@@ -23,10 +23,10 @@ STATE_TRUST = 0.8            # used when Worklet 1 gives no confidence for the u
 REPEAT_WINDOW_MS = 180_000   # "within two to three minutes, almost thrice"
 
 ENGAGEMENTS = ("free", "busy", "meeting", "driving", "sleeping", "on_call", "unknown")
-_ACTIVITY = (("driving", ("driv", "in_vehicle", "commut", "riding")), ("sleeping", ("sleep", "nap")),
+_ACTIVITY = (("driving", ("driv", "in_vehicle", "in vehicle", "commut", "riding")), ("sleeping", ("sleep", "nap")),
              ("meeting", ("meeting", "present", "lecture", "class", "interview", "exam", "review", "standup")),
              ("busy", ("work", "study", "focus", "cook", "exercise", "gym", "deliver", "coding", "busy")),
-             ("free", ("idle", "relax", "free", "leisure", "home", "walking", "stationary")))
+             ("free", ("idle", "relax", "free", "leisure", "home", "walking", "stationary", "still")))
 
 
 @dataclass(frozen=True)

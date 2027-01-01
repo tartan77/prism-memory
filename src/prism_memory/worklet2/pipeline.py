@@ -9,7 +9,7 @@ from .intake import normalise, situation
 from .ledger_block import build_contact_memory_context
 from .persona_store import dumps, short_hash
 from .predict import actions_for, predict
-from .retrieve import retrieve
+from .retrieve import clean_ref, retrieve
 from .search import REPEAT_WINDOW_MS, rank_scenarios
 
 RESPONSES = ("called_back", "messaged_caller", "opened_dialer", "opened_messaging_app", "no_action")
@@ -113,8 +113,10 @@ class Worklet2:
         retrieval, sidecar = retrieve(self.store, s, scenarios, relationship, data_origin=data_origin, now_ms=now,
                                       scopes=self.scopes, sensitivities=self.sensitivities)
         appraisal, note = appraise(s, scenarios, attempts, retrieval, relationship, data_origin=data_origin, now_ms=now, model=self.model)
-        memory_block = build_contact_memory_context(self.store, subject, relationship, s.contact_ref,
-                                                    self.scopes, self.sensitivities, s.occurred_ms)
+        memory_block = build_contact_memory_context(self.store, subject,
+                                                    relationship or ({"relationship": "spam"} if s.suspected_spam else None), s.contact_ref,
+                                                    self.scopes, self.sensitivities, s.occurred_ms,
+                                                    name=self.store.display_name(subject, s.contact_ref))
         prediction = predict(s, scenarios, relationship, retrieval, sidecar, appraisal, learn.outcome_rates(self.store, subject, top.circle),
                              learn.call_history(self.store, subject, s.occurred_ms) if s.family == "call" else (),
                              data_origin=data_origin, now_ms=now, memory_block=memory_block)
@@ -137,7 +139,7 @@ class Worklet2:
         with self.store.db:
             self.store.db.execute("INSERT INTO w2_decisions VALUES(?,?,?,?,?,?,?,?,?,?,?)", (
                 subject, s.event_id, digest, s.call_ref, s.contact_ref, now, prediction["prediction_id"], claim["claim_id"],
-                dumps([i["memory_id"] for i in retrieval["items"]]), dumps(state), dumps(result)))
+                dumps([i["memory_id"] for i in retrieval["items"]] + memory_block["anomaly_belief_ids"]), dumps(state), dumps(result)))
         return result
 
     def decision_row(self, subject, event_id):
@@ -166,7 +168,7 @@ class Worklet2:
                 out.append(learn.apply_feedback(self.store, subject, doc, now))
         return out
 
-    def record_action(self, subject, event_id, action, now, *, at=None):
+    def record_action(self, subject, event_id, action, now, *, at=None, correction=False):
         """The user says what they did (or would have wanted). Replaces anything observed for the event."""
         d = self.decision_row(subject, event_id)
         if not d:
@@ -174,7 +176,8 @@ class Worklet2:
         allowed = actions_for(contracts_family(json.loads(d["scenario"])["event_type"])) or ()
         if action not in allowed:
             raise ContractError("that action does not fit this event")
-        doc = learn.make_feedback(self.store, d, action=action, at_ms=at or now, now_ms=now, observation="confirmed by the user",
+        doc = learn.make_feedback(self.store, d, action=action, at_ms=at or now, now_ms=now,
+                                  observation="user correction" if correction else "confirmed by the user",
                                   source="user_confirmed", reviewer="user")
         if doc["learning_status"] != "eligible":
             raise PermissionError("learning consent is not active")
@@ -231,12 +234,20 @@ class Worklet2:
         return added
 
     # ---------------------------------------------------------------- user control
-    def erase_contact(self, subject, contact, now):
+    def erase_contact(self, subject, contact, now, also=(), include_mentions=False):
+        """Erase one person from call memory and from the evidence ledger.
+
+        `also` lists other ids or names the ledger uses for the same person ("contact:a", "Papa"). The ledger goes
+        first because the saved name, needed to find the person there, lives in call memory; a repeat is harmless.
+        """
         with self.store.lock:
-            receipt = self.store.erase_contact(subject, contact, now)
+            ref = clean_ref(contact)
+            own, loose = self.store.known_as(subject, ref)
+            done = self.store.store.erase_person(subject, [contact, *also, *own], loose, include_mentions)
+            receipt = self.store.erase_contact(subject, ref, now, {f"ledger_{k}": done[k] for k in ("events", "memories", "policies")})
             learn.rebuild_all(self.store, subject, now)
         self._compact()
-        return receipt
+        return receipt | {"still_mentioned": done["still_mentioned"]}
 
     def erase_record(self, subject, memory_id, now):
         with self.store.lock:

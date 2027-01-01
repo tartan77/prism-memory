@@ -5,6 +5,7 @@ from pathlib import Path
 from functools import wraps
 from prism_memory.schema.models import Observation
 from prism_memory.ledger.episodes import episodes,canonical,digest
+from prism_memory.ledger.people import Person,norm
 from prism_memory.beliefs.engine import project
 
 def now():return datetime.now(timezone.utc).isoformat()
@@ -73,6 +74,7 @@ class Store:
     def __init__(self,path):
         self.path=str(path);self.lock=threading.RLock();self.db=sqlite3.connect(self.path,check_same_thread=False);self.db.row_factory=sqlite3.Row
         self._revisions={}
+        self.on_erase=[]  # called as f(user,memory_ids) inside the erase transaction, so copies elsewhere go too
         self.db.executescript('''PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON;
         CREATE TABLE IF NOT EXISTS events(user_id TEXT,event_id TEXT,scope TEXT,sensitivity TEXT,recorded_at TEXT,payload TEXT,PRIMARY KEY(user_id,event_id));
         CREATE TABLE IF NOT EXISTS idempotency(user_id TEXT,key TEXT,hash TEXT,PRIMARY KEY(user_id,key));
@@ -87,6 +89,7 @@ class Store:
         CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY,user_id TEXT,correlation TEXT,at TEXT,action TEXT,payload TEXT);
         CREATE TABLE IF NOT EXISTS questions(user_id TEXT,scope TEXT,sensitivity TEXT,payload TEXT);
         CREATE TABLE IF NOT EXISTS erased_events(user_id TEXT,event_hash TEXT,PRIMARY KEY(user_id,event_hash));
+        CREATE TABLE IF NOT EXISTS erased_people(user_id TEXT,person_hash TEXT,PRIMARY KEY(user_id,person_hash));
         CREATE TABLE IF NOT EXISTS tombstones(user_id TEXT,id TEXT,erased_at TEXT,PRIMARY KEY(user_id,id));
         CREATE TABLE IF NOT EXISTS outbox(id TEXT PRIMARY KEY,user_id TEXT,action TEXT);
         CREATE TABLE IF NOT EXISTS quarantine(id TEXT PRIMARY KEY,user_id TEXT,scope TEXT,reason TEXT);
@@ -104,6 +107,8 @@ class Store:
     def _write(self,o,key):
         payload=encode(o.model_dump(mode='json')); h=digest(payload)
         if self.db.execute('SELECT 1 FROM erased_events WHERE user_id=? AND event_hash=?',(o.user_id,digest(o.event_id))).fetchone():raise PermissionError('erased event cannot be replayed')
+        for who in (o.context.get('counterpart'),o.signals.get('caller_reference')):
+            if isinstance(who,str) and self.person_erased(o.user_id,who):raise PermissionError('this person was erased')
         old=self.db.execute('SELECT hash FROM idempotency WHERE user_id=? AND key=?',(o.user_id,key)).fetchone()
         if old:
             if old[0]!=h:raise ValueError('idempotency key reused with different payload')
@@ -146,6 +151,9 @@ class Store:
     @serialized
     def event_erased(self,user,event_id):
         return bool(self.db.execute('SELECT 1 FROM erased_events WHERE user_id=? AND event_hash=?',(user,digest(event_id))).fetchone())
+    @serialized
+    def person_erased(self,user,ref):
+        return bool(self.db.execute('SELECT 1 FROM erased_people WHERE user_id=? AND person_hash=?',(user,digest([user,norm(ref)]))).fetchone())
     @serialized
     def tombstoned(self,user,memory_id):
         return bool(self.db.execute('SELECT 1 FROM tombstones WHERE user_id=? AND id=?',(user,memory_id)).fetchone())
@@ -221,15 +229,60 @@ class Store:
                         canonical(c.value)==canonical(b['value']) and c.memory_type==b['memory_type']
                         for c in o.claims):
                     events.add(o.event_id)
-            for eid in events:
-                self.db.execute('INSERT OR IGNORE INTO erased_events VALUES(?,?)',(user,digest(eid)))
-                self.db.execute('DELETE FROM events WHERE user_id=? AND event_id=?',(user,eid))
-            # Hash-only idempotency records are intentionally retained to block replays. No content is stored there.
-            # Purge historical approval snapshots on erasure; fail closed for
-            # outstanding observation retries rather than reconstruct erased context.
-            self.db.execute('DELETE FROM workbench_prior_basis WHERE user_id=?',(user,))
-            self.db.execute('DELETE FROM audit WHERE user_id=?',(user,));self.db.execute('DELETE FROM sync_batches WHERE user_id=?',(user,));self.db.execute('DELETE FROM sync_events WHERE user_id=?',(user,));self.db.execute('DELETE FROM approvals WHERE user_id=? AND id=?',(user,b['id']));self.db.execute('INSERT OR IGNORE INTO tombstones VALUES(?,?,?)',(user,b['id'],now()));self.rebuild(user)
+            self._purge(user,events,{b['id']})
         self.db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+    def _purge(self,user,events,memory_ids=()):
+        """Remove source events and everything derived from them. Returns the ids of the memories that went."""
+        before={r['id'] for r in self.db.execute('SELECT id FROM beliefs WHERE user_id=?',(user,))}
+        for eid in events:
+            self.db.execute('INSERT OR IGNORE INTO erased_events VALUES(?,?)',(user,digest(eid)))
+            self.db.execute('DELETE FROM events WHERE user_id=? AND event_id=?',(user,eid))
+        # Hash-only idempotency records are intentionally retained to block replays. No content is stored there.
+        # Purge historical approval snapshots on erasure; fail closed for
+        # outstanding observation retries rather than reconstruct erased context.
+        for table in ('workbench_prior_basis','audit','sync_batches','sync_events'):self.db.execute(f'DELETE FROM {table} WHERE user_id=?',(user,))
+        for mid in memory_ids:self.db.execute('DELETE FROM approvals WHERE user_id=? AND id=?',(user,mid))
+        self.rebuild(user)
+        gone=(before-{r['id'] for r in self.db.execute('SELECT id FROM beliefs WHERE user_id=?',(user,))})|set(memory_ids)
+        for mid in gone:
+            self.db.execute('DELETE FROM approvals WHERE user_id=? AND id=?',(user,mid))
+            self.db.execute('INSERT OR IGNORE INTO tombstones VALUES(?,?,?)',(user,mid,now()))
+        for f in self.on_erase:f(user,gone)
+        return gone
+    @serialized
+    def erase_person(self,user,refs,names=(),include_mentions=False):
+        """Erase every event about one person, in every scope, and refuse new ones about them.
+
+        Text that only mentions a name is left alone and reported unless include_mentions is set.
+        The caller must be the user (owner). Erase the call memory as well: Worklet2.erase_contact does both.
+        """
+        person=Person(refs,names)
+        with self.lock,self.db:
+            found={'about':set(),'mention':set()}
+            for o in self.get_events(user):
+                kind=person.kind(o)
+                if kind:found[kind].add(o.event_id)
+            rules={'about':set(),'mention':set()}
+            for p in self.db.execute('SELECT id,text FROM policies WHERE user_id=?',(user,)):
+                kind=person.kind_text(p['id']+'\n'+p['text'])
+                if kind:rules[kind].add(p['id'])
+            events=found['about']|(found['mention'] if include_mentions else set())
+            # A rule may be there to protect the user, so it is only removed when asked, even if it names the person for certain.
+            policies=rules['about']|rules['mention'] if include_mentions else set()
+            for pid in policies:self.db.execute('DELETE FROM policies WHERE user_id=? AND id=?',(user,pid))
+            for k in person.keys:self.db.execute('INSERT OR IGNORE INTO erased_people VALUES(?,?)',(user,digest([user,k])))
+            gone=self._purge(user,events) if events else set()
+            if policies and not events:
+                self.db.execute('DELETE FROM audit WHERE user_id=?',(user,));self._changed(user)
+            left=found['mention']-events
+            memories=sorted(b['id'] for b in (json.loads(r[0]) for r in self.db.execute('SELECT payload FROM beliefs WHERE user_id=?',(user,)))
+                            if left&self._sources(user,b)) if left else []
+        self.db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+        return {'events':len(events),'memories':len(gone),'policies':len(policies),
+                'still_mentioned':{'events':len(left),'memories':memories,'policies':sorted((rules['about']|rules['mention'])-policies)}}
+    def _sources(self,user,b):
+        marks=','.join('?' for _ in b['evidence_ids'])
+        return {eid for r in self.db.execute(f'SELECT payload FROM evidence WHERE user_id=? AND id IN ({marks})',(user,*b['evidence_ids'])) for eid in json.loads(r[0])['source_event_ids']}
     def policy_put(self,p):
         with self.lock,self.db:
             self.db.execute('INSERT OR REPLACE INTO policies VALUES(?,?,?,?)',(p.user_id,p.policy_id,p.scope,p.text))

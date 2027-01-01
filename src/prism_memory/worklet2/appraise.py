@@ -119,12 +119,17 @@ SYSTEM = ("You rewrite a short factual appraisal of a phone event. Use only the 
           "\"other_party_needs\": S} where S = {\"text\": string, \"status\": \"observed\"|\"inferred\"|\"unknown\", \"support_ids\": [ids]}.")
 
 
-def build_prompt(s, retrieval, base):
-    facts = "\n".join(f"[{e['evidence_id']}] {e['field_path']} = {json.dumps(e['value'])}" for e in s.evidence)
-    keep = [i for i in retrieval["items"] if i["record_type"] in ("relationship", "historical_interaction_stats", "value_preference")][:5]
+def facts_and_memories(evidence, items):
+    """The grounded part of the prompt, also used for training data. Returns (text, ids of the memories shown)."""
+    facts = "\n".join(f"[{e['evidence_id']}] {e['field_path']} = {json.dumps(e['value'])}" for e in evidence)
+    keep = [i for i in items if i["record_type"] in ("relationship", "historical_interaction_stats", "value_preference")][:5]
     memories = "\n".join(f"[{i['memory_id']}] {json.dumps(i[i['record_type']], ensure_ascii=False)}" for i in keep)
+    return f"FACTS\n{facts}\nMEMORIES\n{memories or '(none)'}", {i["memory_id"] for i in keep}
+
+
+def build_prompt(s, retrieval, base):
     current = json.dumps({k: base[k]["text"] for k in ("what_is_happening", "meaning_for_user", "other_party_needs")})
-    return f"FACTS\n{facts}\nMEMORIES\n{memories or '(none)'}\nCURRENT DRAFT\n{current}"
+    return f"{facts_and_memories(s.evidence, retrieval['items'])[0]}\nCURRENT DRAFT\n{current}"
 
 
 def accept_model(output, base, s, retrieval):

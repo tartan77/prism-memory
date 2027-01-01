@@ -411,7 +411,7 @@ def test_erasing_an_episode_undoes_its_influence(engine):
     new_user(engine)
     for i in range(1, 7):
         live(engine, i, "answered")
-    out = live(engine, 8, "declined")
+    out = live(engine, 8, "answered")
     engine.erase_record("u1", out[0]["episode_id"], NOW + 9 * DAY)
     assert len(engine.store.rows("u1", "record_type='episode'")) == 6
     habits = [json.loads(r["record"])["behavior_pattern"]["action"] for r in engine.store.rows("u1", "record_type='behavior_pattern'")]
@@ -583,9 +583,9 @@ def test_pipeline_prediction_equals_the_evaluated_model(engine):
     new_user(engine)
     calls = []
     for i in range(1, 9):
-        did = "answered" if i % 3 else "declined"
+        did = "answered" if i % 2 else "declined"
         live(engine, i, did)
-        calls.append(Call(NOW + i * 6 * 3_600_000, "c_x", 2, "single", "meeting", "unknown", "answer_call" if i % 3 else "decline_call", "", False))
+        calls.append(Call(NOW + i * 6 * 3_600_000, "c_x", 2, "single", "meeting", "unknown", "answer_call" if i % 2 else "decline_call", "", False))
     # Certain perception, so one scenario carries all the probability.
     h = handoff("u1", NOW + 9 * 6 * 3_600_000, contact="c_x", engagement="meeting", hint=("friend", "user_declared"), call_ref="last", confidence=1.0)
     sender = {"resolution_confidence": 1.0, "confidence_metadata": {"meaning": "x", "calibration_status": "uncalibrated"}}

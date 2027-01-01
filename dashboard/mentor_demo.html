@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PRISM four-user memory demo</title>
+<title>PRISM memory demo</title>
 <link rel="icon" href="data:,">
 <style>
-:root{--bg:#f4f5f7;--card:#fff;--ink:#17202a;--mute:#64707d;--line:#dde1e6;--accent:#1d4ed8;--soft:#eef2ff;--ok:#15803d;--bad:#b91c1c;--temp:#a16207;--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600}
-@media (prefers-color-scheme:dark){:root{--bg:#101418;--card:#181e25;--ink:#e8edf2;--mute:#97a3b0;--line:#2b343e;--accent:#7aa2ff;--soft:#1f2a44;--ok:#4ade80;--bad:#f87171;--temp:#facc15;--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05}}
+:root{--bg:#f4f5f7;--card:#fff;--ink:#17202a;--mute:#64707d;--line:#dde1e6;--accent:#1d4ed8;--soft:#eef2ff;--ok:#15803d;--bad:#b91c1c;--temp:#a16207}
+@media (prefers-color-scheme:dark){:root{--bg:#101418;--card:#181e25;--ink:#e8edf2;--mute:#97a3b0;--line:#2b343e;--accent:#7aa2ff;--soft:#1f2a44;--ok:#4ade80;--bad:#f87171;--temp:#facc15}}
+:root{--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600}
+@media (prefers-color-scheme:dark){:root{--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif}
 header{padding:14px 22px;border-bottom:1px solid var(--line);background:var(--card);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
@@ -15,7 +17,6 @@ h1{font-size:18px;margin:0}h2{font-size:15px;margin:0 0 10px}h3{font-size:13px;m
 nav{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
 button,select,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:7px;padding:7px 11px}
 button{cursor:pointer}button.primary{background:var(--accent);border-color:var(--accent);color:var(--card);font-weight:600}
-button:disabled{opacity:.55;cursor:not-allowed}
 nav button[aria-selected=true]{background:var(--soft);border-color:var(--accent);font-weight:600}
 main{max-width:1150px;margin:0 auto;padding:18px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px;overflow-x:auto}
@@ -31,113 +32,93 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 svg{display:block;width:100%;max-width:760px;height:auto}svg text{fill:var(--mute);font-size:12px}
 .key{display:inline-flex;align-items:center;gap:6px;margin-right:16px;font-size:13px}.key i{width:14px;height:3px;border-radius:2px}
 .note{background:var(--soft);border-radius:8px;padding:10px 12px;margin-top:10px}
-.warn{border-left:3px solid var(--temp);background:var(--soft);padding:8px 10px;border-radius:6px}
-.small{font-size:12px}
-.people-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
-.person{border:1px solid var(--line);border-radius:9px;padding:10px;margin:8px 0}
-.person b{display:block}
 </style>
 </head>
 <body>
 <header>
-  <div><h1>PRISM memory demo: four synthetic users</h1><div class="mute" id="status">Loading made-up data…</div></div>
+  <div><h1>PRISM memory and prediction demo</h1><div class="mute" id="status">Made-up people and history.</div></div>
+  <label>User<select id="user"></select></label>
   <nav role="tablist">
     <button data-tab="try" aria-selected="true">1. New event</button>
     <button data-tab="people">2. People (L1–L4)</button>
-    <button data-tab="memory">3. Memory &amp; learning</button>
+    <button data-tab="memory">3. Memory</button>
+    <button data-tab="day0">4. Day 0 / Day 1 rules</button>
     <button id="reset">Reset demo data</button>
   </nav>
 </header>
 <main>
+<section id="try">
   <div class="card">
-    <div class="row" style="align-items:center">
-      <label>User<select id="user"></select></label>
-      <div id="profile" style="flex:1;min-width:280px"></div>
+    <h2>What is happening?</h2>
+    <div class="row">
+      <label style="flex:1;min-width:260px">Type it in words (optional)<input id="text" placeholder="e.g. Sneha is calling while I am in a meeting"></label>
+      <button id="read">Read it</button>
     </div>
-    <p class="warn small" id="synth-note"></p>
+    <div id="understood"></div>
+    <div class="row" style="margin-top:12px">
+      <label>Who<select id="who"></select></label>
+      <label>What<select id="kind"><option value="call">Phone call</option><option value="message">Message notification</option></select></label>
+      <label>You are<select id="activity"><option value="free">free</option><option value="meeting">in a meeting</option><option value="busy">busy / working</option><option value="driving">driving</option><option value="sleeping">sleeping</option></select></label>
+      <label>Attempts<input id="attempts" type="number" min="1" max="9" value="1" style="width:80px"></label>
+      <label>Stress check-in (Worklet 1, optional)<select id="stress"><option value="">not given</option><option value="1">1 calm</option><option value="2">2</option><option value="3">3 neutral</option><option value="4">4</option><option value="5">5 very stressed</option></select></label>
+      <label>Screen state (hint)<select id="screen"><option value="">not given</option><option value="on">on</option><option value="off">off</option><option value="locked">locked</option><option value="unknown">unknown</option></select></label>
+      <label>Foreground app (hint)<input id="app" placeholder="e.g. work, chat" style="width:130px"></label>
+      <button class="primary" id="go">Predict</button>
+    </div>
   </div>
-
-  <section id="try">
-    <div class="card">
-      <h2>What is happening?</h2>
-      <div class="row">
-        <label>Who is contacting them<select id="who"></select></label>
-        <label>Activity<select id="activity"></select></label>
-        <label>Part of day<select id="part_of_day"></select></label>
-        <button class="primary" id="go">Predict what they do</button>
-      </div>
-      <p class="mute small">PRISM predicts only one of four actions: reply now, wait, decline, or propose another time. It does not draft or send replies.</p>
-    </div>
-    <div id="result"></div>
-  </section>
-
-  <section id="people" hidden></section>
-  <section id="memory" hidden></section>
+  <div id="result"></div>
+</section>
+<section id="people" hidden></section>
+<section id="memory" hidden></section>
+<section id="day0" hidden></section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct=p=>p==null?'–':Math.round(p*100)+'%';
 const lvl=l=>l?`<span class="tag ${esc(l)}">${esc(l)}</span>`:'';
-const clean=s=>String(s??'').replaceAll('_',' ');
-let S=null,last=null,lastParams=null,activeUser='aarav';
+let S=null,last=null,user='aarav';
 async function api(url,body){
+  if(body===undefined)url+='?user_id='+user; else body={...body,user_id:user};
   const r=await fetch(url,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   if(!r.ok){const t=await r.text();throw new Error(t)}
   return r.json();
 }
 const table=(head,rows)=>`<table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.join('')||`<tr><td colspan="${head.length}" class="mute">Nothing here.</td></tr>`}</table>`;
-function actionWords(a){return (S?.actions.find(x=>x.action===a)||{}).words||clean(a)||'—'}
-function currentUser(){return S.users.find(u=>u.user_id===activeUser)||S.users[0]}
 
 async function refresh(){
   S=await api('/api/state');
-  $('user').innerHTML=S.users.map(u=>`<option value="${esc(u.user_id)}">${esc(u.name)} · ${esc(u.label)}</option>`).join('');
-  $('user').value=activeUser;
-  const keepActivity=$('activity').value,keepPart=$('part_of_day').value;
-  $('activity').innerHTML=S.activities.map(a=>`<option value="${esc(a)}">${esc(clean(a))}</option>`).join('');
-  $('part_of_day').innerHTML=S.parts_of_day.map(a=>`<option value="${esc(a)}">${esc(a)}</option>`).join('');
-  if(keepActivity && S.activities.includes(keepActivity)) $('activity').value=keepActivity;
-  if(keepPart && S.parts_of_day.includes(keepPart)) $('part_of_day').value=keepPart;
-  $('synth-note').textContent=S.synth_note;
-  $('status').textContent=`Made-up data · ${S.users.length} users · ${S.model} · database: ${S.database}`;
-  renderUser();
+  $('user').innerHTML=S.users.map(u=>`<option value="${esc(u.id)}">${esc(u.name)} · ${esc(u.label)}</option>`).join('');
+  $('user').value=user;
+  const keep=$('who').value;
+  $('who').innerHTML=S.people.map(p=>`<option value="${p.ref}">${esc(p.name)} · ${esc(p.label.replaceAll('_',' '))} (${p.level})</option>`).join('');
+  if(keep)$('who').value=keep;
+  $('status').textContent=`Made-up people and history. ${S.saved} saved people + ${S.unsaved} unsaved callers · ${S.model} · database: ${S.database}`;
+  people();
 }
-function renderUser(keepRef){
-  const u=currentUser();
-  activeUser=u.user_id;
-  const keep=keepRef||$('who').value;
-  $('profile').innerHTML=`<div><b>${esc(u.name)}</b> <span class="mute">— ${esc(u.description)}</span></div>
-    <div class="small mute">${u.event_count} seeded events · ${u.interaction_count} interactions · policies: ${u.policies.map(p=>esc(p.text)).join(' | ')}</div>`;
-  $('who').innerHTML=['L1','L2','L3','L4'].map(l=>`<optgroup label="${l}">${u.by_level[l].map(c=>`<option value="${esc(c.ref)}">${esc(c.name)} · ${esc(clean(c.relationship))} (${c.level})</option>`).join('')}</optgroup>`).join('');
-  if(keep && [...$('who').options].some(o=>o.value===keep)) $('who').value=keep;
-  if($('people').innerHTML) people();
-  if($('memory').innerHTML) memory();
-}
-
 function people(){
-  const u=currentUser();
-  const cards=['L1','L2','L3','L4'].map(l=>`<div class="card"><h2>${lvl(l)} ${esc(S.levels[l].label.replaceAll('_',' '))}</h2>
-    <p class="mute small">${esc(S.levels[l].handling)}</p>
-    ${u.by_level[l].map(c=>`<div class="person"><b>${esc(c.name)}</b>
-      <span class="mute">${esc(clean(c.relationship))} (${esc(c.raw_relationship)})</span>
-      <div class="small mute">${c.history_count} past examples · ${esc(c.source)}</div>
-      <button class="small" data-use-ref="${esc(c.ref)}">Use in New event</button></div>`).join('')}
-    </div>`).join('');
-  $('people').innerHTML=`<h2>${esc(u.name)}'s people: L1–L4</h2>
-    <p class="mute">The repo data covers L1–L3 (mom, friend, colleague, delivery). The L3 unsaved number and L4 spam/scam callers are explicitly extra synthetic demo contacts so every user has all four levels.</p>
-    <div class="people-grid">${cards}</div>
-    <div class="card"><h2>All contacts</h2>${table(['Person','Label','Level','Source','Past examples',''],u.contacts.map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(clean(c.relationship))}</td><td>${lvl(c.level)}</td><td class="small">${esc(c.source)}</td><td>${c.history_count}</td><td><button class="small" data-use-ref="${esc(c.ref)}">Try</button></td></tr>`))}</div>`;
+  const cards=Object.entries(S.levels).map(([k,v])=>`<div class="card">${lvl(k)} <b>${esc(v.label.replaceAll('_',' '))}</b><p class="mute">${esc(v.handling)}</p>${S.people.filter(p=>p.level===k).map(p=>`<div>${esc(p.name)} <span class="mute">${esc(p.label.replaceAll('_',' '))}</span></div>`).join('')}</div>`).join('');
+  $('people').innerHTML=`<div class="grid">${cards}</div><div class="card"><h2>${S.saved} saved people, ${S.unsaved} callers with no contact</h2>${table(['Name','Relationship','Level','Past events',''],S.people.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.label.replaceAll('_',' '))}</td><td>${lvl(p.level)}</td><td>${p.history}</td><td><button data-mem="${p.ref}">See memory</button></td></tr>`))}</div>`;
 }
-
-function bars(list){
-  return table(['What they might do','Chance (uncalibrated)',''],list.map(a=>`<tr><td>${esc(a.words)}</td><td>${pct(a.p)}</td><td><div class="bar"><i style="width:${(a.p||0)*100}%"></i></div></td></tr>`));
+async function memory(){
+  const data=await api('/api/memory');
+  if(!$('mf'))$('memory').innerHTML=`<div class="card row"><label>Person<select id="mf"></select></label><label>Level<select id="ml"><option value="">all</option><option>L1</option><option>L2</option><option>L3</option><option>L4</option></select></label><label>Kind<select id="mk"></select></label></div><div id="mbody"></div>`;
+  const opt=(el,values,all)=>{const keep=el.value;el.innerHTML=`<option value="">${all}</option>`+values.map(v=>`<option value="${esc(v[0])}">${esc(v[1])}</option>`).join('');el.value=keep};
+  opt($('mf'),S.people.map(p=>[p.ref,p.name]),'everyone');
+  opt($('mk'),[...new Set(data.items.map(i=>i.kind))].map(k=>[k,k]),'all');
+  const draw=()=>{
+    const items=data.items.filter(i=>(!$('mf').value||i.ref===$('mf').value)&&(!$('ml').value||i.level===$('ml').value)&&(!$('mk').value||i.kind===$('mk').value));
+    const block=(term,title,note)=>{const list=items.filter(i=>i.term===term);return `<div class="card"><h2>${title} (${list.length})</h2><p class="mute">${note}</p>${table(['Person','Level','Type','What is stored','Source','Confidence','Approval',term==='temporary'?'Expires':''],list.slice(0,200).map(i=>`<tr><td>${esc(i.person)}</td><td>${lvl(i.level)}</td><td>${esc(i.kind)}</td><td>${esc(i.text)} ${i.anomaly?'<span class="tag temp">anomaly: level protected</span>':''}</td><td>${esc(i.source)}</td><td>${pct(i.confidence)}</td><td>${esc(i.approval)}</td><td>${i.expires_ms?new Date(i.expires_ms).toLocaleDateString():''}</td></tr>`))}${list.length>200?'<p class="mute">First 200 shown. Filter by person to see the rest.</p>':''}</div>`};
+    $('mbody').innerHTML=block('temporary','Temporary memory','Recent calls and messages (kept 3 days) and new or one-off evidence.')+block('permanent','Permanent memory','Reviewed records: relationships, what you did each time, and the habits built from them.');
+  };
+  $('mf').onchange=$('ml').onchange=$('mk').onchange=draw;draw();return draw;
 }
+function bars(list){return table(['What you might do','Chance',''],list.map(a=>`<tr><td>${esc(a.words)}</td><td>${pct(a.p)}</td><td><div class="bar"><i style="width:${a.p*100}%"></i></div></td></tr>`))}
 function chart(c){
   const n=c.told.length;
-  if(!n)return '<p class="mute">No curve yet. Tell PRISM what actually happened once to start it.</p>';
+  if(!n)return '<p class="mute">No curve yet. Answer “What did you actually do?” once to start it.</p>';
   const W=760,H=270,L=44,R=16,T=12,B=40;
-  const x=i=>L+i*(W-L-R)/Math.max(1,n-1),y=p=>T+(1-(p??0))*(H-T-B);
+  const x=i=>L+i*(W-L-R)/Math.max(1,n-1),y=p=>T+(1-p)*(H-T-B);
   const grid=[0,.25,.5,.75,1].map(p=>`<line x1="${L}" x2="${W-R}" y1="${y(p)}" y2="${y(p)}" stroke="var(--line)"/><text x="${L-6}" y="${y(p)+4}" text-anchor="end">${p*100}%</text>`).join('');
   const step=Math.ceil(n/12);
   const ticks=c.told.map((t,i)=>i%step?'':`<text x="${x(i)}" y="${H-22}" text-anchor="middle">${i}</text>`).join('');
@@ -148,94 +129,125 @@ function chart(c){
   <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Learning curve">${grid}${ticks}${lines}<text x="${(L+W-R)/2}" y="${H-4}" text-anchor="middle">Number of times you told it what you did</text></svg>
   <details><summary class="mute">Show as table</summary>${table(['Step','You said',...c.series.map(s=>esc(s.words))],c.told.map((t,i)=>`<tr><td>${i}</td><td>${esc(t||'—')}</td>${c.series.map(s=>`<td>${pct(s.p[i])}</td>`).join('')}</tr>`))}</details>`;
 }
-const curveCard=c=>`<h2>Learning curve: ${esc(c.who)}, ${esc(clean(c.activity))}, ${esc(c.part_of_day)}</h2>${chart(c)}`;
-
+const curveCard=c=>`<h2>Learning curve: ${esc(c.who)}, when ${esc(c.activity)}</h2>${chart(c)}`;
 function show(r){
   last=r;
-  const c=r.contact,s=r.situation;
+  const c=r.contact,s=r.situation,prev=r.previous;
   $('result').innerHTML=`
   <div class="grid">
-    <div class="card"><h2>1. Who it is</h2><div class="big">${esc(c.name)} ${lvl(c.level)}</div>
-      <div>${esc(clean(c.relationship))}${c.raw_relationship!==c.relationship?` <span class="mute small">(source label: ${esc(c.raw_relationship)})</span>`:''}</div>
-      <p class="mute small">${esc(c.source)}</p>
-      ${c.anomaly?'<p class="tag temp">anomaly on record: relationship level protected</p>':''}
-      <p class="small">${esc(c.handling)}</p></div>
-    <div class="card"><h2>2. Situation</h2>
-      <p>${esc(r.user_id)} is <b>${esc(clean(s.activity))}</b> during the <b>${esc(s.part_of_day)}</b> (${esc(s.busy_state)}), usually at <b>${esc(s.place)}</b>.</p>
-      <p class="mute small">Evidence for this contact/activity/part-of-day: ${r.evidence_count} weighted history item(s).</p>
-      <p class="small">authorization: <code>${esc(r.authorization)}</code> · reply text generated: <b>no</b></p></div>
+    <div class="card"><h2>1. Who it is</h2><div class="big">${esc(c.name)} ${lvl(c.level)}</div><div>${esc(c.label.replaceAll('_',' '))}${c.saved?'':' · no saved contact'}</div><p class="mute">${esc(c.handling)}</p>${r.anomaly?'<p class="tag temp">one-off incident on record: level unchanged</p>':''}</div>
+    <div class="card"><h2>2. What is going on</h2><p>${esc(s.what_is_happening)}</p><p class="mute">${esc(s.meaning_for_user)}</p><p>Urgency: <b>${esc(r.urgency)}</b></p>${r.w1_inputs&&Object.keys(r.w1_inputs).length?'<p class="mute">Worklet 1 inputs passed to memory: '+Object.entries(r.w1_inputs).map(([k,v])=>esc(k.replaceAll('_',' '))+': '+esc(v)).join(' · ')+'</p>':''}</div>
   </div>
-  <div class="card"><h2>3. Prediction</h2>
-    ${r.predicted?`<div>They will most likely <span class="big">${esc(r.predicted_words)}</span> <span class="mute">(${pct(r.confidence)}, uncalibrated)</span></div>${bars(r.ranked)}`
-      :`<div class="big">No prediction yet</div><p>${esc(r.reasoning)}</p>`}
-    <h3>Times in approved action memory</h3>${table(['Action','Stored examples'],S.actions.map(a=>`<tr><td>${esc(a.words)}</td><td>${r.support_counts[a.action]??0}</td></tr>`))}
-    <p class="mute small">${esc(r.reasoning||'')}</p>
-    ${(r.recent_evidence||[]).length?`<details><summary class="mute">Recent approved evidence used (top ${Math.min(5,r.recent_evidence.length)})</summary>${table(['Action','Activity','Part of day','Recency weight'],r.recent_evidence.slice(0,5).map(e=>`<tr><td>${esc(actionWords(e.action))}</td><td>${esc(clean(e.activity))}</td><td>${esc(e.part_of_day)}</td><td>${e.recency_weight}</td></tr>`))}</details>`:''}
-    <p class="mute small">Advice only. Memory never takes an action or grants permission.</p>
+  <div class="card"><h2>3. How you usually respond to ${esc(c.name)}</h2>${table(['When you were','You chose to','Times'],r.behaviour.map(b=>`<tr><td>${esc(b.activity)}</td><td>${esc(b.action_words)}</td><td>${b.times}</td></tr>`))}</div>
+  <div class="card"><h2>4. Memory fetched from the database (${r.retrieved.length})</h2>${table(['About','Type','Content','Match','Used in the number'],r.retrieved.map(m=>`<tr><td>${esc(m.about)}</td><td>${esc(m.type)}</td><td>${esc(m.text)}</td><td>${pct(m.score)}</td><td>${m.used?'<span class="ok">yes</span>':'<span class="mute">no</span>'}</td></tr>`))}</div>
+  <div class="card"><h2>5. Prediction</h2>
+    ${r.predicted?`<div>You will most likely <span class="big">${esc(r.predicted_words)}</span> <span class="mute">(${pct(r.confidence)}, not calibrated)</span></div>${bars(r.ranked)}`:`<div class="big">No prediction</div><p>${esc(r.abstention)}</p>`}
+    <p class="mute">Advice only. The memory never takes an action or grants permission.</p>
+    ${prev?`<div class="note"><b>Same event last time</b> predicted “${esc(prev.predicted_words||'nothing')}”${prev.ranked.length&&r.predicted?`, with ${pct((prev.ranked.find(a=>a.action===r.predicted)||{}).p)} for “${esc(r.predicted_words)}”. Now it is ${pct(r.confidence)}.`:'.'}</div>`:''}
   </div>
-  <div class="card"><h2>4. Tell PRISM what actually happened</h2>
-    <p>Choose what ${esc(r.user_id)} actually did. This is saved as a new observation in SQLite and changes the next prediction.</p>
-    <div class="row" id="did-buttons">${r.actions.map(a=>`<button class="primary" data-did="${a.action}">${esc(a.words)}</button>`).join('')}</div>
-    <div id="learn"></div>
-  </div>
-  <div class="card" id="curve">${curveCard(r.curve)}</div>`;
+  <div class="card"><h2>6. What did you actually do?</h2>
+    <div class="row" style="margin-bottom:8px">
+      <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="seen" checked> I saw this call / message</label>
+      <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="correction"> This is my explicit correction, not just one event</label>
+      <label>Observed detail (optional, does not add a 5th action)<select id="detail">
+        <option value="">none</option>
+        <option value="answered_short">answered briefly: "busy, call later"</option>
+        <option value="answered_long">answered and talked properly</option>
+        <option value="called_back_fast">called back quickly</option>
+        <option value="called_back_slow">called back later</option>
+        <option value="messaged_caller">sent a message instead</option>
+        <option value="no_action">did nothing</option>
+        <option value="notification_opened">notification opened</option>
+        <option value="notification_dismissed">notification dismissed</option>
+        <option value="notification_snoozed">notification snoozed</option>
+      </select></label>
+    </div>
+    <div class="row">${r.actions.map(a=>`<button data-did="${a.action}">${esc(a.words)}</button>`).join('')}</div>
+    <p class="mute">Unchecking "I saw this" keeps it out of the habit (not seen is not ignoring someone).</p><div id="learn"></div></div>
+  <div class="card" id="curve">${curveCard(r.curve)}</div>
+  <div class="card"><h2>One-off incident (tests that one bad day does not change a relationship)</h2>
+    ${c.saved?`<button id="fight">Record: had a fight with ${esc(c.name)} today</button>`:'<p class="mute">Only for saved people.</p>'}<div id="fought"></div></div>`;
 }
-
+async function day0(){
+  const d=await api('/api/day0');
+  const opts=d.options.map(o=>`<div class="card"><b>${esc(o.id)}. ${esc(o.name)}</b> ${o.recommended?'<span class="tag L1">recommended</span>':''}<p>${esc(o.first_call)}</p><p class="mute">Catch: ${esc(o.catch)}</p></div>`).join('');
+  const rows=a=>table(['Worklet 1 input','How the memory block uses it'],a.map(x=>`<tr><td>${esc(x.input)}</td><td>${esc(x.use)}</td></tr>`));
+  $('day0').innerHTML=`
+  <div class="card"><h2>Day 0 / Day 1 options</h2><p class="mute">A fresh user has no personal history. The recommended default is <b>${esc(d.recommended)}</b>: labelled population prior + 2–3 setup questions + first-action feedback, with call-history import opt-in later. A prior is shown only when clearly labelled as not personal; otherwise the system abstains until personal evidence exists.</p><div class="grid">${opts}</div></div>
+  <div class="card"><h2>Population prior example (not personal)</h2><p>${esc(d.prior_example.context)}</p><p class="mute">Source: ${esc(d.prior_example.source)}</p>${table(['Action','Probability'],d.prior_example.actions.map(x=>`<tr><td>${esc(x.words)}</td><td>${pct(x.p)}</td></tr>`))}</div>
+  <div class="card"><h2>Setup questions (option C)</h2>${table(['Question','Answers','Stored as'],d.setup_questions.map(q=>`<tr><td>${esc(q.question)}</td><td>${esc(q.answers.join(' / '))}</td><td>${esc(q.stored_as)}</td></tr>`))}
+    <h3>Try a fresh profile (throwaway; nothing is saved)</h3>
+    <div class="row">
+      <label>You are<select id="d0act"><option value="meeting">in a meeting</option><option value="free">free</option><option value="busy">busy</option><option value="driving">driving</option><option value="sleeping">sleeping</option></select></label>
+      <label>Setup answer<select id="d0ans"><option value="">no answer: abstain</option><option value="answer_call">answer the call</option><option value="defer_call">call back / message later</option><option value="decline_call">decline</option><option value="ignore_call">let it ring</option></select></label>
+      <button id="d0run">Try Day 0 / Day 1</button>
+    </div>
+    <div id="d0out"></div>
+  </div>
+  <div class="card"><h2>Learning rules (including the unusual-action guard)</h2>${table(['Rule','How it works'],d.learning_rules.map(r=>`<tr><td>${esc(r.rule)}</td><td>${esc(r.detail)}</td></tr>`))}</div>
+  <div class="card"><h2>Worklet 1 inputs</h2><h3>Use first</h3>${rows(d.worklet1.use_first)}<h3>Use next, as hints</h3>${rows(d.worklet1.hints)}</div>
+  <div class="card"><h2>More outcomes (detail, without changing the 4 predicted actions)</h2><ul>${d.more_outcomes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="mute">Action prediction stays fixed to the four fixed labels: reply_now / wait / decline / propose_time. Memory never authorizes an action.</p></div>`;
+}
 function learned(f){
   $('curve').innerHTML=curveCard(f.curve);
-  $('learn').innerHTML=`<div class="note"><b class="${f.same?'ok':'bad'}">${f.same===null?'There was no prediction to compare.':f.same?'Same as predicted':'Different from predicted'}</b><br>
-    Predicted: ${esc(f.predicted_words||'nothing')} · You told PRISM: <b>${esc(f.actual_words)}</b></div>
-    <h3>Learning: ${esc(f.user_id)}, ${esc(f.contact.name)}, ${esc(clean(f.curve.activity))}, ${esc(f.curve.part_of_day)} — before and after</h3>
-    ${table(['Action','Times in approved action memory','Chance of this'],f.rows.map(x=>`<tr><td>${esc(x.words)}</td><td>${x.times_before} → <b>${x.times_after}</b></td><td>${pct(x.p_before)} → <b>${pct(x.p_after)}</b></td></tr>`))}
-    <p>${f.top_before===f.top_after?`The top prediction is still “${esc(f.top_before_words||'none')}”. One new case changes probabilities gradually when older history exists.`:`The top prediction changed from “${esc(f.top_before_words||'none')}” to “${esc(f.top_after_words)}”.`}</p>
-    <p class="small mute">${esc(f.note)} authorization: ${esc(f.authorization)}</p>
-    <button id="again">Run the same event again</button>`;
-  $('did-buttons').innerHTML='<span class="tag ok">outcome recorded</span>';
-  $('result').dataset.learned='1';
+  let notice=f.detail?'<div class="note"><b>Observed detail:</b> '+esc(f.detail.replaceAll('_',' '))+'</div>':'';
+  if(f.not_seen){notice='<div class="note"><b>Not seen.</b> '+esc(f.reason||'Kept out of the habit.')+'</div>'}
+  else if(f.held){notice='<div class="note"><b>Held short-term.</b> '+esc(f.reason||'Unusual against a strong habit.')+'</div>'}
+  else if(f.promoted_from_hold){notice='<div class="note"><b>Repeated within the hold window.</b> Both cases were counted.</div>'}
+  const askHtml=f.ask_user?`<div class="note"><b>${esc(f.ask_user)}</b><div class="row" style="margin-top:8px"><button data-ask="yes">Yes</button><button data-ask="no">No</button><button data-ask="no_answer">No answer</button></div><div id="asked"></div></div>`:'';
+  $('learn').innerHTML=`<div class="note"><b class="${f.same?'ok':'bad'}">${f.same===null?'There was no prediction to compare.':f.same?'Same as predicted':'Different from predicted'}</b><br>Predicted: ${esc(f.predicted_words||'nothing')} · You did: ${esc(f.actual_words)}</div>${notice}${askHtml}
+  <h3>Learning: ${esc(f.who)}, when ${esc(f.activity)} — before and after</h3>
+  ${table(['Action','Times in memory','Chance of this'],f.rows.map(x=>`<tr><td>${esc(x.words)}</td><td>${x.times_before} → <b>${x.times_after}</b></td><td>${pct(x.p_before)} → <b>${pct(x.p_after)}</b></td></tr>`))}
+  <p>${f.top_before===f.top_after?`The top prediction is still “${esc(f.top_after||'none')}”. One case only shifts the numbers when the older history is strong.`:`The top prediction changed from “${esc(f.top_before||'none')}” to “${esc(f.top_after)}”.`}</p>
+  <button class="primary" id="again">Run the same event again</button>`;
 }
-
-async function run(params){show(await api('/api/predict',params));refresh()}
-function form(){return{user_id:$('user').value,ref:$('who').value,activity:$('activity').value,part_of_day:$('part_of_day').value}}
-
-async function memory(){
-  const u=currentUser();
-  const m=await api('/api/memory?user_id='+encodeURIComponent(u.user_id));
-  $('memory').innerHTML=`<div class="card"><h2>${esc(u.name)}: memory &amp; learning</h2>
-    <p class="mute">Relationship memory comes from the ledger view (fixed labels matched as whole labels; <code>delivery_person</code> is shown as <code>delivery_partner</code>).</p>
-    ${table(['Person','Label','Level','Effective','Anomaly','Evidence','Beliefs','Source'],m.relationship_levels.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(clean(s.relationship))}</td><td>${lvl(s.level)}</td><td>${lvl(s.effective_level)}</td><td>${s.anomaly?'<span class="tag temp">yes</span>':'no'}</td><td>${s.evidence_count??'–'}</td><td>${s.belief_count??'–'}</td><td class="small">${esc(s.source)}</td></tr>`))}</div>
-    <div class="card"><h2>Action memory beliefs (${m.action_beliefs.length}; approved and pending)</h2>
-    ${table(['Memory predicate','Value','Approval','Status','Confidence','Evidence'],m.action_beliefs.map(b=>`<tr><td>${esc(b.predicate)}</td><td>${esc(b.value)}</td><td>${esc(b.approval_status)}</td><td>${esc(b.epistemic_status)}</td><td>${b.confidence}</td><td>${b.evidence_count}</td></tr>`))}</div>
-    <div class="card"><h2>Feedback saved for ${esc(u.name)} (${m.feedback_log.length})</h2>
-    <p class="mute small">Each row is a prediction stored in SQLite. “Not told yet” means you have not entered what actually happened.</p>
-    ${table(['When','Contact','Activity','Part of day','Predicted','Actual','Learned'],m.feedback_log.map(e=>`<tr><td>${new Date(e.at_ms).toLocaleString()}</td><td>${esc(e.params.ref)}</td><td>${esc(clean(e.params.activity))}</td><td>${esc(e.params.part_of_day)}</td><td>${esc(actionWords(e.predicted))}</td><td>${e.actual?esc(actionWords(e.actual)):'<span class="mute">not told yet</span>'}</td><td>${e.actual?'<span class="ok">saved</span>':'–'}</td></tr>`))}</div>`;
-}
-
+async function run(params){show(await api('/api/event',params));refresh()}
+function form(){const x={ref:$('who').value,kind:$('kind').value,activity:$('activity').value,attempts:+$('attempts').value};if($('stress').value)x.stress=+$('stress').value;if($('screen').value)x.screen_state=$('screen').value;if($('app').value.trim())x.foreground_app=$('app').value.trim();return x}
+let lastParams=null,lastAction=null;
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   try{
-    if(b.dataset.tab||b.dataset.useRef){
-      const tab=b.dataset.useRef?'try':b.dataset.tab;
-      if(b.dataset.useRef){$('who').value=b.dataset.useRef;$('result').innerHTML='';}
+    if(b.dataset.tab||b.dataset.mem){
+      const tab=b.dataset.tab||'memory';
       document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===tab));
-      ['try','people','memory'].forEach(x=>$(x).hidden=x!==tab);
-      if(tab==='people')people();
-      if(tab==='memory')await memory();
+      ['try','people','memory','day0'].forEach(x=>$(x).hidden=x!==tab);
+      if(tab==='memory'){const draw=await memory();if(b.dataset.mem){$('mf').value=b.dataset.mem;draw()}}
+      if(tab==='day0'){await day0()}
     }
     else if(b.id==='go'){lastParams=form();await run(lastParams)}
-    else if(b.id==='again'){if(!lastParams)return;
-      activeUser=lastParams.user_id;$('user').value=lastParams.user_id;renderUser(lastParams.ref);
-      $('activity').value=lastParams.activity;$('part_of_day').value=lastParams.part_of_day;
-      await run(lastParams);$('result').scrollIntoView()}
-    else if(b.dataset.did){if(!last)return;learned(await api('/api/feedback',{event_id:last.event_id,action:b.dataset.did}));await refresh()}
+    else if(b.id==='again'){await run(lastParams);$('result').scrollIntoView()}
+    else if(b.dataset.did){lastAction=b.dataset.did;learned(await api('/api/feedback',{event_id:last.event_id,action:b.dataset.did,seen:$('seen')?$('seen').checked:true,correction:$('correction')?$('correction').checked:false,detail:$('detail')?$('detail').value:''}));refresh()}
+    else if(b.dataset.ask){const a=await api('/api/ask',{ref:lastParams.ref,action:lastAction,answer:b.dataset.ask,activity:lastParams.activity,kind:lastParams.kind});$('asked').textContent='Recorded: '+a.answer+' — '+a.meaning}
+    else if(b.id==='d0run'){
+      const p=await api('/api/day0/preview',{activity:$('d0act').value,action:$('d0ans').value});
+      $('d0out').innerHTML='<div class="note"><b>'+(p.status==='abstained'?'Abstained: no personal evidence':'Population prior — not personal yet')+'</b><br>'+(p.status==='abstained'?esc(p.abstention):'Predicted: <b>'+esc(p.predicted_words)+'</b>')+(p.stored_as?'<br>Stored as: '+esc(p.stored_as):'')+'<p class="mute">'+esc(p.note)+'</p></div>'+(p.ranked.length?table(['Action','Probability'],p.ranked.map(x=>'<tr><td>'+esc(x.words)+'</td><td>'+pct(x.p)+'</td></tr>')):'');
+    }
+    else if(b.id==='fight'){
+      const f=await api('/api/incident',{ref:lastParams.ref});
+      const same=JSON.stringify(f.before)===JSON.stringify(f.after);
+      $('fought').innerHTML=`<div class="note">Stored in <b>temporary</b> memory and marked as an anomaly. ${esc(f.who)} is still <b>${esc(f.level)}</b>. A free-time call from ${esc(f.who)} is predicted ${same?'<b>exactly as before</b>':'differently: check the Memory tab'}. See the Memory tab.</div>`;
+      refresh();
+    }
+    else if(b.id==='read'){
+      const u=await api('/api/understand',{text:$('text').value});
+      const what=`${u.kind}, you are ${u.activity||'(not said, please choose)'}, ${u.attempts} attempt(s)`;
+      $('understood').innerHTML=`<div class="note">${u.status==='resolved'?`I read this as <b>${esc(u.matches[0].name)}</b> (${esc(u.matches[0].label.replaceAll('_',' '))}, ${u.matches[0].level}): ${esc(what)}. Check the boxes below, then press Predict.`:u.status==='ambiguous'?`Which one do you mean? ${u.matches.map(m=>`<button data-pick="${m.ref}">${esc(m.name)} (${esc(m.label.replaceAll('_',' '))})</button>`).join(' ')} <div>${esc(what)}</div>`:'I could not tell who this is. Please choose the person below.'}</div>`;
+      $('kind').value=u.kind;if(u.activity)$('activity').value=u.activity;$('attempts').value=u.attempts;
+      if(u.status==='resolved')$('who').value=u.matches[0].ref;
+      $('go').disabled=u.status==='ambiguous';
+    }
+    else if(b.dataset.pick){$('who').value=b.dataset.pick;$('go').disabled=false;$('understood').innerHTML=`<div class="note">Selected. Check the boxes below, then press Predict.</div>`}
     else if(b.id==='reset'){if(confirm('Delete everything you did in this demo and start again?')){await api('/api/reset',{});location.reload()}}
   }catch(err){alert('Something went wrong: '+err.message)}
 });
 $('user').addEventListener('change',async()=>{
-  activeUser=$('user').value;renderUser();last=null;$('result').innerHTML='';
-  const tab=document.querySelector('[data-tab][aria-selected=true]')?.dataset.tab;
-  if(tab==='people')people();
-  if(tab==='memory')await memory();
+  user=$('user').value;last=null;lastParams=null;
+  $('result').innerHTML='';$('understood').innerHTML='';$('text').value='';$('who').innerHTML='';$('go').disabled=false;
+  await refresh();
+  if(!$('memory').hidden)await memory();
 });
+$('who').addEventListener('change',()=>{$('go').disabled=false});
+$('text').addEventListener('keydown',e=>{if(e.key==='Enter')$('read').click()});
 refresh();
 </script>
 </body>

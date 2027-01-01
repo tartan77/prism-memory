@@ -18,7 +18,7 @@
 16. Why hybrid? Complementary keyword, dense, temporal and context channels can improve retrieval; the default offline path is lexical TF-IDF and optional BGE embeddings + MiniLM reranker are available with graceful fallback.
 17. What is RRF? Weighted reciprocal rank fusion.
 18. How is feedback applied? Authenticated correction adds high-reliability evidence and retracts the old belief.
-19. How is erasure handled? Delete source event content and rebuild derived tables/indexes; replay tombstones block erased event IDs.
+19. How is erasure handled? Delete source event content and rebuild derived tables/indexes; replay tombstones block erased event IDs. Erasing a person (`prism w2 forget`) clears the call memory and the belief ledger in one step and refuses new observations about them.
 20. What is new? A candidate combination, not established novelty; full-text audit is required.
 21. Is your dataset real? Mostly synthetic (PRISM-Persona and the 4-persona/4-relationship set). We also ran one real public dataset, AMI 2018 smartphone notifications (10,355 chronological test events); it tests notification responsiveness, not full persona memory.
 22. What is the primary metric? Current-state accuracy on the offline protocol; the corrected full run `results/test-offline-75495095f7.json` reports 90.62% current (87/96) and 66.67% all (200/300), plus grounded retrieval P@5 73.96%, Recall@5 54.58%, F1 62.81%, MRR 0.740. Retrieval metrics exclude retrieval-only raw-evidence fallback rows (mean 1.18 returned/query).

@@ -39,6 +39,42 @@ def circle_of(relationship, closeness="unknown"):
         return 3
     if closeness == "close":
         return 1
-    if relationship in ("family", "partner") and closeness != "distant":
+    if relationship == "family" and closeness == "unknown" or relationship == "partner" and closeness != "distant":
         return 1
     return 2
+
+
+# ------------------------------------------------------------------ the fixed relationship list (memory_block.py)
+_PARENTS = {w: label for label, words in (("dad", "papa pappa dad daddy father appa baba bapu abba nanna"),
+                                          ("mom", "mom mum mummy mother maa ma amma ammi aai")) for w in words.split()}
+
+
+def is_parent(name):
+    return next((_PARENTS[w] for w in re.findall(r"[a-z]+", (name or "").lower()) if w in _PARENTS), None)
+
+
+def fixed_label(relationship, closeness="unknown", name=None):
+    """(label, level) in the fixed L1-L4 list for a contact described in the call contract's words.
+
+    The contract has no word for mom, dad, relative or close friend, so closeness and the saved name fill the gap.
+    Family or a partner that is close, or not described further, stays L1 under its own name. A service contact is L3.
+    """
+    from prism_memory.memory_block import relationship_level
+    fixed = relationship_level(relationship)
+    if relationship == "friend":
+        return ("close_friend", "L1") if closeness == "close" else ("friend", "L2")
+    if relationship == "family":
+        parent = is_parent(name)
+        return (parent, "L1") if parent else ("family", "L1") if circle_of(relationship, closeness) == 1 else ("relative", "L2")
+    if relationship == "partner":
+        return ("partner", "L1") if circle_of(relationship, closeness) == 1 else ("relative", "L2")
+    if relationship in ("manager", "classmate"):
+        return ("colleague" if relationship == "manager" else "school_friend"), "L2"
+    if relationship == "service_contact":
+        words = set(re.findall(r"[a-z]+", (name or "").lower()))
+        if words & {"dr", "doctor"}:
+            return "family_doctor", "L3"
+        if words & {"delivery", "courier"}:
+            return "delivery_partner", "L3"
+        return relationship, "L3"
+    return fixed["relationship"], fixed["level"]

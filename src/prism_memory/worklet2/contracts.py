@@ -73,7 +73,7 @@ def check_prediction(doc):
     return doc
 
 
-def _cited(node):
+def cited(node):
     """Every evidence_ids / memory_ids list below a node."""
     ev, mem = set(), set()
     if isinstance(node, dict):
@@ -83,12 +83,12 @@ def _cited(node):
             elif k in ("memory_ids", "conflicting_memory_ids"):
                 mem.update(v)
             else:
-                e, m = _cited(v)
+                e, m = cited(v)
                 ev |= e
                 mem |= m
     elif isinstance(node, list):
         for v in node:
-            e, m = _cited(v)
+            e, m = cited(v)
             ev |= e
             mem |= m
     return ev, mem
@@ -99,7 +99,7 @@ def check_references(retrieval, appraisal, prediction, claim):
     evidence = {e["evidence_id"] for e in appraisal["evidence"]}
     memories = {i["memory_id"] for i in retrieval["items"]}
     for name, doc in (("appraisal", appraisal), ("prediction", prediction), ("claim", claim)):
-        ev, mem = _cited(doc)
+        ev, mem = cited(doc)
         if ev - evidence:
             raise ContractError(f"{name}: cites evidence that does not exist")
         if mem - memories:

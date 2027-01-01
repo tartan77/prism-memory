@@ -1896,6 +1896,140 @@
         }
       }
     },
+    "/v2/appraisals/unreviewed": {
+      "get": {
+        "summary": "Unreviewed Appraisals",
+        "operationId": "unreviewed_appraisals_v2_appraisals_unreviewed_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/events/{event_id}/appraisal-review": {
+      "post": {
+        "summary": "Appraisal Review",
+        "operationId": "appraisal_review_v2_events__event_id__appraisal_review_post",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Event Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppraisalReviewIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/training-dataset": {
+      "get": {
+        "summary": "Training Dataset",
+        "description": "Reviewed events of this user as training_dataset v1.2.0. Refused without consent for training.",
+        "operationId": "training_dataset_v2_training_dataset_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v2/feedback": {
       "post": {
         "summary": "Feedback",
@@ -2224,6 +2358,7 @@
     "/v2/contacts/{contact_ref}": {
       "delete": {
         "summary": "Erase Contact",
+        "description": "Erase one person from call memory and the evidence ledger. `also`: other ids or names used for the same person.",
         "operationId": "erase_contact_v2_contacts__contact_ref__delete",
         "parameters": [
           {
@@ -2233,6 +2368,30 @@
             "schema": {
               "type": "string",
               "title": "Contact Ref"
+            }
+          },
+          {
+            "name": "also",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 20,
+              "default": [],
+              "title": "Also"
+            }
+          },
+          {
+            "name": "include_mentions",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Mentions"
             }
           },
           {
@@ -2609,6 +2768,32 @@
           "action"
         ],
         "title": "ActionIn"
+      },
+      "AppraisalReviewIn": {
+        "properties": {
+          "approve": {
+            "type": "boolean",
+            "title": "Approve"
+          },
+          "edits": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edits"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "approve"
+        ],
+        "title": "AppraisalReviewIn"
       },
       "Approval": {
         "properties": {

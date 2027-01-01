@@ -459,6 +459,8 @@ def _build_relationship_summaries(
             recommended = info['handling']
 
         summary = {
+            # False when the level is only the default for someone nobody has described.
+            'label_stated': bool(status_entries) or any(c[0] > 0 for c in label_candidates),
             'relationship': base_label,
             'relationship_label': base_label,
             'contact': person,

@@ -23,7 +23,7 @@ _VERB = {"answer": "answer_call", "accept": "answer_call", "take": "answer_call"
          "reject": "decline_call", "defer": "defer_call", "ignore": "ignore_call"}
 
 
-def _clean(text):
+def clean_ref(text):
     return re.sub(r"[^A-Za-z0-9_.-]", "_", str(text))[:128]
 
 
@@ -49,7 +49,7 @@ def ledger_patterns(store, subject, contact, relationship, scopes, sensitivities
         about = about or _LEDGER_RELATIONSHIP.get(scope.get("relationship"), scope.get("relationship"))
         if about and about != relationship:
             continue
-        who = _clean(scope["counterpart"]) if scope.get("counterpart") else None
+        who = clean_ref(scope["counterpart"]) if scope.get("counterpart") else None
         if who and who != contact:
             continue
         context = {"event_type": "incoming_call"}

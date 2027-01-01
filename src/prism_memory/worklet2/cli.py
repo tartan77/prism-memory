@@ -105,9 +105,66 @@ def export(subject: str, db: Path = DB):
 
 
 @w2.command()
-def forget(subject: str, contact: str, db: Path = DB):
-    """Erase everything about one contact."""
-    _show(_engine(db).erase_contact(subject, contact, _now()))
+def forget(subject: str, contact: str, db: Path = DB,
+           also: list[str] = typer.Option([], help="Another id or name used for the same person, e.g. contact:a. Repeatable"),
+           include_mentions: bool = typer.Option(False, help="Also erase text and rules that only mention the name")):
+    """Erase one person everywhere: call memory and the evidence ledger."""
+    _show(_engine(db).erase_contact(subject, contact, _now(), also, include_mentions))
+
+
+@w2.command()
+def appraisals(subject: str, limit: int = 20, db: Path = DB):
+    """List readings of past events that nobody has judged yet."""
+    from .training import unreviewed
+    _show(unreviewed(_engine(db).store, subject, limit))
+
+
+@w2.command("review-appraisal")
+def review_appraisal(subject: str, event_id: str, approve: bool = typer.Option(..., "--approve/--reject"),
+                     edit: Path = typer.Option(None, help='JSON with corrections, e.g. {"meaning_for_user": "He is driving.", "urgency": "low"}'),
+                     reviewer: str = typer.Option("user", help="Who judged it, if not the user"), db: Path = DB):
+    """Judge one reading, so that it may be used as a training target."""
+    from .training import review_appraisal as go
+    _show(go(_engine(db).store, subject, event_id, approve, _now(), reviewer=reviewer, edits=json.loads(edit.read_text(encoding="utf-8")) if edit else None))
+
+
+def _write_training(doc, out, jsonl):
+    from .training import chat, summary
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    result = {"file": str(out)} | summary(doc)
+    if jsonl:
+        rows, skipped = chat(doc)
+        files = {}
+        for split, lines in rows.items():
+            path = out.with_name(f"{out.stem}.{split}.jsonl")
+            path.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in lines), encoding="utf-8")
+            files[path.name] = len(lines)
+        result["chat_files"] = files | ({"skipped": skipped} if skipped else {})
+    return result
+
+
+@w2.command("export-training")
+def export_training(subjects: list[str], out: Path = Path("runtime/training/reviewed.json"), jsonl: bool = typer.Option(False, help="Also write chat files for fine-tuning tools"), db: Path = DB):
+    """Write reviewed events as a training dataset (v1.2.0). Needs active consent for training."""
+    from .training import export_real
+    doc, left_out = export_real(_engine(db).store, subjects, _now())
+    _show(_write_training(doc, out, jsonl) | {"left_out": left_out})
+
+
+@w2.command("make-training")
+def make_training(users: int = 40, events: int = 12, seed: int = 1, out: Path = Path("runtime/training/synthetic.json"), jsonl: bool = typer.Option(False, help="Also write chat files for fine-tuning tools")):
+    """Write a training dataset from made-up users. The targets come from the rules, not from people."""
+    from .training import export_synthetic
+    doc, dropped = export_synthetic(users, events, seed, _now())
+    _show(_write_training(doc, out, jsonl) | {"look_alikes_dropped": dropped})
+
+
+@w2.command("check-training")
+def check_training(file: Path):
+    """Check a training dataset: schema, one person per split, nothing from after the event, consent, look-alikes."""
+    from .training import check_dataset, summary
+    _show({"valid": True} | summary(check_dataset(json.loads(file.read_text(encoding="utf-8")))))
 
 
 @w2.command()

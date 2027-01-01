@@ -86,16 +86,9 @@ Open `http://127.0.0.1:8000/learning-demo` and paste the printed owner token. Th
 
 `prism demo` and `/demo` remain available; the optional Streamlit client is separate and still untested. Neither learning UI changes Worklet 1/3 integration or the demo-video recordings.
 
-### Four-user synthetic demo (Aarav, Meera, Kabir, Ananya)
+### Four-user mentor demo (Aarav, Meera, Kabir, Ananya)
 
-A standalone local demo built from `data/personas_4_rich.json` shows all four users, their L1–L4 contacts, action prediction (`reply_now`, `wait`, `decline`, `propose_time`), feedback entry, persistence, and a visible learning curve:
-
-```powershell
-$env:PYTHONPATH = "src"
-python -m prism_memory.worklet2.mentor_demo
-```
-
-Open `http://127.0.0.1:8765` (or double-click `RUN_DEMO.bat` on Windows). Everything is synthetic; see [MENTOR_DEMO.md](MENTOR_DEMO.md) for the show order and honesty notes. The repo data covers L1–L3, and the demo clearly labels its extra L4 spam/scam examples. It predicts actions only, never drafts reply text, and keeps `authorization: not_determined_by_memory`.
+A local page on the Worklet 2 pipeline: L1–L4 contacts, temporary and permanent memory, call or message events, prediction, feedback, persistence and a learning curve. Run `python -m prism_memory.worklet2.mentor_demo` with `PYTHONPATH=src`, or double-click `RUN_DEMO.bat`. All data is synthetic; see [MENTOR_DEMO.md](MENTOR_DEMO.md). Predictions are advice only (`authorization: not_determined_by_memory`).
 
 ## Reproduce measured diagnostics
 
@@ -104,6 +97,7 @@ uv run prism bench --tier offline --split dev
 uv run prism bench --tier offline --split test
 uv run prism report
 ```
+To repeat the stored evaluations on the current code and compare them with the archive, run `uv run python scripts/rerun_evals.py`. It works in a temporary copy and writes to `results/rerun/`. Add `--ami PATH` for the real phone data and `--models` for the runs that need Ollama (`ollama pull gemma2:2b`, `ollama pull qwen3:0.6b`); `--help` has the download address.
 
 `configs/frozen.yaml` must be committed and unmodified before test evaluation; verification fails closed if `git show` cannot verify the committed config. Results have run IDs, commit/config/dataset hashes and hardware. Retrieval metrics score approved grounded memories only; retrieval-only raw-evidence fallback rows are marked `fallback: true` and excluded from P@5/Recall@5/F1/MRR. `docs/EVALUATION.md` is generated exclusively from result files. No mock or vendor score is used. Do not rerun after tuning on test; create a new protocol and report the change.
 

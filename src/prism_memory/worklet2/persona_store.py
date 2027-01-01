@@ -41,6 +41,8 @@ CREATE TABLE IF NOT EXISTS w2_feedback(subject_ref TEXT, feedback_id TEXT, event
   document TEXT, PRIMARY KEY(subject_ref, feedback_id));
 CREATE TABLE IF NOT EXISTS w2_outcomes(subject_ref TEXT, what TEXT, circle INTEGER, occurred INTEGER, at_ms INTEGER,
   event_id TEXT, contact_ref TEXT, PRIMARY KEY(subject_ref, event_id, what));
+CREATE TABLE IF NOT EXISTS w2_labels(subject_ref TEXT, event_id TEXT, status TEXT, reviewer_ref TEXT, reviewed_ms INTEGER, target TEXT,
+  PRIMARY KEY(subject_ref, event_id));
 CREATE TABLE IF NOT EXISTS w2_names(subject_ref TEXT, contact_ref TEXT, name TEXT, norm TEXT, address_as TEXT,
   PRIMARY KEY(subject_ref, contact_ref));
 CREATE TABLE IF NOT EXISTS w2_replies(subject_ref TEXT, reply_id TEXT, contact_ref TEXT, circle INTEGER, engagement TEXT,
@@ -48,7 +50,10 @@ CREATE TABLE IF NOT EXISTS w2_replies(subject_ref TEXT, reply_id TEXT, contact_r
 CREATE TABLE IF NOT EXISTS w2_deletions(subject_ref TEXT, receipt_id TEXT, at_ms INTEGER, what TEXT, counts TEXT,
   PRIMARY KEY(subject_ref, receipt_id));
 CREATE TABLE IF NOT EXISTS w2_erased(subject_ref TEXT, ref_hash TEXT, PRIMARY KEY(subject_ref, ref_hash));
-"""
+CREATE TABLE IF NOT EXISTS w2_held(subject_ref TEXT, feedback_id TEXT, event_id TEXT, contact_ref TEXT, circle INTEGER,
+  engagement TEXT, action TEXT, at_ms INTEGER, expires_ms INTEGER, document TEXT, PRIMARY KEY(subject_ref, feedback_id));
+CREATE INDEX IF NOT EXISTS w2_held_context ON w2_held(subject_ref, contact_ref, action, expires_ms);
+""" 
 
 
 def dumps(x):
@@ -79,6 +84,8 @@ class PersonaStore:
         with self.lock:
             self.db.executescript(DDL)
             self.db.commit()
+        # A saved decision may quote a ledger memory; erasing that memory must remove the decision too.
+        store.on_erase.append(lambda user, memory_ids: self._drop_traces(user, set(memory_ids)))
 
     # -------------------------------------------------------------- subjects and consent
     def create_subject(self, subject, *, now_ms, data_origin="real", scopes=(), consent_ref=None, auto_learn=False):
@@ -278,6 +285,7 @@ class PersonaStore:
             if (contact and d["contact_ref"] == contact) or set(json.loads(d["memory_ids"])) & memory_ids:
                 self.db.execute("DELETE FROM w2_decisions WHERE subject_ref=? AND event_id=?", (subject, d["event_id"]))
                 self.db.execute("DELETE FROM w2_feedback WHERE subject_ref=? AND event_id=?", (subject, d["event_id"]))
+                self.db.execute("DELETE FROM w2_labels WHERE subject_ref=? AND event_id=?", (subject, d["event_id"]))
                 n += 1
         return n
 
@@ -286,17 +294,40 @@ class PersonaStore:
         self.db.execute("INSERT OR REPLACE INTO w2_deletions VALUES(?,?,?,?,?)", (subject, rid, now_ms, what, dumps(counts)))
         return {"receipt_id": rid, "erased": what, "counts": counts, "erased_at_unix_ms": now_ms}
 
-    def erase_contact(self, subject, contact, now_ms):
-        """Remove everything about one person. The caller must re-consolidate circle patterns afterwards."""
+    def display_name(self, subject, contact):
+        with self.lock:
+            r = self.db.execute("SELECT name FROM w2_names WHERE subject_ref=? AND contact_ref=?", (subject, contact)).fetchone()
+        return r["name"] if r else None
+
+    def known_as(self, subject, contact):
+        """(names only this contact has, names that could also mean someone else)."""
+        with self.lock:
+            people = self.db.execute("SELECT * FROM w2_names WHERE subject_ref=?", (subject,)).fetchall()
+        me = next((p for p in people if p["contact_ref"] == contact), None)
+        if not me:
+            return [], []
+        shared = any(p["norm"] == me["norm"] for p in people if p["contact_ref"] != contact)
+        loose = [me["address_as"]] if me["address_as"] else []
+        return ([], [me["name"], *loose]) if shared else ([me["name"]], loose)
+
+    def erase_contact(self, subject, contact, now_ms, ledger=None):
+        """Remove everything about one person from call memory. The caller must re-consolidate circle patterns
+        afterwards. `ledger` holds the counts already erased from the evidence ledger, for the receipt."""
         with self.lock, self.db:
             ids = {r["memory_id"] for r in self.rows(subject, "contact_ref=?", (contact,))}
+            # Facts keyed "last_tone.<contact>" are about the contact although the record has no contact field.
+            facts = {r["memory_id"] for r in self.rows(subject, "record_type='semantic_fact'")
+                     if json.loads(r["record"])["semantic_fact"]["fact_key"].partition(".")[2] == contact}
+            ids |= facts
             circle_patterns = {r["memory_id"] for r in self.rows(subject, "record_type='behavior_pattern' AND source_ref LIKE ?", (LEARNED + "%",))}
             counts = {"traces": self._drop_traces(subject, ids | circle_patterns, contact)}
-            for table in ("w2_records", "w2_calls", "w2_outcomes", "w2_names", "w2_replies"):
+            for table in ("w2_records", "w2_calls", "w2_outcomes", "w2_names", "w2_replies", "w2_held"):
                 counts[table.removeprefix("w2_")] = self.db.execute(
                     f"DELETE FROM {table} WHERE subject_ref=? AND contact_ref=?", (subject, contact)).rowcount
+            for mid in facts:
+                counts["records"] += self.db.execute("DELETE FROM w2_records WHERE subject_ref=? AND memory_id=?", (subject, mid)).rowcount
             self.db.execute("INSERT OR IGNORE INTO w2_erased VALUES(?,?)", (subject, short_hash(subject, contact, n=64)))
-            return self._receipt(subject, "contact", counts, now_ms)
+            return self._receipt(subject, "contact", counts | (ledger or {}), now_ms)
 
     def erase_record(self, subject, memory_id, now_ms):
         with self.lock, self.db:

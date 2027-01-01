@@ -30,6 +30,7 @@
 
 ## Worklet 2 pipeline
 - Label `data/worklet2/counterfactuals_to_label.csv` with at least two people, without looking at system output.
+- Review real appraisals (`prism w2 appraisals`, `prism w2 review-appraisal`) before any fine-tuning. The made-up training set only teaches a model to copy the rules.
 - Agree with Worklet 1: one handoff version, and a stable contact reference scheme.
 - Agree with Worklet 3: the `decision_brief` fields, the 30-minute response window, and who posts outcomes.
 - Run once with a real Qwen model on a laptop, then measure time and memory on the target Samsung phone.
@@ -49,3 +50,9 @@
 - Review `docs/NOVELTY.md` against full paper PDFs (not abstracts only) before making algorithmic novelty claims in the report. Note AMI 2018 does not support the episode-grouping claim; the synthetic ablation does.
 - AMI 2018 data is not checked into Git (`data/external/` is ignored). Set `AMI2018_ZIP` before running `prism bench-real`.
 - Done: full held-out 4-persona action eval with local <=2B `qwen3:0.6b` on all 192 rows (`results/persona_action_eval_qwen3_06b_full.json`): 64.583% action accuracy exactly equal to same-slice deterministic baseline, 0% fallback, 100% citation/authorization/action-only invariants, p50 20.23 s, p95 26.34 s, wall 5484.9 s; launcher now supports resumable `--checkpoint` and `--max-new-rows`. Remaining eval gaps: controlled full LLM Persona Memory ablation, full matched external baselines, full dense Tier A LLM, official public benchmarks.
+
+## Mentor follow-up (2027-01-01)
+- Tentative next-sync date still needs confirmation with the mentor.
+- Rohit sir asked for a detailed rule-based approach explanation: see `docs/RULE_BASED_APPROACH.md` (rules, shared query model, interpretation, feedback loop, decision tree, per-block rules, Day 0/Day 1 policy, weights, Worklet 1 priority/hints, honest status).
+- Next sync wants an end-to-end PoC with all three worklets integrated on shared schemas. Worklet 3 Stakes Gate and official Worklet 1 samples remain external; the in-repo flows stop at an advisory claim.
+- Optional mentor asks: brief literature study of prediction models/approach distinctiveness (`docs/LITERATURE.md`, `docs/NOVELTY.md`), and initial exploration of phone signals beyond call logs (`policy.py` Worklet 1 hints; AMI 2018 adapter exists for screen state).
